@@ -247,17 +247,17 @@
         <div class="handoff-topics">
           <div>
             <h3>Best practices</h3>
-            <p>Compare a short greedy decode with the base model, token by token. Include a rejected proposal and check that the next block resumes with the verifier’s replacement token.</p>
+            <p>Benchmark LiteTree and lossy drafting.</p>
             <a href="https://github.com/NVlabs/SoloSpec/tree/main/code/solospec_eval_full">PyTorch reference decoder</a>
           </div>
           <div>
             <h3>SGLang kernel tuning</h3>
-            <p>Start with the Qwen3.8 SGLang patch and its launch settings. Time the draft and tree-verification passes separately. After tuning an attention kernel, recheck accepted length and decode throughput on the same prompts.</p>
+            <p>Time draft and verification kernels separately.</p>
             <a href="https://github.com/NVlabs/SoloSpec/tree/main/serving/sglang_qwen38">SGLang patch and serving guide</a>
           </div>
           <div>
             <h3>Porting to vLLM</h3>
-            <p>Use vLLM’s speculative decoding interface as the starting point for a port. Share the prefix cache across passes, enable LoRA for bidirectional drafting, and disable it for causal verification. Profile attention and cache updates separately.</p>
+            <p>Use vLLM’s speculative decoding interface.</p>
             <a href="https://docs.vllm.ai/en/stable/features/spec_decode/">vLLM speculative decoding docs</a>
           </div>
         </div>
