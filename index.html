@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcfcf8">
+  <meta name="description" content="SoloSpec turns a frozen language model into its own diffusion drafter. Explore the decoding method, benchmarks, and planned adapter releases from NVIDIA.">
+  <title>SoloSpec | NVIDIA Research</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="results.css">
+  <link rel="stylesheet" href="techniques.css">
+  <link rel="stylesheet" href="training.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <svg class="sheet-icons" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7.8 4.4 19 12 7.8 19.6z"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v17h18M8 16v-4m5 4V8m5 8V5"/></symbol><symbol id="i-paper" viewBox="0 0 24 24"><path d="M6 2.8h8l4.5 4.5v14H6zM14 3v5h4M9 12h6M9 15h6"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.1c.1-1-.3-1.6-.7-2 2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.2-3.3c.1-.3.5-1.6-.1-3.2 0 0-1.1-.3-3.5 1.3a12 12 0 0 0-6 0C6.5 3.1 5.4 3.4 5.4 3.4c-.6 1.6-.2 2.9-.1 3.2a4.7 4.7 0 0 0-1.2 3.3c0 4.7 2.8 5.7 5.5 6-.4.4-.8 1.1-.7 2V21"/></symbol><symbol id="i-trainer" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-13-3 16"/></symbol><symbol id="i-modelopt" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol><symbol id="i-cards" viewBox="0 0 24 24"><path d="M3 7h18v13H3zm3-3h12M7 11h4m-4 4h8"/></symbol><symbol id="i-handoff" viewBox="0 0 24 24"><path d="M4 4h10v6H4zM10 14h10v6H10zM7 10v7h3m7-3V7h-3"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol></defs></svg>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="https://nv-dler.github.io/" aria-label="NVIDIA DLER group homepage"><img src="assets/nvidia.png" alt="NVIDIA"><span>DLER</span></a>
+      <button type="button" class="menu-button" aria-expanded="false" aria-controls="project-nav"><span>Menu</span><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <nav class="primary-nav" id="project-nav" aria-label="Project navigation">
+        <a href="#overview" aria-current="location">Overview</a><a href="#demo">Method</a><a href="#techniques">Techniques</a><a href="#training">Training</a><a href="#results">Benchmark</a><a href="#zoo">Model zoo</a><a href="#news">News</a>
+        <a class="nav-resource" href="#resources"><svg aria-hidden="true"><use href="#i-book"/></svg>Paper &amp; code</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="masthead wrap" id="overview" aria-labelledby="paper-title">
+      <h1 id="paper-title">SoloSpec</h1>
+      <p class="paper-subtitle">Turning Any LLM into Its Own Diffusion Drafter</p>
+      <div class="paper-actions">
+        <button class="paper-action abstract-button" type="button" aria-haspopup="dialog" aria-controls="abstract-dialog"><svg aria-hidden="true"><use href="#i-paper"/></svg>Read abstract</button>
+        <a class="paper-action" href="#results"><svg aria-hidden="true"><use href="#i-chart"/></svg>Benchmark</a>
+      </div>
+    </section>
+    <div class="wrap section demo-wrap">
+      <section id="demo" class="film-section" aria-labelledby="film-title">
+  <h2 id="film-title">How SoloSpec decodes</h2>
+  <iframe class="method-film" src="animation.html" title="SoloSpec animated walkthrough of parallel drafting and verification" allow="fullscreen" allowfullscreen></iframe>
+  <div class="method-explanation">
+    <p>Ordinary autoregressive decoding generates one token per forward pass. SoloSpec equips the same model with a low-rank adapter (LoRA) that drafts several tokens at once. The draft positions can attend to one another, and both passes reuse the cached prefix.</p>
+    <p>With the adapter off, the model scores the proposed block in one causal pass. It keeps the accepted prefix and supplies the next token itself. A single round can advance several tokens while preserving the original model’s sampling distribution.</p>
+  </div>
+</section>
+
+    </div>
+    <section class="wrap section clips-section" id="techniques" aria-labelledby="techniques-title">
+  <h2 id="techniques-title">Techniques</h2>
+  <div class="clip-choices" role="group" aria-labelledby="techniques-title">
+    <button type="button" id="tab-carry" data-clip="carry" aria-expanded="false" aria-controls="technique-player">Prediction carry</button>
+    <button type="button" id="tab-tree" data-clip="tree" aria-expanded="false" aria-controls="technique-player">LiteTree</button>
+    <button type="button" id="tab-one" data-clip="one" aria-expanded="false" aria-controls="technique-player">One-pass schedule</button>
+    <button type="button" id="tab-loss" data-clip="loss" aria-expanded="false" aria-controls="technique-player">Expected-length loss</button>
+    <button type="button" id="tab-lossy" data-clip="lossy" aria-expanded="false" aria-controls="technique-player">Lossy Drafting</button>
+    <div id="technique-player" role="region" aria-labelledby="tab-carry" hidden>
+      <div class="clip-body">
+        <div class="clip-stage">
+          <svg class="clip-screen" role="img" viewBox="0 0 440 235" aria-labelledby="clip-svg-title clip-svg-desc">
+            <title id="clip-svg-title">Prediction carry</title>
+            <desc id="clip-svg-desc">Verifier predictions initialize the next draft.</desc>
+            <g class="clip-graphic"></g>
+          </svg>
+        </div>
+        <div class="clip-copy"></div>
+      </div>
+      <div class="clip-controls" role="group" aria-label="Technique animation controls">
+        <button type="button" class="clip-play"><span aria-hidden="true" class="clip-play-icon">▶</span><span class="clip-play-label">Play</span></button>
+        <input class="clip-timeline" type="range" min="0" max="16" step="0.05" value="0" aria-label="Technique playback position">
+        <span class="clip-clock" aria-hidden="true"></span>
+        <button type="button" class="clip-prev" aria-label="Previous animation step" title="Previous step">‹</button>
+        <button type="button" class="clip-next" aria-label="Next animation step" title="Next step">›</button>
+      </div>
+      <span class="clip-sr" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to play the technique animations.</noscript>
+</section>
+
+    <section id="training" class="wrap section ss-training" aria-labelledby="training-title">
+  <h2 id="training-title">Training recipe</h2>
+  <div class="ss-training-layout">
+    <div class="ss-training-copy">
+      <p>In our online recipe, we generate on-policy training examples by running the current adapter on post-training prompts. The adapter drafts a block, the frozen model verifies it, and the trainer appends the committed tokens. Each new block starts from the prefix produced by that loop.</p>
+      <p>We update only the adapter, using the frozen verifier’s predictions at the accepted positions and the first rejection. Our expected-length loss rewards drafts that agree with the verifier for longer stretches.</p>
+      <p>We can also train a higher-rank adapter and compress it for serving. Several configurations train at rank 512 and use singular value decomposition (SVD) to reduce the deployed rank to 128 or 256.</p>
+    </div>
+    <figure class="ss-training-example" aria-labelledby="ss-training-caption">
+      <div class="ss-training-prefix">
+        <span>Committed prefix</span><span class="ss-training-prefix-text">The cat</span>
+      </div>
+      <table class="ss-training-tokens" aria-label="Draft and verifier tokens for one training block">
+        <tbody>
+          <tr>
+            <th scope="row">Draft</th>
+            <td><span class="ss-training-match">sat</span></td>
+            <td><span class="ss-training-match">on</span></td>
+            <td><span class="ss-training-reject">a</span></td>
+            <td><span class="ss-training-skip">mat</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Verifier</th>
+            <td><span class="ss-training-match">sat</span></td>
+            <td><span class="ss-training-match">on</span></td>
+            <td><span class="ss-training-replace">the</span></td>
+            <td><span class="ss-training-empty" aria-label="Outside the committed path">—</span></td>
+          </tr>
+          <tr class="ss-training-loss">
+            <th scope="row">Loss</th>
+            <td colspan="3"><span class="ss-training-active">Supervised</span></td>
+            <td><span class="ss-training-inactive">Inactive</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <figcaption id="ss-training-caption">The verifier accepts “sat on” and supplies “the” at the first rejection. Training continues from “The cat sat on the”.</figcaption>
+    </figure>
+  </div>
+</section>
+
+    <section id="results" class="results-band section" aria-labelledby="results-title">
+      <div class="wrap">
+        <h2 id="results-title" class="benchmark-heading">Benchmark</h2>
+        <div class="ss-results" data-ss-results>
+  <div class="ss-results-controls">
+    <fieldset class="ss-results-modes">
+      <legend class="ss-results-sr">Benchmark metric</legend>
+      <label><input type="radio" name="ss-results-metric" value="speed" checked><span>Decode speedup</span></label>
+      <label><input type="radio" name="ss-results-metric" value="acceptance"><span>Accepted length</span></label>
+      <label><input type="radio" name="ss-results-metric" value="size"><span>Drafter size</span></label>
+    </fieldset>
+    <div class="ss-results-selectors">
+      <label class="ss-results-selector"><span>Target model</span>
+        <select data-ss-model>
+          <option>Qwen3.8-27B</option><option>Qwen3.6-35B-A3B</option><option>Gemma-4-31B</option>
+          <option>Gemma-4-26B-A4B</option><option>DiffusionGemma-26B-A4B</option>
+          <option>Nemotron-3.5-Lightning</option><option>Inkling-2-Mini</option>
+        </select>
+      </label>
+      <label class="ss-results-selector" data-ss-gpu-label><span>GPU</span>
+        <select data-ss-gpu><option value="0">RTX PRO 6000</option><option value="1">GB300</option><option value="2">DGX Spark</option></select>
+      </label>
+      <label class="ss-results-selector" data-ss-workload-label><span>Benchmark</span>
+        <select data-ss-workload><option value="0">Geometric mean</option></select>
+      </label>
+    </div>
+  </div>
+  <figure class="ss-results-figure" aria-labelledby="ss-results-figure-title">
+    <div class="ss-results-heading">
+      <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
+      <span class="ss-results-unit" data-ss-unit></span>
+    </div>
+    <div class="ss-results-plot" data-ss-plot></div>
+    <div class="ss-results-axis" data-ss-axis aria-hidden="true"></div>
+    <noscript>
+      <p>On Qwen3.8-27B with RTX PRO 6000, SoloSpec reaches 3.15× AR throughput in one pass and 3.07× in two passes. DFlash2 reaches 2.67×, MTP 2.05×, and DSpark 1.94×.</p>
+    </noscript>
+    <figcaption class="ss-results-caption">
+      <details class="ss-results-details"><summary>Measurement details</summary>
+        <p data-ss-caption>Table 4. Batch size 1, temperature 1, thinking off. Geometric mean across four sets. Timings exclude prefill.</p>
+      </details>
+    </figcaption>
+  </figure>
+  <p class="ss-results-sr" aria-live="polite" data-ss-status></p>
+</div>
+
+      </div>
+    </section>
+    <section id="zoo" class="wrap section" aria-labelledby="zoo-title">
+      <div class="section-heading"><h2 id="zoo-title">Model zoo</h2></div>
+      <div class="zoo-grid">
+        <div class="model-list"></div>
+        <div class="code-panel">
+          <div class="code-head"><h3>Attach the adapter</h3><button class="copy-button" type="button" aria-label="Copy adapter example"><svg aria-hidden="true"><use href="#i-copy"/></svg><span aria-live="polite">Copy</span></button></div>
+          <div class="code-language">Python <span>/</span> Hugging Face PEFT</div>
+          <pre tabindex="0"><code id="adapter-code"><span class="syntax-key">from</span> peft <span class="syntax-key">import</span> PeftModel
+
+model = PeftModel.from_pretrained(
+    base_model, adapter_dir
+).eval()</code></pre>
+          <p>Use a loaded Qwen3.8-27B base model and the PEFT directory from its adapter card. Inference integration is TBD.</p>
+        </div>
+      </div>
+      <details class="evaluated"><summary>Other targets evaluated in the paper <span class="plus"></span></summary>
+
+        <ul><li>Qwen3.6-35B-A3B</li><li>Gemma-4-31B</li><li>Gemma-4-26B-A4B</li><li>DiffusionGemma-26B-A4B</li><li>Nemotron-3.5-Lightning-30B-A3B</li><li>Inkling-2-Mini</li></ul>
+      </details>
+    </section>
+    <section id="resources" class="resource-band section" aria-labelledby="resources-title">
+      <div class="wrap">
+        <div class="section-heading"><h2 id="resources-title">Resources</h2></div>
+        <div class="resource-grid"></div>
+      </div>
+    </section>
+    <section id="news" class="wrap section news-section" aria-labelledby="news-title">
+      <div class="news-heading"><h2 id="news-title">News</h2></div><div class="news-list"></div>
+    </section>
+    <section class="contributors" aria-labelledby="contributors-title"><div class="wrap contributor-grid">
+      <div><p class="overline">NVIDIA</p><h2 id="contributors-title">Contributors</h2></div>
+      <div><p class="author-list">Pavlo Molchanov<sup>*</sup>, Ali Taghibakhshi<sup>*</sup>, Gongfan Fang<sup>*</sup>, Yonggan Fu<sup>*</sup>, Shih-Yang Liu<sup>*</sup>, Jindong Jiang<sup>*</sup>, Lexington Whalen, Ruisi Cai, Marianne Arriola, Pin-Jui Ku, Hao Guo, Chenhan Yu, Nicolai Oswald, Andrii Skliar, and Jan Kautz</p><p class="author-key"><sup>*</sup> Core contributors</p></div>
+    </div></section>
+  </main>
+  <dialog id="abstract-dialog" aria-labelledby="abstract-title">
+    <div class="abstract-inner">
+      <form method="dialog"><button class="close-abstract" aria-label="Close abstract">×</button></form>
+      <p class="overline">SoloSpec · NVIDIA</p><h2 id="abstract-title">Abstract</h2>
+      <p>We show that a frozen autoregressive (AR) model can serve as its own speculative drafter. SoloSpec trains only a LoRA on the attention layers: with it on, the model drafts a block bidirectionally in one forward pass; with it off, the same weights verify the block causally, preserving the output distribution. It needs no separate draft model, no extra KV cache (reuses from verifier), and adds up to 19× fewer parameters than released external drafters.</p>
+      <p>SoloSpec introduces (1) a prediction carry that seeds each draft with the verifier’s distributions on rejected tokens, (2) a new training objective that maximizes the expected accepted length, (3) LiteTree, a learned head that re-scores draft candidates for tree verification, (4) lossy drafting (lower precision, fewer experts, sparse attention) under exact verification, and (5) a one-pass variant that verifies one block while drafting the next in a single forward pass.</p>
+      <p>Across seven dense, MoE, hybrid, looped, and diffusion-trained targets and three GPUs, it accepts 1.3–2.3× as many tokens per verification as the fastest released drafter and, at batch size one, is up to 3.7× as fast as AR and 1.5× as fast as DFlash.</p>
+    </div>
+  </dialog>
+  <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
+  <script src="project.js"></script>
+  <script src="site.js"></script>
+  <script src="results.js"></script>
+  <script src="techniques.js"></script>
+  <script src="clips/carry.js"></script>
+  <script src="clips/tree.js"></script>
+  <script src="clips/one.js"></script>
+  <script src="clips/loss.js"></script>
+  <script src="clips/lossy.js"></script>
+</body>
+</html>

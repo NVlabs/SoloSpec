@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en"
+  ><head
+    ><meta charset="utf-8" /><meta
+      name="viewport"
+      content="width=device-width,initial-scale=1"
+    /><meta name="color-scheme" content="dark" /><title
+      >SoloSpec · Animated architecture</title
+    >
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        color: #f0f4ea;
+        background: #171b17;
+        --lime: #b5ef50;
+        --line: #3a4338;
+        --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        max-width: 1400px;
+        max-height: 820px;
+        min-height: 280px;
+        margin: auto;
+        display: flex;
+        flex-direction: column;
+        background: #191d19;
+      }
+      main:fullscreen {
+        max-width: none;
+        max-height: none;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: clamp(10px, 2vw, 22px) clamp(14px, 2.6vw, 38px);
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(16px, 2.35vw, 32px);
+        line-height: 1.18;
+        letter-spacing: -0.04em;
+        font-weight: 600;
+      }
+      .state {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+        white-space: nowrap;
+        font: 500 clamp(10px, 1.25vw, 14px) var(--mono);
+        color: var(--lime);
+      }
+      .state i {
+        width: 0.55em;
+        height: 0.55em;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .state[data-on="false"] {
+        color: #d7e0d2;
+      }
+      .picture {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        display: grid;
+        align-items: stretch;
+        overflow: hidden;
+        background-color: #171b17;
+        background-image: radial-gradient(#30372e 0.75px, transparent 0.75px);
+        background-size: 13px 13px;
+      }
+      .picture svg {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+      }
+      svg text {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .legend { display: flex; align-items: center; justify-content: center; gap: clamp(9px, 2vw, 20px); padding: 3px 8px; background: #171b17; font-size: clamp(10px, 1.2vw, 14px); line-height: 1.3; }
+      .legend span { display: inline-flex; gap: .3em; align-items: center; white-space: nowrap; }
+      .legend span:first-child { color: #b3bdb0; }
+      .legend svg { width: 1.23em; height: 1.23em; }
+      #caption {
+        min-height: 3em;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 0.4em clamp(14px, 4vw, 60px);
+        font-size: clamp(13px, 1.55vw, 19px);
+        font-weight: 450;
+        line-height: 1.4;
+        color: #dce5d8;
+        background: #171b17;
+      }
+      #caption[data-muted="true"] {
+        visibility: hidden;
+      }
+      nav {
+        border-top: 1px solid var(--line);
+        padding: 9px clamp(12px, 2vw, 26px);
+        display: flex;
+        align-items: center;
+        gap: clamp(7px, 1.3vw, 18px);
+        font: 500 12px var(--mono);
+      }
+      button {
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        color: #dae3d6;
+        font: inherit;
+        cursor: pointer;
+        min-width: 40px;
+        min-height: 39px;
+        padding: 0 8px;
+      }
+      button:hover {
+        background: #30382d;
+        color: #fff;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #f6ffdf;
+        outline-offset: 1px;
+      }
+      #toggle {
+        background: var(--lime);
+        color: #1c2814;
+        min-width: 6.5em;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.45em;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 650;
+      }
+      #toggle:hover {
+        background: #caff75;
+      }
+      button svg {
+        width: 17px;
+        height: 17px;
+        vertical-align: middle;
+      }
+      #cc {
+        border: 1px solid transparent;
+      }
+      #cc[aria-pressed="true"] {
+        color: var(--lime);
+        border-color: #58684d;
+      }
+      #time {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: #c6cfc1;
+      }
+      input[type="range"] {
+        appearance: none;
+        min-width: 32px;
+        flex: 1;
+        margin: 0;
+        height: 25px;
+        padding: 0;
+        cursor: pointer;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 4px;
+        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          var(--lime) var(--played, 0%),
+          #485045 var(--played, 0%)
+        );
+      }
+      input[type="range"]::-moz-range-track {
+        height: 4px;
+        background: #485045;
+        border-radius: 4px;
+      }
+      input[type="range"]::-moz-range-progress {
+        height: 4px;
+        background: var(--lime);
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        appearance: none;
+        width: 12px;
+        height: 12px;
+        margin-top: -4px;
+        border: 0;
+        border-radius: 50%;
+        background: #eef6e5;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border: 0;
+        border-radius: 50%;
+        background: #eef6e5;
+      }
+      .sr {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      @media (max-width: 600px) {
+        header {
+          padding: 12px 14px;
+        }
+        .state {
+          font-size: 10px;
+        }
+        #caption {
+          min-height: 4.2em;
+          font-size: 13px;
+          padding: 4px 14px;
+        }
+        nav {
+          gap: 6px;
+          padding: 6px 9px;
+        }
+        #toggle {
+          min-width: 66px;
+          padding: 0 5px;
+          font-size: 12px;
+        }
+        #time {
+          font-size: 10px;
+        }
+        #cc,
+        #full {
+          min-width: 33px;
+          padding: 0 6px;
+        }
+      }
+    </style></head
+  ><body
+    ><main id="player" aria-label="SoloSpec architecture animation">
+      <header
+        ><h1 id="scene-heading">Draft a block</h1
+        ><span class="state" id="state"
+          ><i aria-hidden="true"></i><span>LoRA on</span></span
+        ></header
+      >
+      <div class="picture" id="picture"
+        ><svg
+          id="screen"
+          viewBox="0 0 1000 380"
+          aria-labelledby="graphic-title graphic-desc"
+          role="img"
+        >
+          <title id="graphic-title">SoloSpec architecture</title>
+          <desc id="graphic-desc">
+            The prefix is “The cat”. The drafter proposes “sat on a mat” together. Its five block rows include the pending token “cat” and four draft slots.
+          </desc>
+          <defs>
+            <symbol id="frozen" viewBox="0 0 24 24">
+              <g fill="none" stroke="#9ad9e4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path id="crystal-axis" d="M12 1v22m-3-19 3 3 3-3m-6 16 3-3 3 3"/>
+                <use href="#crystal-axis" transform="rotate(60 12 12)"/><use href="#crystal-axis" transform="rotate(120 12 12)"/>
+              </g>
+            </symbol>
+            <symbol id="trained" viewBox="0 0 24 24">
+              <path fill="#ffac72" d="M13.4 1c.5 4-3.7 5.2-3.7 9 0 1 .3 2.1.9 2.9-2.4-.9-3.4-2.9-3.3-5.3C4.6 10.1 3 13 3.8 16.5c.8 3.9 3.8 6.4 8 6.4 4.8 0 8.6-3.4 8.6-8.3 0-4-2-7.2-4.4-9.3.3 2.2-.2 3.8-1.4 4.8.5-3.3.7-6.1-1.2-9.1Z"/>
+              <path fill="#4b3221" d="M12.5 13c0 2-2 2.6-2 4.2 0 .4.1.8.3 1.1-1.1-.4-1.6-1.1-1.8-1.9-.9 2.5.5 4.5 2.7 4.5s3.7-1.5 3.5-3.6c-.1-1.8-1.4-3.1-2.7-4.3Z"/>
+            </symbol>
+            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="8" />
+            </filter>
+          </defs>
+          <g id="scene"></g></svg
+      ></div>
+      <div class="legend" aria-label="Weight status during training. All weights are fixed during inference.">
+        <span>During training</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#frozen"/></svg>Frozen base</span>
+        <span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#trained"/></svg>Trained adapter</span>
+      </div>
+      <div id="caption"
+        >Starting from “The cat”, the model proposes “sat on a mat” in one bidirectional pass.</div
+      >
+      <nav aria-label="Animation controls"
+        ><button id="toggle" type="button" aria-label="Play animation"
+          ><span id="play-icon" aria-hidden="true"></span
+          ><span id="play-label">Play</span></button
+        ><span id="time" aria-hidden="true">0:00 / 0:15</span
+        ><input
+          id="scrub"
+          type="range"
+          min="0"
+          max="15"
+          step="0.1"
+          value="0"
+          aria-label="Playback position" /><button
+          type="button"
+          id="cc"
+          aria-label="Captions"
+          aria-pressed="true"
+          title="Captions (C)"
+          >CC</button
+        ><button
+          type="button"
+          id="full"
+          aria-label="Enter fullscreen"
+          title="Fullscreen (F)"
+          ><svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" /></svg></button
+      ></nav>
+      <span id="status" class="sr" role="status"></span
+      ><noscript
+        >This animation requires JavaScript. SoloSpec drafts a block with its
+        adapter on, then verifies it causally with the adapter off using the
+        same prefix cache.</noscript
+      ></main
+    >
+    <script>
+      "use strict";
+      const q = (selector) => document.querySelector(selector);
+      const G = "#b5ef50",
+        LIME = G,
+        WHITE = "#edf2e8",
+        MUTED = "#b3bdb0",
+        CYAN = "#8fcfc3";
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const START = 0.45,
+        DRAFT_END = 5.45,
+        VERIFY_START = 6.45,
+        SAMPLES_READY = 10.35,
+        VERIFY_END = 11.65,
+        CACHE_UPDATED = 12.65,
+        DURATION = 15;
+      const scenes = [
+        {
+          start: 0,
+          end: VERIFY_START,
+          title: "Draft a block",
+          mode: "LoRA on",
+          caption:
+            "Starting from “The cat”, the model proposes “sat on a mat” in one bidirectional pass.",
+          desc: "The starting text is “The cat”. The cached prefix contains “The”, with “cat” pending. The four draft tokens are “sat”, “on”, “a”, “mat”. The green LoRA path is active. All five rows see the cached prefix and the full block.",
+        },
+        {
+          start: VERIFY_START,
+          end: VERIFY_END,
+          title: "Verify the proposal",
+          mode: "LoRA off",
+          caption:
+            "With LoRA off, the same model scores “sat on a mat” in one causal pass.",
+          desc: "The proposal “sat on a mat” returns to the input and bypasses LoRA. Every row reads the cached prefix and only its current and earlier block positions. Row five sees all five.",
+        },
+        {
+          start: VERIFY_END,
+          end: DURATION,
+          title: "Verified output",
+          mode: "Shared cache",
+          caption: "The output is “The cat sat on the”. The cache ends at “on”, and the target’s “the” is pending for the next pass.",
+          desc: "The committed text is “The cat sat on the”. The first two proposals match, the target supplies “the” in place of “a”, and “mat” is discarded. The cache includes “The cat sat on”. The emitted token “the” remains pending.",
+        },
+      ];
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
+        ease = (v) => {
+          v = clamp(v);
+          return v * v * (3 - 2 * v);
+        },
+        mix = (a, b, p) => a + (b - a) * p;
+      const txt = (
+        x,
+        y,
+        s,
+        size = 36,
+        color = WHITE,
+        weight = 400,
+        anchor = "start",
+        extra = "",
+      ) =>
+        `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${weight}" text-anchor="${anchor}" ${extra}>${esc(s)}</text>`;
+      const rect = (
+        x,
+        y,
+        w,
+        h,
+        fill = "#111a25",
+        stroke = "#344252",
+        r = 16,
+        extra = "",
+      ) =>
+        `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${extra}/>`;
+      const group = (s, a = 1, transform = "") =>
+        `<g opacity="${clamp(a)}" transform="${transform}">${s}</g>`;
+      const path = (d, color = G, width = 3, extra = "") =>
+        `<path d="${d}" stroke="${color}" fill="none" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+      const seg = (x, y, a, b, c = G, width = 3) =>
+        path(`M${x} ${y}L${a} ${b}`, c, width);
+      const circle = (x, y, r, c, extra = "") =>
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${extra}/>`;
+
+      function lerpPoint(points, p) {
+        const lengths = points
+          .slice(1)
+          .map((b, i) => Math.hypot(b[0] - points[i][0], b[1] - points[i][1]));
+        let distance = clamp(p) * lengths.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < lengths.length; i++) {
+          if (distance <= lengths[i] || i === lengths.length - 1) {
+            const q = distance / lengths[i];
+            return [
+              mix(points[i][0], points[i + 1][0], q),
+              mix(points[i][1], points[i + 1][1], q),
+            ];
+          }
+          distance -= lengths[i];
+        }
+        return points[0];
+      }
+      const route = (points) => "M" + points.map((p) => p.join(" ")).join("L");
+      function flow(points, p, color = G, visible = 1, size = 1) {
+        if (reduced.matches || p < 0 || p > 1) return "";
+        const [x, y] = lerpPoint(points, p);
+        let s = group(
+          circle(x, y, 21 * size, color, 'filter="url(#glow)"'),
+          0.28,
+        );
+        for (let k = 0; k < 3; k++)
+          s += rect(
+            x - 14 * size + k * 11 * size,
+            y - 7 * size,
+            7 * size,
+            14 * size,
+            color,
+            "none",
+            2,
+          );
+        return group(s, visible);
+      }
+      function chevron(x, y, c = "#71818a") {
+        return path(
+          `M${x - 6} ${y - 7}L${x + 2} ${y}L${x - 6} ${y + 7}`,
+          c,
+          2.5,
+        );
+      }
+      const Y = 556;
+      function adapterPair(x, enabled, pass) {
+        const color = enabled ? G : "#58616b",
+          alpha = enabled ? 1 : 0.38;
+        // Opposing trapezoids show low-rank down/up projections alongside the base weights.
+        const poly1 = `${x + 63},399 ${x + 127},423 ${x + 127},449 ${x + 63},473`;
+        const poly2 = `${x + 163},423 ${x + 227},399 ${x + 227},473 ${x + 163},449`;
+        let s = path(
+          `M${x + 28} ${Y}V436H${x + 63}M${x + 127} 436H${x + 163}M${x + 227} 436H${x + 324}V${Y}`,
+          color,
+          2.5,
+        );
+        s += `<polygon points="${poly1}" fill="${enabled ? "#142606" : "#13181d"}" stroke="${color}" stroke-width="3"/><polygon points="${poly2}" fill="${enabled ? "#142606" : "#13181d"}" stroke="${color}" stroke-width="3"/>`;
+        for (const q of [0, 0.5, 1])
+          s +=
+            seg(x + 68, 405 + 62 * q, x + 122, 426 + 20 * q, color, 1.6) +
+            seg(x + 168, 426 + 20 * q, x + 222, 405 + 62 * q, color, 1.6);
+        s += txt(
+          x + 145,
+          386,
+          "LoRA",
+          32,
+          enabled ? LIME : "#8e98a2",
+          500,
+          "middle",
+        );
+        s +=
+          txt(x + 92, 501, "A", 23, color, 550, "middle") +
+          txt(x + 197, 501, "B", 23, color, 550, "middle");
+        s = group(s, alpha);
+        if (enabled && pass >= 0 && pass <= 1)
+          s += flow(
+            [
+              [x + 28, Y],
+              [x + 28, 436],
+              [x + 324, 436],
+              [x + 324, Y],
+            ],
+            pass,
+            G,
+            1,
+            0.85,
+          );
+        return `<g data-adapter="attention" data-enabled="${enabled}">${s}</g>`;
+      }
+      function baseWeight(x, active, color) {
+        let s = rect(x + 91, 524, 148, 65, "#11171d", WHITE, 7);
+        // A full rectangular projection contrasts with the adapter's narrow bottleneck.
+        for (let i = 0; i < 5; i++)
+          for (let j = 0; j < 3; j++)
+            s += rect(
+              x + 107 + i * 23,
+              537 + j * 14,
+              14,
+              7,
+              WHITE,
+              "none",
+              1,
+              `opacity="${active ? 0.6 : 0.28}"`,
+            );
+        return s;
+      }
+      function tokens(x, y, kind = "input", alpha = 1, scale = 1) {
+        const draft = kind === "draft",
+          yes = kind === "accepted",
+          c = yes ? G : WHITE;
+        let s = "";
+        for (let j = 2; j >= 0; j--) {
+          const dx = j * 10,
+            dy = -j * 13;
+          s += rect(
+            x + dx,
+            y + dy,
+            57,
+            72,
+            yes ? "#1a2b10" : "#111922",
+            c,
+            8,
+            draft ? 'stroke-dasharray="5 4"' : "",
+          );
+          if (yes)
+            s += path(`M${x + 12 + dx} ${y + 37 + dy}l10 10 22 -25`, LIME, 3.5);
+          else
+            for (let k = 0; k < 3; k++)
+              s += seg(
+                x + 13 + dx,
+                y + 23 + dy + k * 13,
+                x + 41 + dx,
+                y + 23 + dy + k * 13,
+                c,
+                2,
+              );
+        }
+        return group(
+          s,
+          alpha,
+          `translate(${x * (1 - scale)} ${y * (1 - scale)}) scale(${scale})`,
+        );
+      }
+      // The token stacks, path-length interpolation, low-rank trapezoids, and synchronized
+      // forward/return packets retain the motion of the original SoloSpec sharing animation.
+      function decoderModule(
+        x,
+        top,
+        scale,
+        label,
+        hasAdapter,
+        enabled,
+        progress,
+        compact,
+      ) {
+        const active = progress >= 0 && progress <= 1;
+        let s = rect(
+          0,
+          348,
+          352,
+          304,
+          "#20261f",
+          active ? "#b7c9ae" : "#505a4c",
+          17,
+        );
+        s +=
+          seg(0, Y, 91, Y, WHITE, 2.7) +
+          baseWeight(0, active, WHITE) +
+          seg(239, Y, 352, Y, WHITE, 2.7);
+        s += `<use href="#frozen" x="250" y="501" width="41" height="41"/>`;
+        if (hasAdapter) {
+          s += adapterPair(0, enabled, progress);
+          s += `<use href="#trained" x="204" y="353" width="35" height="35" opacity="${enabled ? 1 : .55}"/>`;
+          s +=
+            circle(
+              324,
+              Y,
+              11,
+              "#20261f",
+              `stroke="${WHITE}" stroke-width="2"`,
+            ) +
+            seg(318, Y, 330, Y, WHITE, 2) +
+            seg(324, Y - 6, 324, Y + 6, WHITE, 2);
+        } else {
+          s += txt(
+            176,
+            451,
+            "Frozen weights",
+            compact ? 31 : 27,
+            MUTED,
+            450,
+            "middle",
+          );
+        }
+        const scaled = `translate(${x} ${top}) scale(${scale}) translate(0 -348)`;
+        return (
+          group(s, 1, scaled) +
+          txt(
+            x + 176 * scale,
+            top - 14,
+            label,
+            compact ? 25 : 24,
+            WHITE,
+            550,
+            "middle",
+          )
+        );
+      }
+      // The square and lower-triangular masks include the pending token and four proposal slots.
+      // Rows are query positions; columns are keys each query is allowed to attend to.
+      function attentionMask(x,y,width,height,bidirectional,compact) {
+        const matrixColor = bidirectional ? LIME : '#e9d8ba';
+        const tile = compact ? 9 : 11, gap = 3, stride = tile + gap;
+        const startX = x + 13, startY = y + (compact ? 28 : 30);
+        const labelX = startX + 6 * stride + 13;
+        let s = rect(x,y,width,height,'#1e251c','#5c6e50',9);
+        s += txt(startX+tile/2,y+20,'P',compact?15:16,CYAN,600,'middle');
+        s += txt(startX+stride*3.5+5,y+20,'Block',compact?15:16,MUTED,500,'middle');
+        for (let row=0;row<5;row++) {
+          s += rect(startX,startY+row*stride,tile,tile,CYAN,'none',1,'data-prefix="allowed"');
+          for (let col=0;col<5;col++) {
+            const allowed=bidirectional || col<=row;
+            s += rect(startX+(col+1)*stride+3,startY+row*stride,tile,tile,allowed?matrixColor:'#333932','none',1,`data-block="${allowed?'allowed':'blocked'}"`);
+          }
+        }
+        s += txt(labelX,y+(compact?29:32),'Attention mask',compact?18:20,MUTED,450);
+        s += txt(labelX,y+(compact?57:64),bidirectional?'Bidirectional':'Causal',compact?25:28,WHITE,575);
+        s += txt(labelX,y+(compact?81:91),'P = prefix',compact?17:19,CYAN,450);
+        return `<g data-attention-mask="${bidirectional?'bidirectional':'causal'}">${s}</g>`;
+      }
+      // Words are presented as illustrative tokens. Teal marks a target token awaiting the next pass.
+      const prefix = ["The", "cat"], proposal = ["sat", "on", "a", "mat"];
+      const tokenStyles = {
+        prefix: ["#2c332b", "#596452", WHITE],
+        draft: ["#2b3826", "#799759", "#e1f2c9"],
+        match: [LIME, LIME, "#20291a"],
+        pending: ["#243d37", "#72aa9e", "#b4eee2"],
+        rejected: ["#3d2e24", "#c08c65", "#ffd1ac"],
+        unused: ["#222722", "#4e594b", "#a9b2a4"],
+      };
+      function wordChip(x,y,w,word,kind,compact) {
+        const [fill,stroke,ink]=tokenStyles[kind];
+        const h=compact?28:30;
+        const label=txt(x+w/2,y+h*.71,word,compact?22:20,ink,570,"middle");
+        let contents=rect(x,y,w,h,fill,stroke,5)+label;
+        if(kind==='rejected' || kind==='unused'){
+          const half=Math.min(w*.38,word.length*(compact?5.6:5.1));
+          contents+=seg(x+w/2-half,y+h*.51,x+w/2+half,y+h*.51,ink,1.8);
+        }
+        return `<g data-word="${word}" data-kind="${kind}">${contents}</g>`;
+      }
+      function tokenCard(x,cy,w,title,rows,foot,compact,extra='') {
+        const y=cy-(compact?63:68), h=compact?134:145, pad=compact?5:7;
+        const rowHeight=compact?32:35, firstY=y+(compact?27:31), col=(w-2*pad-4)/2;
+        let s=rect(x,y,w,h,"#1c221d","#475442",7);
+        s+=txt(x+w/2,y+(compact?20:22),title,compact?19:18,MUTED,560,"middle");
+        rows.forEach((row,i)=>{
+          row.forEach(([word,kind],j)=>{
+            s+=wordChip(x+pad+j*(col+4),firstY+i*rowHeight,col,word,kind,compact);
+          });
+        });
+        if(foot)s+=txt(x+w/2,y+h-10,foot,compact?17:16,CYAN,470,"middle");
+        return `<g data-endpoint="${extra}">${s}</g>`;
+      }
+      function exampleCards(t,compact,startX,endX,w,y) {
+        const isDraft=t<VERIFY_START, isDone=t>=VERIFY_END, checked=t>=SAMPLES_READY;
+        let left, right;
+        if(isDraft){
+          left=tokenCard(startX,y,w,'Prefix',[[[prefix[0],'prefix'],[prefix[1],'pending']]],'cat pending',compact,'input');
+          // The proposed words remain legible on the paused opening frame and light together at draft completion.
+          const kind=t>=5.05?'draft':'prefix';
+          right=tokenCard(endX,y,w,'Proposal',[[[proposal[0],kind],[proposal[1],kind]],[[proposal[2],kind],[proposal[3],kind]]],'',compact,'output');
+        }else{
+          const states=checked?['match','match','rejected','unused']:['draft','draft','draft','draft'];
+          left=tokenCard(startX,y,w,'Proposal',[[[proposal[0],states[0]],[proposal[1],states[1]]],[[proposal[2],states[2]],[proposal[3],states[3]]]],checked?'mat unused':'',compact,'input');
+          if(isDone){
+            right=tokenCard(endX,y,w,'Output',[[[prefix[0],'prefix'],[prefix[1],'prefix']],[['sat','match'],['on','match']],[['the','pending']]],'',compact,'output');
+          }else if(checked){
+            right=tokenCard(endX,y,w,'Samples',[[['sat','match'],['on','match']],[['the','pending']]],'the replaces a',compact,'output');
+          }else{
+            right=tokenCard(endX,y,w,'Samples',[[['···','prefix'],['···','prefix']],[['···','prefix']]],'',compact,'output');
+          }
+        }
+        return left+right;
+      }
+      function architecture(t, compact) {
+        const width = compact ? 600 : 1000,
+          scale = compact ? 0.42 : 0.65,
+          top = compact ? 63 : 73;
+        const a = compact ? 139 : 202,
+          b = compact ? 312 : 574,
+          card = 352 * scale;
+        const y = top + (Y - 348) * scale;
+        const inset = compact ? 4 : 10, endWidth = compact ? 114 : 163;
+        const x0 = inset + endWidth, x1 = width - inset - endWidth;
+        const enabled = t < VERIFY_START,
+          done = t >= VERIFY_END;
+        const p = enabled
+          ? (t - START) / (DRAFT_END - START)
+          : (t - VERIFY_START) / (SAMPLES_READY - VERIFY_START);
+        const packetX = mix(x0, x1, p);
+        const part = (x) => (packetX - x - 28 * scale) / ((352 - 56) * scale);
+        const cacheY = compact ? 244 : 293,
+          cacheWidth = compact ? 238 : 345,
+          cacheX = compact ? 339 : 532,
+          bankHeight = compact ? 95 : 110;
+        const moduleBottom = top + 304 * scale;
+        const cachePort = a + card * .77;
+        let s = path(`M${x0} ${y}H${x1}`, WHITE, 2.2);
+        for (const x of [a - 8, b - 7, x1 - 7]) s += chevron(x, y, WHITE);
+        s += decoderModule(
+          a,
+          top,
+          scale,
+          "Attention / SSM",
+          true,
+          enabled,
+          part(a),
+          compact,
+        );
+        s += decoderModule(
+          b,
+          top,
+          scale,
+          "MoE / MLP",
+          false,
+          enabled,
+          part(b),
+          compact,
+        );
+        s += exampleCards(t,compact,inset,x1,endWidth,y);
+        const maskX = compact ? 17 : 112;
+        const maskWidth = compact ? 295 : 360;
+        const tapX = a + card * .31;
+        const bankPort = cacheX + cacheWidth * .26;
+        const bendY = moduleBottom + (cacheY - moduleBottom) / 2;
+        // The mask belongs to attention layers. Read the same committed prefix in both modes.
+        s += path(`M${tapX} ${moduleBottom}V${cacheY}`, '#6b775e', 1.8, 'stroke-dasharray="3 4"');
+        s += attentionMask(maskX, cacheY, maskWidth, bankHeight, enabled, compact);
+        const cachePath = [[bankPort,cacheY],[bankPort,bendY],[cachePort,bendY],[cachePort,moduleBottom]];
+        s += path(route(cachePath),'#63837a',2.4);
+        const tipX = done ? bankPort : cachePort;
+        const tipY = done ? cacheY-3 : moduleBottom+3;
+        const direction = done ? -1 : 1;
+        s += path(`M${tipX-5} ${tipY+direction*6}l5 ${-direction*6} 5 ${direction*6}`,CYAN,2.2);
+        const readProgress = (packetX-cachePort+100)/100;
+        if (readProgress>=0 && readProgress<=1 && p>=0 && p<=1) s += flow(cachePath,readProgress,CYAN,1,.57);
+        if (done && t<CACHE_UPDATED) s += flow([...cachePath].reverse(),(t-VERIFY_END)/(CACHE_UPDATED-VERIFY_END),CYAN,1,.64);
+        s += rect(cacheX,cacheY,cacheWidth,bankHeight,'#1c2925','#507b70',9);
+        s += txt(cacheX+cacheWidth/2,cacheY+(compact?29:32),'Shared KV cache',compact?22:24,CYAN,520,'middle');
+        // Before verification only “The” is cached. After the verifier, “cat sat on” is also cached.
+        // The target sample “the” is already emitted but will be processed as the next pending token.
+        const cacheWords=['The','cat','sat','on'];
+        const cellW=compact?40:60, cellH=compact?8:10, gap=4;
+        const first=cacheX+(cacheWidth-4*(cellW+gap))/2+10;
+        cacheWords.forEach((word,k)=>{
+          const hasKV=k===0 || t>=CACHE_UPDATED;
+          const column=first+k*(cellW+gap);
+          if(hasKV)s+=txt(column+cellW/2,cacheY+(compact?51:58),word,compact?18:19,CYAN,550,'middle',`data-cached-word="${word}"`);
+          for (let row=0;row<2;row++) {
+            const rowY=cacheY+(compact?58:66)+row*(cellH+gap);
+            if(k===0)s+=txt(first-10,rowY+cellH,row?'V':'K',compact?13:14,CYAN,500,'end');
+            s+=rect(column,rowY,cellW,cellH,hasKV?(k===0?'#456a61':CYAN):'none',hasKV?'#73a99c':'#41564d',2);
+          }
+        });
+        if (p >= 0 && p <= 1)
+          s += flow(
+            [
+              [x0, y],
+              [x1, y],
+            ],
+            p,
+            WHITE,
+            1,
+            0.75,
+          );
+        if (t >= DRAFT_END && t < VERIFY_START) {
+          const q = (t - DRAFT_END) / (VERIFY_START - DRAFT_END);
+          const points = [
+            [x1 + endWidth/2, y - (compact?64:69)],
+            [x1 + endWidth/2, 24],
+            [x0 - endWidth/2, 24],
+            [x0 - endWidth/2, y - (compact?64:69)],
+          ];
+          s += group(
+            path(route(points), "#acb9a7", 2, 'stroke-dasharray="4 6"'),
+            Math.sin(Math.PI * clamp(q)) * 0.8,
+          );
+          if (!reduced.matches) {
+            const [tx, ty] = lerpPoint(points, ease(q));
+            s += tokens(tx - 12, ty - 10, "draft", 1, 0.34);
+          }
+        }
+        return s;
+      }
+      const screen = q("#screen"),
+        artwork = q("#scene"),
+        slider = q("#scrub"),
+        subtitle = q("#caption");
+      let time = 0,
+        playing = false,
+        anchor = 0,
+        wall = 0,
+        raf = 0,
+        lastPaint = -Infinity,
+        captions = true,
+        lastScene = -1;
+      function timestamp(t) {
+        return `0:${String(Math.floor(Math.max(0, t))).padStart(2, "0")}`;
+      }
+      function paint() {
+        const compact = innerWidth <= 640;
+        const index = scenes.findIndex((s) => time < s.end);
+        const sceneIndex = index < 0 ? scenes.length - 1 : index,
+          scene = scenes[sceneIndex];
+        screen.setAttribute(
+          "viewBox",
+          compact ? "0 0 600 351" : "0 0 1000 415",
+        );
+        artwork.innerHTML = architecture(time, compact);
+        if (lastScene !== sceneIndex) {
+          q("#scene-heading").textContent = scene.title;
+          q("#state span").textContent = scene.mode;
+          q("#state").dataset.on = sceneIndex === 0;
+          q("#graphic-title").textContent = scene.title;
+          lastScene = sceneIndex;
+        }
+        const graphicDescription = time >= SAMPLES_READY && time < VERIFY_END
+          ? scene.desc + " The samples “sat” and “on” match. The third sample “the” replaces “a”, and “mat” is unused."
+          : scene.desc;
+        if(q("#graphic-desc").textContent!==graphicDescription) q("#graphic-desc").textContent=graphicDescription;
+        const caption =
+          time >= DRAFT_END && time < VERIFY_START
+            ? "The four proposed tokens return together for verification."
+            : time >= SAMPLES_READY && time < VERIFY_END
+              ? "“sat” and “on” match. The target samples “the” instead of “a”, so “mat” is unused."
+              : scene.caption;
+        if (subtitle.textContent !== caption) {
+          subtitle.textContent = caption;
+          if (playing) q("#status").textContent = caption;
+        }
+        q("#time").textContent = `${timestamp(time)} / ${timestamp(DURATION)}`;
+        slider.value = time;
+        slider.style.setProperty("--played", `${(100 * time) / DURATION}%`);
+        slider.setAttribute(
+          "aria-valuetext",
+          `${time.toFixed(1)} of ${DURATION} seconds. ${scene.title}.`,
+        );
+        const end = time >= DURATION;
+        q("#play-label").textContent = playing
+          ? "Pause"
+          : end
+            ? "Replay"
+            : "Play";
+        q("#toggle").setAttribute(
+          "aria-label",
+          playing
+            ? "Pause animation"
+            : end
+              ? "Replay animation"
+              : "Play animation",
+        );
+        q("#play-icon").textContent = playing ? "Ⅱ" : end ? "↺" : "▶";
+      }
+      function seek(seconds) {
+        if (!Number.isFinite(Number(seconds))) return;
+        time = clamp(Number(seconds), 0, DURATION);
+        anchor = time;
+        wall = performance.now();
+        if (time >= DURATION) pause();
+        else paint();
+      }
+      function play() {
+        if (playing) return;
+        if (time >= DURATION) time = 0;
+        playing = true;
+        anchor = time;
+        wall = performance.now();
+        lastPaint = -Infinity;
+        paint();
+        raf = requestAnimationFrame(tick);
+      }
+      function pause() {
+        playing = false;
+        cancelAnimationFrame(raf);
+        paint();
+      }
+      function tick(now) {
+        if (!playing) return;
+        time = Math.min(DURATION, anchor + (now - wall) / 1000);
+        if (time >= DURATION) {
+          pause();
+          return;
+        }
+        if (now - lastPaint >= 1000 / 30) {
+          paint();
+          lastPaint = now;
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      function toggle() {
+        if (playing) pause();
+        else play();
+      }
+      function setCaptions(on) {
+        captions = Boolean(on);
+        subtitle.dataset.muted = String(!captions);
+        q("#cc").setAttribute("aria-pressed", String(captions));
+      }
+      async function fullscreen() {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const exit =
+              document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) await exit.call(document);
+          } else {
+            const p = q("#player"),
+              enter = p.requestFullscreen || p.webkitRequestFullscreen;
+            if (enter) await enter.call(p);
+            else throw Error();
+          }
+        } catch {
+          q("#status").textContent =
+            "Fullscreen is unavailable in this browser.";
+        }
+      }
+      for (const evt of ["fullscreenchange", "webkitfullscreenchange"])
+        document.addEventListener(evt, () =>
+          q("#full").setAttribute(
+            "aria-label",
+            document.fullscreenElement || document.webkitFullscreenElement
+              ? "Exit fullscreen"
+              : "Enter fullscreen",
+          ),
+        );
+      q("#toggle").addEventListener("click", toggle);
+      q("#picture").addEventListener("click", toggle);
+      slider.addEventListener("input", (e) => seek(Number(e.target.value)));
+      q("#cc").addEventListener("click", () => setCaptions(!captions));
+      q("#full").addEventListener("click", fullscreen);
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        const key = e.key.toLowerCase();
+        if (key === "c") {
+          setCaptions(!captions);
+          e.preventDefault();
+        } else if (key === "f") {
+          fullscreen();
+          e.preventDefault();
+        } else if (key === " " && !e.target.closest("button,input")) {
+          toggle();
+          e.preventDefault();
+        } else if (
+          (key === "arrowright" || key === "arrowleft") &&
+          e.target !== slider
+        ) {
+          seek(time + (key === "arrowright" ? 1 : -1));
+          e.preventDefault();
+        } else if ((key === "home" || key === "end") && e.target !== slider) {
+          seek(key === "home" ? 0 : DURATION);
+          e.preventDefault();
+        }
+      });
+      window.addEventListener("resize", paint);
+      reduced.addEventListener("change", paint);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && playing) pause();
+      });
+      window.demo = {
+        play,
+        pause,
+        seek,
+        setCaptions,
+        duration: DURATION,
+        get currentTime() {
+          return time;
+        },
+        get playing() {
+          return playing;
+        },
+        scenes: scenes.map(({ title, start, end }) => ({ title, start, end })),
+      };
+      paint();
+    </script></body
+  ></html
+>
