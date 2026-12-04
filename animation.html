@@ -276,7 +276,7 @@
         >
           <title id="graphic-title">SoloSpec architecture</title>
           <desc id="graphic-desc">
-            The prefix is “The cat”. The drafter proposes “sat on a mat” together. Its five block rows include the pending token “cat” and four draft slots.
+            The prefix is “The cat”, followed by four mask tokens. The pending token “cat” and the four masks form the draft block.
           </desc>
           <defs>
             <symbol id="frozen" viewBox="0 0 24 24">
@@ -300,7 +300,7 @@
         <span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#trained"/></svg>Trained adapter</span>
       </div>
       <div id="caption"
-        >Starting from “The cat”, the model proposes “sat on a mat” in one bidirectional pass.</div
+        >“The cat” is followed by four masks (M). The drafter predicts all four positions in one pass.</div
       >
       <nav aria-label="Animation controls"
         ><button id="toggle" type="button" aria-label="Play animation"
@@ -352,9 +352,10 @@
         CYAN = "#8fcfc3";
       const reduced = matchMedia("(prefers-reduced-motion: reduce)");
       const START = 0.45,
-        DRAFT_END = 5.45,
+        DRAFT_READY = 3.95,
+        RETURN_START = 5.45,
         VERIFY_START = 6.45,
-        SAMPLES_READY = 10.35,
+        SAMPLES_READY = 9.15,
         VERIFY_END = 11.65,
         CACHE_UPDATED = 12.65,
         DURATION = 15;
@@ -365,8 +366,8 @@
           title: "Draft a block",
           mode: "LoRA on",
           caption:
-            "Starting from “The cat”, the model proposes “sat on a mat” in one bidirectional pass.",
-          desc: "The starting text is “The cat”. The cached prefix contains “The”, with “cat” pending. The four draft tokens are “sat”, “on”, “a”, “mat”. The green LoRA path is active. All five rows see the cached prefix and the full block.",
+            "“The cat” is followed by four masks (M). The drafter predicts all four positions in one pass.",
+          desc: "The input is “The cat” followed by four mask tokens marked M. “The” is cached and “cat” is pending. The green LoRA path is active. All five rows see the cached prefix and the full block.",
         },
         {
           start: VERIFY_START,
@@ -374,16 +375,16 @@
           title: "Verify the proposal",
           mode: "LoRA off",
           caption:
-            "With LoRA off, the same model scores “sat on a mat” in one causal pass.",
-          desc: "The proposal “sat on a mat” returns to the input and bypasses LoRA. Every row reads the cached prefix and only its current and earlier block positions. Row five sees all five.",
+            "With LoRA off, the same model scores “sat on the mats” in one causal pass.",
+          desc: "The proposal “sat on the mats” returns to the input and bypasses LoRA. Every row reads the cached prefix and only its current and earlier block positions. Row five sees all five.",
         },
         {
           start: VERIFY_END,
           end: DURATION,
           title: "Verified output",
           mode: "Shared cache",
-          caption: "The output is “The cat sat on the”. The cache ends at “on”, and the target’s “the” is pending for the next pass.",
-          desc: "The committed text is “The cat sat on the”. The first two proposals match, the target supplies “the” in place of “a”, and “mat” is discarded. The cache includes “The cat sat on”. The emitted token “the” remains pending.",
+          caption: "The output is “The cat sat on the mat”. The cache ends at “the”, with “mat” pending for the next pass.",
+          desc: "The committed text is “The cat sat on the mat”. Three proposals matched. The verifier replaced “mats” with “mat”. The cache includes “The cat sat on the”. The emitted token “mat” remains pending.",
         },
       ];
       const esc = (s) =>
@@ -666,56 +667,74 @@
         return `<g data-attention-mask="${bidirectional?'bidirectional':'causal'}">${s}</g>`;
       }
       // Words are presented as illustrative tokens. Teal marks a target token awaiting the next pass.
-      const prefix = ["The", "cat"], proposal = ["sat", "on", "a", "mat"];
+      const prefix = ["The", "cat"], proposal = ["sat", "on", "the", "mats"];
+      const replacement = "mat";
+      const maskToken = ["M", "mask"];
+      const emptySlot = ["", "empty"];
       const tokenStyles = {
         prefix: ["#2c332b", "#596452", WHITE],
         draft: ["#2b3826", "#799759", "#e1f2c9"],
         match: [LIME, LIME, "#20291a"],
         pending: ["#243d37", "#72aa9e", "#b4eee2"],
-        rejected: ["#3d2e24", "#c08c65", "#ffd1ac"],
-        unused: ["#222722", "#4e594b", "#a9b2a4"],
+        mask: ["#272d28", "#9dab9a", "#e1e5de"],
+        rejected: ["#502a2e", "#f07780", "#ffd1d5"],
       };
       function wordChip(x,y,w,word,kind,compact) {
-        const [fill,stroke,ink]=tokenStyles[kind];
         const h=compact?28:30;
-        const label=txt(x+w/2,y+h*.71,word,compact?22:20,ink,570,"middle");
-        let contents=rect(x,y,w,h,fill,stroke,5)+label;
-        if(kind==='rejected' || kind==='unused'){
+        if (kind === "empty") return rect(x,y,w,h,"none","#424c40",5,'data-empty-slot=""');
+        const [fill,stroke,ink]=tokenStyles[kind];
+        const fontSize = Math.min(compact ? 22 : 20, (w-4) / (.56 * word.length));
+        const label=txt(x+w/2,y+h*.71,word,fontSize,ink,570,"middle");
+        let contents=rect(x,y,w,h,fill,stroke,5,kind==="mask"?'stroke-dasharray="4 3"':"")+label;
+        if(kind==='rejected'){
           const half=Math.min(w*.38,word.length*(compact?5.6:5.1));
           contents+=seg(x+w/2-half,y+h*.51,x+w/2+half,y+h*.51,ink,1.8);
         }
         return `<g data-word="${word}" data-kind="${kind}">${contents}</g>`;
       }
-      function tokenCard(x,cy,w,title,rows,foot,compact,extra='') {
+      function tokenCard(x,cy,w,title,rows,compact,extra) {
         const y=cy-(compact?63:68), h=compact?134:145, pad=compact?5:7;
-        const rowHeight=compact?32:35, firstY=y+(compact?27:31), col=(w-2*pad-4)/2;
+        const rowHeight=compact?32:35, firstY=y+(compact?27:31);
         let s=rect(x,y,w,h,"#1c221d","#475442",7);
         s+=txt(x+w/2,y+(compact?20:22),title,compact?19:18,MUTED,560,"middle");
         rows.forEach((row,i)=>{
-          row.forEach(([word,kind],j)=>{
-            s+=wordChip(x+pad+j*(col+4),firstY+i*rowHeight,col,word,kind,compact);
+          const rowY = firstY + i * rowHeight;
+          const correction = row[0]?.[1] === "rejected" && row[1]?.[1] === "pending";
+          const gutter = correction ? 15 : 4;
+          const chipWidth = (w - 2 * pad - gutter) / 2;
+          row.forEach(([word,kind],j) => {
+            s += wordChip(x+pad+j*(chipWidth+gutter),rowY,chipWidth,word,kind,compact);
           });
+          if (correction) {
+            const midX=x+w/2, midY=rowY+(compact?14:15);
+            s+=path(`M${midX-5} ${midY}h10m-4 -4 4 4-4 4`, WHITE, 1.8);
+          }
         });
-        if(foot)s+=txt(x+w/2,y+h-10,foot,compact?17:16,CYAN,470,"middle");
         return `<g data-endpoint="${extra}">${s}</g>`;
       }
       function exampleCards(t,compact,startX,endX,w,y) {
-        const isDraft=t<VERIFY_START, isDone=t>=VERIFY_END, checked=t>=SAMPLES_READY;
+        const known = [[prefix[0], "prefix"], [prefix[1], "pending"]];
+        const drafted = proposal.map(word => [word, "draft"]);
+        const waiting = [emptySlot, emptySlot];
         let left, right;
-        if(isDraft){
-          left=tokenCard(startX,y,w,'Prefix',[[[prefix[0],'prefix'],[prefix[1],'pending']]],'cat pending',compact,'input');
-          // The proposed words remain legible on the paused opening frame and light together at draft completion.
-          const kind=t>=5.05?'draft':'prefix';
-          right=tokenCard(endX,y,w,'Proposal',[[[proposal[0],kind],[proposal[1],kind]],[[proposal[2],kind],[proposal[3],kind]]],'',compact,'output');
-        }else{
-          const states=checked?['match','match','rejected','unused']:['draft','draft','draft','draft'];
-          left=tokenCard(startX,y,w,'Proposal',[[[proposal[0],states[0]],[proposal[1],states[1]]],[[proposal[2],states[2]],[proposal[3],states[3]]]],checked?'mat unused':'',compact,'input');
-          if(isDone){
-            right=tokenCard(endX,y,w,'Output',[[[prefix[0],'prefix'],[prefix[1],'prefix']],[['sat','match'],['on','match']],[['the','pending']]],'',compact,'output');
-          }else if(checked){
-            right=tokenCard(endX,y,w,'Samples',[[['sat','match'],['on','match']],[['the','pending']]],'the replaces a',compact,'output');
-          }else{
-            right=tokenCard(endX,y,w,'Samples',[[['···','prefix'],['···','prefix']],[['···','prefix']]],'',compact,'output');
+        if (t < VERIFY_START) {
+          const ready = t >= DRAFT_READY;
+          left = tokenCard(startX,y,w,"Draft input",[known,[maskToken,maskToken],[maskToken,maskToken]],compact,"input");
+          const rows = ready ? [drafted.slice(0,2),drafted.slice(2)] : [waiting,waiting];
+          // The output slots align with the four masks on the input card.
+          right = tokenCard(endX,y,w,"Proposal",[[],...rows],compact,"output");
+        } else {
+          const sampled = t >= SAMPLES_READY;
+          const matches = proposal.slice(0,3).map(word => [word,"match"]);
+          const rejected = [proposal[3],"rejected"], corrected = [replacement,"pending"];
+          const input = sampled ? [...matches,rejected] : drafted;
+          left = tokenCard(startX,y,w,"Proposal",[input.slice(0,2),input.slice(2)],compact,"input");
+          if (t >= VERIFY_END) {
+            const prefixRow = prefix.map(word => [word,"prefix"]);
+            right = tokenCard(endX,y,w,"Output",[prefixRow,matches.slice(0,2),[matches[2],corrected]],compact,"output");
+          } else {
+            const rows = sampled ? [matches.slice(0,2),[matches[2]],[rejected,corrected]] : [waiting,waiting];
+            right = tokenCard(endX,y,w,"Samples",rows,compact,"output");
           }
         }
         return left+right;
@@ -733,7 +752,7 @@
         const enabled = t < VERIFY_START,
           done = t >= VERIFY_END;
         const p = enabled
-          ? (t - START) / (DRAFT_END - START)
+          ? (t - START) / (DRAFT_READY - START)
           : (t - VERIFY_START) / (SAMPLES_READY - VERIFY_START);
         const packetX = mix(x0, x1, p);
         const part = (x) => (packetX - x - 28 * scale) / ((352 - 56) * scale);
@@ -785,11 +804,10 @@
         if (done && t<CACHE_UPDATED) s += flow([...cachePath].reverse(),(t-VERIFY_END)/(CACHE_UPDATED-VERIFY_END),CYAN,1,.64);
         s += rect(cacheX,cacheY,cacheWidth,bankHeight,'#1c2925','#507b70',9);
         s += txt(cacheX+cacheWidth/2,cacheY+(compact?29:32),'Shared KV cache',compact?22:24,CYAN,520,'middle');
-        // Before verification only “The” is cached. After the verifier, “cat sat on” is also cached.
-        // The target sample “the” is already emitted but will be processed as the next pending token.
-        const cacheWords=['The','cat','sat','on'];
-        const cellW=compact?40:60, cellH=compact?8:10, gap=4;
-        const first=cacheX+(cacheWidth-4*(cellW+gap))/2+10;
+        // Cache the pending input and the matched prefix. The replacement is the next pending token.
+        const cacheWords=[...prefix,...proposal.slice(0,3)];
+        const cellW=compact?35:50, cellH=compact?8:10, gap=4;
+        const first=cacheX+(cacheWidth-cacheWords.length*(cellW+gap))/2+10;
         cacheWords.forEach((word,k)=>{
           const hasKV=k===0 || t>=CACHE_UPDATED;
           const column=first+k*(cellW+gap);
@@ -811,8 +829,8 @@
             1,
             0.75,
           );
-        if (t >= DRAFT_END && t < VERIFY_START) {
-          const q = (t - DRAFT_END) / (VERIFY_START - DRAFT_END);
+        if (t >= RETURN_START && t < VERIFY_START) {
+          const q = (t - RETURN_START) / (VERIFY_START - RETURN_START);
           const points = [
             [x1 + endWidth/2, y - (compact?64:69)],
             [x1 + endWidth/2, 24],
@@ -862,16 +880,15 @@
           q("#graphic-title").textContent = scene.title;
           lastScene = sceneIndex;
         }
-        const graphicDescription = time >= SAMPLES_READY && time < VERIFY_END
-          ? scene.desc + " The samples “sat” and “on” match. The third sample “the” replaces “a”, and “mat” is unused."
-          : scene.desc;
+        let caption = scene.caption, graphicDescription = scene.desc;
+        if (time >= DRAFT_READY && time < VERIFY_START) {
+          caption = "The four masks become “sat on the mats” together.";
+          graphicDescription += " The four proposal slots now read “sat”, “on”, “the”, “mats”.";
+        } else if (time >= SAMPLES_READY && time < VERIFY_END) {
+          caption = "“sat”, “on”, and “the” match. The verifier rejects “mats” and samples “mat”.";
+          graphicDescription += " The first three samples match. The red, crossed-out “mats” is replaced by “mat”.";
+        }
         if(q("#graphic-desc").textContent!==graphicDescription) q("#graphic-desc").textContent=graphicDescription;
-        const caption =
-          time >= DRAFT_END && time < VERIFY_START
-            ? "The four proposed tokens return together for verification."
-            : time >= SAMPLES_READY && time < VERIFY_END
-              ? "“sat” and “on” match. The target samples “the” instead of “a”, so “mat” is unused."
-              : scene.caption;
         if (subtitle.textContent !== caption) {
           subtitle.textContent = caption;
           if (playing) q("#status").textContent = caption;
