@@ -98,7 +98,6 @@
       }
       .legend { display: flex; align-items: center; justify-content: center; gap: clamp(9px, 2vw, 20px); padding: 3px 8px; background: #171b17; font-size: clamp(10px, 1.2vw, 14px); line-height: 1.3; }
       .legend span { display: inline-flex; gap: .3em; align-items: center; white-space: nowrap; }
-      .legend span:first-child { color: #b3bdb0; }
       .legend svg { width: 1.23em; height: 1.23em; }
       #caption {
         min-height: 3em;
@@ -296,8 +295,8 @@
           </defs>
           <g id="scene"></g></svg
       ></div>
-      <div class="legend" aria-label="Weight status during training. All weights are fixed during inference.">
-        <span>During training</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#frozen"/></svg>Frozen base</span>
+      <div class="legend" aria-label="Weight status. All weights are fixed during inference.">
+        <span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#frozen"/></svg>Frozen base</span>
         <span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#trained"/></svg>Trained adapter</span>
       </div>
       <div id="caption"
