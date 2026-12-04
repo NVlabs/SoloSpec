@@ -375,8 +375,8 @@
           title: "Verify the proposal",
           mode: "LoRA off",
           caption:
-            "With LoRA off, the same model scores “sat on the mats” in one causal pass.",
-          desc: "The proposal “sat on the mats” returns to the input and bypasses LoRA. Every row reads the cached prefix and only its current and earlier block positions. Row five sees all five.",
+            "With LoRA off, the same model scores “sat on the rug” in one causal pass.",
+          desc: "The proposal “sat on the rug” returns to the input and bypasses LoRA. Every row reads the cached prefix and only its current and earlier block positions. Row five sees all five.",
         },
         {
           start: VERIFY_END,
@@ -384,7 +384,7 @@
           title: "Verified output",
           mode: "Shared cache",
           caption: "The output is “The cat sat on the mat”. The cache ends at “the”, with “mat” pending for the next pass.",
-          desc: "The committed text is “The cat sat on the mat”. Three proposals matched. The verifier replaced “mats” with “mat”. The cache includes “The cat sat on the”. The emitted token “mat” remains pending.",
+          desc: "The committed text is “The cat sat on the mat”. Three proposals matched. The verifier replaced “rug” with “mat”. The cache includes “The cat sat on the”. The emitted token “mat” remains pending.",
         },
       ];
       const esc = (s) =>
@@ -667,7 +667,7 @@
         return `<g data-attention-mask="${bidirectional?'bidirectional':'causal'}">${s}</g>`;
       }
       // Words are presented as illustrative tokens. Teal marks a target token awaiting the next pass.
-      const prefix = ["The", "cat"], proposal = ["sat", "on", "the", "mats"];
+      const prefix = ["The", "cat"], proposal = ["sat", "on", "the", "rug"];
       const replacement = "mat";
       const maskToken = ["M", "mask"];
       const emptySlot = ["", "empty"];
@@ -882,11 +882,11 @@
         }
         let caption = scene.caption, graphicDescription = scene.desc;
         if (time >= DRAFT_READY && time < VERIFY_START) {
-          caption = "The four masks become “sat on the mats” together.";
-          graphicDescription += " The four proposal slots now read “sat”, “on”, “the”, “mats”.";
+          caption = "The four masks become “sat on the rug” together.";
+          graphicDescription += " The four proposal slots now read “sat”, “on”, “the”, “rug”.";
         } else if (time >= SAMPLES_READY && time < VERIFY_END) {
-          caption = "“sat”, “on”, and “the” match. The verifier rejects “mats” and samples “mat”.";
-          graphicDescription += " The first three samples match. The red, crossed-out “mats” is replaced by “mat”.";
+          caption = "“sat”, “on”, and “the” match. The verifier rejects “rug” and samples “mat”.";
+          graphicDescription += " The first three samples match. The red, crossed-out “rug” is replaced by “mat”.";
         }
         if(q("#graphic-desc").textContent!==graphicDescription) q("#graphic-desc").textContent=graphicDescription;
         if (subtitle.textContent !== caption) {
