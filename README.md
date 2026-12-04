@@ -10,7 +10,7 @@ The `project-page` branch of `NVlabs/SoloSpec` serves the static website from it
 
 Edit the five resource entries under `id="resources"` in `index.html`. Each entry includes its SVG artwork directly in the HTML. The project and PyTorch trainer share one GitHub link. For a pending entry use a span and a visible status. On release, change the outer span to an anchor with the verified URL and update its status text. Set the Model Optimizer URL to the SoloSpec integration and the Hugging Face URL to the project model cards when available.
 
-The Model zoo in `index.html` has one row per base model. In each decoding-mode column, a check and a parameter count identify an evaluated adapter. The Checkpoint column tracks publication. When a checkpoint ships, link its exact model card with the label **✓ Published**. Record releases in the `news` array in `project.js`, newest first.
+The Model zoo in `index.html` has one row per base model. In each decoding-mode column, ✅ accompanies the LoRA parameter count for an evaluated adapter. A black ✖ marks a mode with no reported result. The Checkpoint column tracks publication. When a checkpoint ships, link its exact model card with the label **✅ Published**. Record releases in the `news` array in `project.js`, newest first.
 
 ## Resource artwork
 

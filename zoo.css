@@ -41,14 +41,11 @@
   font: 500 .94rem/1.35 var(--mono);
 }
 .zoo-check {
-  display: inline-grid;
-  place-items: center;
-  width: 1.3rem;
-  height: 1.3rem;
-  border-radius: 50%;
-  color: #355a24;
-  background: #e6f1db;
-  font: 650 .92rem/1 var(--font);
+  font: 1rem/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.zoo-cross {
+  color: #171717;
+  font: 1rem/1 "Apple Symbols", "Segoe UI Symbol", sans-serif;
 }
 .zoo-tbd { color: var(--muted); font-size: .9rem; }
 .zoo-soon {
@@ -105,7 +102,6 @@
     font-size: .8rem;
     line-height: 1.25;
   }
-  .zoo-check { width: 1.12rem; height: 1.12rem; font-size: .8rem; }
   .zoo-size { gap: .3rem; font-size: .88rem; }
   .zoo-soon { padding: .1rem .48rem; }
 }
