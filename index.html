@@ -91,7 +91,7 @@
     <p>An autoregressive model normally generates one token per forward pass. At small batch sizes, checking a whole block of proposed tokens can be much cheaper than generating them one at a time. SoloSpec gives the model a low-rank adapter (LoRA) so it can draft that block itself. With the adapter enabled, the draft positions attend to one another and the model predicts several tokens in parallel.</p>
     <p>To verify the draft, SoloSpec switches the adapter off and scores the block with causal attention. Both passes read the same prefix cache. The frozen model decides how much of the proposal to keep and supplies the next token, so a round can advance several tokens while preserving its autoregressive sampling distribution.</p>
   </div>
-  <iframe class="method-film" src="animation.html?v=4f92eab8dd72" title="SoloSpec animated walkthrough of parallel drafting and verification" allow="fullscreen" allowfullscreen></iframe>
+  <iframe class="method-film" src="animation.html?v=a1115f6b9d00" title="SoloSpec animated walkthrough of parallel drafting and verification" allow="fullscreen" allowfullscreen></iframe>
 </section>
 
     </div>

@@ -715,20 +715,20 @@
       function exampleCards(t,compact,startX,endX,w,y) {
         const known = [[prefix[0], "prefix"], [prefix[1], "pending"]];
         const drafted = proposal.map(word => [word, "draft"]);
+        const proposalRows = [drafted.slice(0,2),drafted.slice(2)];
         const waiting = [emptySlot, emptySlot];
         let left, right;
         if (t < VERIFY_START) {
           const ready = t >= DRAFT_READY;
           left = tokenCard(startX,y,w,"Draft input",[known,[maskToken,maskToken],[maskToken,maskToken]],compact,"input");
-          const rows = ready ? [drafted.slice(0,2),drafted.slice(2)] : [waiting,waiting];
+          const rows = ready ? proposalRows : [waiting,waiting];
           // The output slots align with the four masks on the input card.
           right = tokenCard(endX,y,w,"Proposal",[[],...rows],compact,"output");
         } else {
           const sampled = t >= SAMPLES_READY;
           const matches = proposal.slice(0,3).map(word => [word,"match"]);
           const rejected = [proposal[3],"rejected"], corrected = [replacement,"pending"];
-          const input = sampled ? [...matches,rejected] : drafted;
-          left = tokenCard(startX,y,w,"Proposal",[input.slice(0,2),input.slice(2)],compact,"input");
+          left = tokenCard(startX,y,w,"Proposal",proposalRows,compact,"input");
           if (t >= VERIFY_END) {
             const prefixRow = prefix.map(word => [word,"prefix"]);
             right = tokenCard(endX,y,w,"Output",[prefixRow,matches.slice(0,2),[matches[2],corrected]],compact,"output");
