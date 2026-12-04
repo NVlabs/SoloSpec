@@ -1,26 +1,5 @@
 (() => {
   const project = window.soloSpecProject;
-  const resourceGrid = document.querySelector(".resource-grid");
-
-  function linkOrLabel(label, url, className) {
-    const hasUrl = Boolean(url && /^https:\/\//i.test(url));
-    const element = document.createElement(hasUrl ? "a" : "span");
-    element.className = className;
-    element.textContent = label;
-    if (hasUrl) element.href = url;
-    return element;
-  }
-
-  function icon(name) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const use = document.createElementNS(svg.namespaceURI, "use");
-    use.setAttribute("href", "#i-" + name);
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    svg.append(use);
-    return svg;
-  }
-
   function element(tag, className, content) {
     const node = document.createElement(tag);
     node.className = className;
@@ -28,49 +7,23 @@
     return node;
   }
 
-  for (const [id, item] of Object.entries(project.resources)) {
-    const row = element("div", "resource-item");
-    const detail = element("div", "resource-info");
-    detail.append(
-      linkOrLabel(item.label, item.url, "resource-title"),
-      element("p", "", item.summary),
-    );
-    const mark = element("div", "resource-mark");
-    mark.append(icon(id));
-    row.append(
-      mark,
-      detail,
-      element(
-        "span",
-        "resource-status",
-        item.url ? "Available" : "Forthcoming",
-      ),
-    );
-    resourceGrid.append(row);
-  }
-
-  const zoo = document.querySelector(".model-list");
-  for (const model of project.models) {
-    const card = element("article", "model-card");
-    const status = element(
-      "span",
-      "model-state",
-      model.released ? "Released adapter" : "Planned adapter",
-    );
-    card.append(
-      status,
-      element("h3", "", model.name),
-      element("p", "", model.description),
-    );
-    const cardUrl = model.cardUrl || project.resources.cards.url;
-    const cardLink = linkOrLabel(
-      cardUrl ? "Hugging Face model card" : "Hugging Face card forthcoming",
-      cardUrl,
-      "model-link",
-    );
-    cardLink.prepend(icon("cards"));
-    card.append(cardLink);
-    zoo.append(card);
+  const resources = document.querySelector("#resources");
+  for (const [id, resource] of Object.entries(project.resources)) {
+    const item = document.createElement("li");
+    const active = Boolean(resource.url);
+    const chip = element(active ? "a" : "span", "resource-chip");
+    if (active) chip.href = resource.url;
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(icon.namespaceURI, "use");
+    use.setAttribute("href", "#resource-" + id);
+    icon.append(use);
+    const words = element("span", "resource-words");
+    words.append(element("span", "resource-name", resource.label),
+      element("span", "resource-note", active ? resource.detail : resource.pending));
+    chip.append(icon, words);
+    item.append(chip);
+    resources.append(item);
   }
 
   const news = document.querySelector(".news-list");
@@ -109,12 +62,12 @@
   function currentSection() {
     let current = "overview";
     for (const id of [
+      "resources",
       "demo",
       "techniques",
       "training",
       "results",
       "zoo",
-      "resources",
       "news",
     ]) {
       if (document.getElementById(id).getBoundingClientRect().top <= 150)
@@ -140,36 +93,4 @@
   );
   currentSection();
 
-  const abstract = document.getElementById("abstract-dialog");
-  document
-    .querySelector(".abstract-button")
-    .addEventListener("click", () => abstract.showModal());
-  abstract.addEventListener("click", (event) => {
-    if (event.target === abstract) abstract.close();
-  });
-
-  const copy = document.querySelector(".copy-button");
-  const snippet = document.querySelector("#adapter-code");
-  const copyLabel = copy.querySelector("span");
-  let feedbackTimer;
-  copy.addEventListener("click", async () => {
-    try {
-      if (!navigator.clipboard) throw new Error("Clipboard API unavailable");
-      await navigator.clipboard.writeText(snippet.textContent);
-      copyLabel.textContent = "Copied";
-    } catch {
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(snippet);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      copyLabel.textContent = document.execCommand("copy")
-        ? "Copied"
-        : "Text selected";
-    }
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => {
-      copyLabel.textContent = "Copy";
-    }, 2300);
-  });
 })();

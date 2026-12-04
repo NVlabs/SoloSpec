@@ -4,13 +4,17 @@ Open `index.html` directly in a browser. The page and animation use local assets
 
 ## Preview and publish
 
-The `project-page` branch of `NVlabs/SoloSpec` contains the static website at its root. For local review, open `index.html` in a browser. When the team decides to publish, select **Settings → Pages → Deploy from a branch**, choose `project-page`, and select `/ (root)`. Pages visibility is configured separately from repository visibility.
+The `project-page` branch of `NVlabs/SoloSpec` serves the static website from its root. For every website revision, update this branch. GitHub Pages automatically deploys each push to the [private project page](https://fluffy-adventure-2m5wwjr.pages.github.io/). Confirm that the `github-pages` deployment succeeded for the pushed commit. Reviewers sign in with a GitHub account that has read access to the repository.
 
-## Update the release information
+## Update project resources and releases
 
-Edit `project.js`. The six resource entries accept the final HTTPS links for the paper, project repository, PyTorch trainer, NVIDIA Model Optimizer implementation, Hugging Face collection, and agent handoff. An empty URL displays the resource as forthcoming.
+Edit the five masthead entries in `project.js`. The project and PyTorch trainer share one GitHub link. An empty URL displays a pending label. Set the Model Optimizer URL to the SoloSpec integration and the Hugging Face URL to the project model cards when available.
 
-Add a model to `models` with its name, description, release state, and individual model-card URL. Add dated items to `news` in newest-first order. Qwen3.8-27B is currently listed as the first planned adapter. The PEFT snippet illustrates attachment to an already loaded, compatible base model.
+The Model zoo in `index.html` pairs each studied base model with its evaluated schedule, served LoRA rank, and adapter parameter count. The Qwen3.8-27B feature lists the first planned adapter. When a checkpoint ships, update its release status and replace its model-card placeholder with a link to the exact checkpoint. Record releases in the `news` array in `project.js`, newest first.
+
+## Resource artwork
+
+GitHub, NVIDIA and Hugging Face icons use the respective [GitHub](https://brand.github.com/foundations/logo), [NVIDIA](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/) and [Hugging Face](https://huggingface.co/brand) brand artwork. The paper and handoff icons are original SVG illustrations.
 
 ## Figures and animation
 
