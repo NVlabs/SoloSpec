@@ -69,6 +69,7 @@
   overflow: hidden;
   white-space: nowrap;
 }
+.zoo-unit { display: block; font-weight: 400; }
 .zoo-mobile-label { display: none; }
 
 @media (max-width: 690px) {
@@ -90,9 +91,16 @@
   .ss-zoo-targets tr:last-child { border-bottom: 1px solid var(--line); }
   .ss-zoo-targets tbody :is(th, td) { padding: 0; border: 0; }
   .ss-zoo-targets tbody th { width: auto; grid-column: 1 / -1; }
+  .ss-zoo-targets td {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    justify-items: start;
+    align-items: start;
+    row-gap: .28rem;
+  }
   .zoo-mobile-label {
     display: block;
-    margin-bottom: .28rem;
     color: var(--muted);
     font-size: .8rem;
     line-height: 1.25;

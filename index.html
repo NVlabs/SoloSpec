@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="results.css?v=7f0506b222c8">
   <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
   <link rel="stylesheet" href="training.css?v=3cfb8fe14b38">
-  <link rel="stylesheet" href="zoo.css?v=641337f9adbd">
+  <link rel="stylesheet" href="zoo.css?v=bf6006d7cbe9">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -202,50 +202,50 @@
   <p class="section-prose" id="zoo-guide">A check marks each decoding mode evaluated in the paper. Adapter sizes are in millions of parameters.</p>
   <table class="ss-zoo-targets" role="table" aria-labelledby="zoo-title" aria-describedby="zoo-guide">
     <thead>
-      <tr><th scope="col">Base model</th><th scope="col">Two-pass</th><th scope="col">One-pass</th><th scope="col">Checkpoint release</th></tr>
+      <tr><th scope="col">Base model</th><th scope="col">Two-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">One-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">Checkpoint</th></tr>
     </thead>
     <tbody>
       <tr>
         <th scope="row">Qwen3.8-27B<span class="zoo-arch">Dense hybrid with attention and gated delta layers</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>402M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-soon">Coming soon</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>402M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-soon">Coming soon</span></td>
       </tr>
       <tr>
         <th scope="row">Qwen3.6-35B-A3B<span class="zoo-arch">Hybrid mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>260M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-tbd">TBD</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>260M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">TBD</span></td>
       </tr>
       <tr>
         <th scope="row">Gemma-4-31B<span class="zoo-arch">Dense transformer</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>360M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>360M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>360M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>360M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">TBD</span></td>
       </tr>
       <tr>
         <th scope="row">Gemma-4-26B-A4B<span class="zoo-arch">Mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-tbd">TBD</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">TBD</span></td>
       </tr>
       <tr>
         <th scope="row">DiffusionGemma-26B-A4B<span class="zoo-arch">Diffusion-trained mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-tbd">TBD</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">TBD</span></td>
       </tr>
       <tr>
         <th scope="row">Nemotron-3.5-Lightning-30B-A3B<span class="zoo-arch">Mamba and attention mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>146M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-tbd">TBD</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>146M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">TBD</span></td>
       </tr>
       <tr>
         <th scope="row">Inkling-2-Mini<span class="zoo-arch">Looped mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass</span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>171M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass</span><span class="zoo-tbd">TBD</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint release</span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✓</span><span class="zoo-sr">Evaluated, </span>171M</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-tbd">TBD</span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">TBD</span></td>
       </tr>
     </tbody>
   </table>
