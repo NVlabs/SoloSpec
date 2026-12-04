@@ -8,7 +8,7 @@ The `project-page` branch of `NVlabs/SoloSpec` serves the static website from it
 
 ## Update project resources and releases
 
-Edit the five masthead entries in `project.js`. The project and PyTorch trainer share one GitHub link. An empty URL displays a pending label. Set the Model Optimizer URL to the SoloSpec integration and the Hugging Face URL to the project model cards when available.
+Edit the five resource entries under `id="resources"` in `index.html`. Each entry includes its SVG artwork directly in the HTML. The project and PyTorch trainer share one GitHub link. For a pending entry use a span and a visible status. On release, change the outer span to an anchor with the verified URL and update its status text. Set the Model Optimizer URL to the SoloSpec integration and the Hugging Face URL to the project model cards when available.
 
 The Model zoo in `index.html` pairs each studied base model with its evaluated schedule, served LoRA rank, and adapter parameter count. The Qwen3.8-27B feature lists the first planned adapter. When a checkpoint ships, update its release status and replace its model-card placeholder with a link to the exact checkpoint. Record releases in the `news` array in `project.js`, newest first.
 

@@ -7,56 +7,25 @@
     return node;
   }
 
-  const resources = document.querySelector("#resources");
-  for (const [id, resource] of Object.entries(project.resources)) {
-    const item = document.createElement("li");
-    const active = Boolean(resource.url);
-    const chip = element(active ? "a" : "span", "resource-chip");
-    if (active) chip.href = resource.url;
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(icon.namespaceURI, "use");
-    use.setAttribute("href", "#resource-" + id);
-    icon.append(use);
-    const words = element("span", "resource-words");
-    words.append(element("span", "resource-name", resource.label),
-      element("span", "resource-note", active ? resource.detail : resource.pending));
-    chip.append(icon, words);
-    item.append(chip);
-    resources.append(item);
-  }
-
-  const news = document.querySelector(".news-list");
-  for (const item of project.news) {
-    const row = element("article", "news-item");
-    const date = element("time", "news-date", item.displayDate);
-    date.dateTime = item.date;
-    const detail = element("div", "");
-    detail.append(element("h3", "", item.title), element("p", "", item.text));
-    row.append(date, detail);
-    news.append(row);
-  }
-
-  const menuButton = document.querySelector(".menu-button");
-  const nav = document.querySelector(".primary-nav");
-  function closeMenu() {
-    nav.classList.remove("is-open");
-    menuButton.setAttribute("aria-expanded", "false");
-  }
-  menuButton.addEventListener("click", () => {
-    const open = nav.classList.toggle("is-open");
-    menuButton.setAttribute("aria-expanded", String(open));
+  const header = document.querySelector(".site-header");
+  const disclosure = header.querySelector(".menu-disclosure");
+  const nav = header.querySelector(".primary-nav");
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) disclosure.open = false;
   });
-  nav.addEventListener("click", closeMenu);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && nav.classList.contains("is-open")) {
-      closeMenu();
-      menuButton.focus();
+    if (event.key === "Escape" && disclosure.open) {
+      disclosure.open = false;
+      disclosure.querySelector("summary").focus();
     }
   });
   document.addEventListener("click", (event) => {
-    if (!event.target.closest(".site-header")) closeMenu();
+    if (!header.contains(event.target)) disclosure.open = false;
   });
+  window.matchMedia("(max-width: 1080px)").addEventListener("change", () => {
+    disclosure.open = false;
+  });
+  header.classList.add("nav-enhanced");
 
   const navLinks = [...nav.querySelectorAll('a[href^="#"]')];
   function currentSection() {
@@ -93,4 +62,14 @@
   );
   currentSection();
 
+  const news = document.querySelector(".news-list");
+  for (const item of project?.news ?? []) {
+    const row = element("article", "news-item");
+    const date = element("time", "news-date", item.displayDate);
+    date.dateTime = item.date;
+    const detail = element("div", "");
+    detail.append(element("h3", "", item.title), element("p", "", item.text));
+    row.append(date, detail);
+    news.append(row);
+  }
 })();

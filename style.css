@@ -174,7 +174,7 @@ pre:focus-visible {
   width: 15px;
   height: 15px;
 }
-.menu-button {
+.menu-disclosure {
   display: none;
 }
 .overline {
@@ -356,9 +356,17 @@ footer {
   }
 }
 @media (max-width: 1080px) {
+  .site-header { position: relative; }
+  .site-header.nav-enhanced { position: sticky; }
   .header-inner {
-    height: 58px;
+    height: auto;
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
   }
+  .menu-disclosure { display: block; margin-block: 10px; }
+  .menu-button::-webkit-details-marker { display: none; }
   .menu-button {
     display: inline-flex;
     align-items: center;
@@ -370,7 +378,9 @@ footer {
     padding: 0.48rem 0.62rem;
     font-size: 0.85rem;
     font-weight: 560;
-    min-height: 36px;
+    min-height: 38px;
+    cursor: pointer;
+    list-style: none;
   }
   .menu-button svg {
     width: 15px;
@@ -378,15 +388,16 @@ footer {
   }
   .primary-nav {
     display: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
+    grid-column: 1 / -1;
     background: white;
     border-bottom: 1px solid var(--line);
     padding: 0.5rem 20px 1rem;
   }
-  .primary-nav.is-open {
+  .nav-enhanced .primary-nav {
+    position: absolute;
+    inset: 100% 0 auto;
+  }
+  .menu-disclosure[open] + .primary-nav {
     max-height: calc(100dvh - 58px);
     overflow-y: auto;
     display: flex;
@@ -528,8 +539,8 @@ footer {
   background: #fff;
 }
 .resource-chip svg {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
   stroke: none;
   fill: currentColor;
 }
@@ -570,8 +581,8 @@ a.resource-chip:focus-visible {
     padding: .55rem .59rem;
   }
   .resource-chip svg {
-    width: 1.45rem;
-    height: 1.45rem;
+    width: 1.68rem;
+    height: 1.68rem;
   }
   .paper-resources li:last-child:nth-child(odd) {
     grid-column: 1 / -1;

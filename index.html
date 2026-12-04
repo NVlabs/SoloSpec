@@ -7,28 +7,17 @@
   <meta name="description" content="SoloSpec turns a frozen language model into its own diffusion drafter. Explore the decoding method, benchmarks, and planned adapter releases from NVIDIA.">
   <title>SoloSpec | NVIDIA Research</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="results.css">
-  <link rel="stylesheet" href="techniques.css">
-  <link rel="stylesheet" href="training.css">
-  <link rel="stylesheet" href="zoo.css">
+  <link rel="stylesheet" href="style.css?v=2fb38e230a1c">
+  <link rel="stylesheet" href="results.css?v=7f0506b222c8">
+  <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
+  <link rel="stylesheet" href="training.css?v=3cfb8fe14b38">
+  <link rel="stylesheet" href="zoo.css?v=1a85d675921c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <svg class="sheet-icons" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
-<symbol id="resource-paper" viewBox="0 0 24 24" fill="none" stroke="none">
-  <path d="M6 2.75h8.25l4.75 4.8v13.7H6z" fill="#f1f7fa" stroke="#274657" stroke-width="1.55" stroke-linejoin="round"/>
-  <path d="M14.25 2.75v4.8H19" fill="#b4d4e4" stroke="#274657" stroke-width="1.55" stroke-linejoin="round"/>
-  <path d="M9 11.15h7M9 14.4h7M9 17.6h4.1" fill="none" stroke="#33546a" stroke-width="1.45" stroke-linecap="round"/>
-</symbol>
-<symbol id="resource-github" viewBox="0 0 32 32" fill="none" stroke="none">
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M16 0C7.16 0 0 7.16 0 16C0 23.08 4.58 29.06 10.94 31.18C11.74 31.32 12.04 30.84 12.04 30.42C12.04 30.04 12.02 28.78 12.02 27.44C8 28.18 6.96 26.46 6.64 25.56C6.46 25.1 5.68 23.68 5 23.3C4.44 23 3.64 22.26 4.98 22.24C6.24 22.22 7.14 23.4 7.44 23.88C8.88 26.3 11.18 25.62 12.1 25.2C12.24 24.16 12.66 23.46 13.12 23.06C9.56 22.66 5.84 21.28 5.84 15.16C5.84 13.42 6.46 11.98 7.48 10.86C7.32 10.46 6.76 8.82 7.64 6.62C7.64 6.62 8.98 6.2 12.04 8.26C13.32 7.9 14.68 7.72 16.04 7.72C17.4 7.72 18.76 7.9 20.04 8.26C23.1 6.18 24.44 6.62 24.44 6.62C25.32 8.82 24.76 10.46 24.6 10.86C25.62 11.98 26.24 13.4 26.24 15.16C26.24 21.3 22.5 22.66 18.94 23.06C19.52 23.56 20.02 24.52 20.02 26.02C20.02 28.16 20 29.88 20 30.42C20 30.84 20.3 31.34 21.1 31.18C27.42 29.06 32 23.06 32 16C32 7.16 24.84 0 16 0V0Z" fill="var(--resource-github-fill, #24292e)" stroke="none" />
-</symbol>
-<symbol id="resource-modelopt" viewBox="0 0 30.225 20" fill="none" stroke="none">
-  <path d="M129.832,124.085v-1.807c.175-.013.353-.022.533-.028,4.941-.155,8.183,4.246,8.183,4.246s-3.5,4.863-7.255,4.863a4.553,4.553,0,0,1-1.461-.234v-5.478c1.924.232,2.31,1.082,3.467,3.01l2.572-2.169a6.81,6.81,0,0,0-5.042-2.462,9.328,9.328,0,0,0-1,.059m0-5.968v2.7c.177-.014.355-.025.533-.032,6.871-.232,11.348,5.635,11.348,5.635s-5.142,6.253-10.5,6.253a7.906,7.906,0,0,1-1.383-.122v1.668a9.1,9.1,0,0,0,1.151.075c4.985,0,8.59-2.546,12.081-5.559.578.463,2.948,1.591,3.435,2.085-3.319,2.778-11.055,5.018-15.44,5.018-.423,0-.829-.026-1.228-.064v2.344h18.947v-20Zm0,13.009v1.424c-4.611-.822-5.89-5.615-5.89-5.615a9.967,9.967,0,0,1,5.89-2.85v1.563h-.007a4.424,4.424,0,0,0-3.437,1.571s.845,3.035,3.444,3.908m-8.189-4.4a11.419,11.419,0,0,1,8.189-4.449v-1.463c-6.043.485-11.277,5.6-11.277,5.6s2.964,8.569,11.277,9.354v-1.555C123.731,133.451,121.643,126.728,121.643,126.728Z" transform="translate(-118.555 -118.117)" fill="#74b71b" stroke="none" />
-</symbol>
 <symbol id="resource-cards" viewBox="0 0 95 88" fill="none" stroke="none">
   <path fill="#FFD21E" d="M47.21 76.5a34.75 34.75 0 1 0 0-69.5 34.75 34.75 0 0 0 0 69.5Z" stroke="none" />
   <path fill="#FF9D0B" d="M81.96 41.75a34.75 34.75 0 1 0-69.5 0 34.75 34.75 0 0 0 69.5 0Zm-73.5 0a38.75 38.75 0 1 1 77.5 0 38.75 38.75 0 0 1-77.5 0Z" stroke="none" />
@@ -39,22 +28,13 @@
   <path fill="#FFD21E" d="M38.6 76.69c2.75-4.04 2.55-7.07-1.22-10.84-3.78-3.77-5.98-9.3-5.98-9.3s-.82-3.2-2.69-2.9c-1.87.3-3.24 5.08.68 8.01 3.91 2.93-.78 4.92-2.29 2.17-1.5-2.75-5.62-9.82-7.76-11.18-2.13-1.35-3.63-.6-3.13 2.2.5 2.79 9.43 9.55 8.56 11-.87 1.47-3.93-1.71-3.93-1.71s-9.57-8.71-11.66-6.44c-2.08 2.27 1.59 4.17 6.8 7.33 5.23 3.16 5.64 4 4.9 5.2-.75 1.2-12.28-8.53-13.36-4.4-1.08 4.11 11.77 5.3 10.98 8.15-.8 2.85-9.06-5.38-10.74-2.18-1.7 3.21 11.65 6.98 11.76 7.01 4.3 1.12 15.25 3.49 19.08-2.12Z" stroke="none" />
   <path fill="#FF9D0B" d="M77.4 48c1.62 0 3.07.66 4.07 1.87a5.97 5.97 0 0 1 1.33 3.76 7.1 7.1 0 0 1 1.95-.3c1.55 0 2.95.59 3.94 1.66a5.8 5.8 0 0 1 .8 7 5.3 5.3 0 0 1 1.78 2.82c.24.9.48 2.8-.8 4.74a5.22 5.22 0 0 1 .37 5.02c-1.02 2.32-3.57 4.14-8.51 6.1-3.08 1.22-5.9 2-5.92 2.01a44.33 44.33 0 0 1-10.93 1.6c-5.86 0-10.05-1.8-12.46-5.34-3.88-5.69-3.33-10.9 1.7-15.92 2.78-2.78 4.63-6.87 5.01-7.77.78-2.66 2.83-5.62 6.24-5.62a5.7 5.7 0 0 1 4.6 2.46c1-1.26 1.98-2.25 2.87-2.82A7.4 7.4 0 0 1 77.4 48Zm0 4c-.51 0-1.13.22-1.82.65-2.13 1.36-6.25 8.43-7.76 11.18a2.43 2.43 0 0 1-2.14 1.31c-1.54 0-2.75-1.53-.14-3.48 3.91-2.93 2.54-7.72.67-8.01a1.54 1.54 0 0 0-.24-.02c-1.7 0-2.45 2.93-2.45 2.93s-2.2 5.52-5.97 9.3c-3.78 3.77-3.98 6.8-1.22 10.83 1.87 2.75 5.47 3.58 9.15 3.58 3.82 0 7.73-.9 9.93-1.46.1-.03 13.45-3.8 11.76-7-.29-.54-.75-.76-1.34-.76-2.38 0-6.71 3.54-8.57 3.54-.42 0-.71-.17-.83-.6-.8-2.85 12.05-4.05 10.97-8.17-.19-.73-.7-1.02-1.44-1.02-3.14 0-10.2 5.53-11.68 5.53-.1 0-.19-.03-.23-.1-.74-1.2-.34-2.04 4.88-5.2 5.23-3.16 8.9-5.06 6.8-7.33-.23-.26-.57-.38-.98-.38-3.18 0-10.67 6.82-10.67 6.82s-2.02 2.1-3.24 2.1a.74.74 0 0 1-.68-.38c-.87-1.46 8.05-8.22 8.55-11.01.34-1.9-.24-2.85-1.31-2.85Z" stroke="none" />
   <path fill="#FFD21E" d="M56.33 76.69c-2.75-4.04-2.56-7.07 1.22-10.84 3.77-3.77 5.97-9.3 5.97-9.3s.82-3.2 2.7-2.9c1.86.3 3.23 5.08-.68 8.01-3.92 2.93.78 4.92 2.28 2.17 1.51-2.75 5.63-9.82 7.76-11.18 2.13-1.35 3.64-.6 3.13 2.2-.5 2.79-9.42 9.55-8.55 11 .86 1.47 3.92-1.71 3.92-1.71s9.58-8.71 11.66-6.44c2.08 2.27-1.58 4.17-6.8 7.33-5.23 3.16-5.63 4-4.9 5.2.75 1.2 12.28-8.53 13.36-4.4 1.08 4.11-11.76 5.3-10.97 8.15.8 2.85 9.05-5.38 10.74-2.18 1.69 3.21-11.65 6.98-11.76 7.01-4.31 1.12-15.26 3.49-19.08-2.12Z" stroke="none" />
-</symbol>
-<symbol id="resource-handoff" viewBox="0 0 24 24" fill="none" stroke="none">
-  <path d="M12 6.8V3.7" fill="none" stroke="#703a2a" stroke-width="1.7" stroke-linecap="round"/>
-  <circle cx="12" cy="3" r="1.8" fill="#fabb64" stroke="#703a2a" stroke-width="1.15"/>
-  <rect x="1.25" y="11.3" width="3.3" height="5.65" rx="1.6" fill="#db8a54" stroke="#703a2a" stroke-width="1.15"/>
-  <rect x="19.45" y="11.3" width="3.3" height="5.65" rx="1.6" fill="#db8a54" stroke="#703a2a" stroke-width="1.15"/>
-  <rect x="3.45" y="6.7" width="17.1" height="13.8" rx="4.15" fill="#f1aa73" stroke="#703a2a" stroke-width="1.45"/>
-  <rect x="5.45" y="9.05" width="13.1" height="8.7" rx="3.2" fill="#fff0cb" stroke="none"/>
-  <g fill="#513d32" stroke="none"><circle cx="8.85" cy="12.5" r="1.12"/><circle cx="15.15" cy="12.5" r="1.12"/></g>
-  <path d="M10.25 14.95q1.75 1.8 3.5 0" fill="none" stroke="#804332" stroke-width="1.2" stroke-linecap="round"/>
-</symbol>
-</defs></svg>
+</symbol></defs></svg>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="https://nv-dler.github.io/" aria-label="NVIDIA DLER group homepage"><img src="assets/nvidia.png" alt="NVIDIA"><span>DLER</span></a>
-      <button type="button" class="menu-button" aria-expanded="false" aria-controls="project-nav"><span>Menu</span><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <details class="menu-disclosure">
+        <summary class="menu-button" aria-controls="project-nav">Menu<svg aria-hidden="true"><use href="#i-menu"/></svg></summary>
+      </details>
       <nav class="primary-nav" id="project-nav" aria-label="Project navigation">
         <a href="#overview" aria-current="location">Overview</a><a href="#demo">Method</a><a href="#techniques">Techniques</a><a href="#training">Training</a><a href="#results">Benchmark</a><a href="#zoo">Model zoo</a><a href="#news">News</a>
         <a class="nav-resource" href="#resources"><svg aria-hidden="true"><use href="#i-book"/></svg>Resources</a>
@@ -65,7 +45,65 @@
     <section class="masthead wrap" id="overview" aria-labelledby="paper-title">
       <h1 id="paper-title">SoloSpec</h1>
       <p class="paper-subtitle">Turning Any LLM into Its Own Diffusion Drafter</p>
-      <ul class="paper-resources" id="resources" aria-label="Project resources"></ul>
+      <ul class="paper-resources" id="resources" aria-label="Project resources">
+        <li>
+          <span class="resource-chip">
+            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="none">
+  <path d="M6 2.75h8.25l4.75 4.8v13.7H6z" fill="#f1f7fa" stroke="#274657" stroke-width="1.55" stroke-linejoin="round"/>
+  <path d="M14.25 2.75v4.8H19" fill="#b4d4e4" stroke="#274657" stroke-width="1.55" stroke-linejoin="round"/>
+  <path d="M9 11.15h7M9 14.4h7M9 17.6h4.1" fill="none" stroke="#33546a" stroke-width="1.45" stroke-linecap="round"/>
+</svg>
+            <span class="resource-words"><span class="resource-name">Paper</span><span class="resource-note">Forthcoming</span></span>
+          </span>
+        </li>
+        <li>
+          <a class="resource-chip" href="https://github.com/NVlabs/SoloSpec">
+            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke="none">
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M16 0C7.16 0 0 7.16 0 16C0 23.08 4.58 29.06 10.94 31.18C11.74 31.32 12.04 30.84 12.04 30.42C12.04 30.04 12.02 28.78 12.02 27.44C8 28.18 6.96 26.46 6.64 25.56C6.46 25.1 5.68 23.68 5 23.3C4.44 23 3.64 22.26 4.98 22.24C6.24 22.22 7.14 23.4 7.44 23.88C8.88 26.3 11.18 25.62 12.1 25.2C12.24 24.16 12.66 23.46 13.12 23.06C9.56 22.66 5.84 21.28 5.84 15.16C5.84 13.42 6.46 11.98 7.48 10.86C7.32 10.46 6.76 8.82 7.64 6.62C7.64 6.62 8.98 6.2 12.04 8.26C13.32 7.9 14.68 7.72 16.04 7.72C17.4 7.72 18.76 7.9 20.04 8.26C23.1 6.18 24.44 6.62 24.44 6.62C25.32 8.82 24.76 10.46 24.6 10.86C25.62 11.98 26.24 13.4 26.24 15.16C26.24 21.3 22.5 22.66 18.94 23.06C19.52 23.56 20.02 24.52 20.02 26.02C20.02 28.16 20 29.88 20 30.42C20 30.84 20.3 31.34 21.1 31.18C27.42 29.06 32 23.06 32 16C32 7.16 24.84 0 16 0V0Z" fill="var(--resource-github-fill, #24292e)" stroke="none" />
+</svg>
+            <span class="resource-words"><span class="resource-name">GitHub</span><span class="resource-note">Project &amp; PyTorch trainer</span></span>
+          </a>
+        </li>
+        <li>
+          <span class="resource-chip">
+            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 30.225 20" fill="none" stroke="none">
+  <path d="M129.832,124.085v-1.807c.175-.013.353-.022.533-.028,4.941-.155,8.183,4.246,8.183,4.246s-3.5,4.863-7.255,4.863a4.553,4.553,0,0,1-1.461-.234v-5.478c1.924.232,2.31,1.082,3.467,3.01l2.572-2.169a6.81,6.81,0,0,0-5.042-2.462,9.328,9.328,0,0,0-1,.059m0-5.968v2.7c.177-.014.355-.025.533-.032,6.871-.232,11.348,5.635,11.348,5.635s-5.142,6.253-10.5,6.253a7.906,7.906,0,0,1-1.383-.122v1.668a9.1,9.1,0,0,0,1.151.075c4.985,0,8.59-2.546,12.081-5.559.578.463,2.948,1.591,3.435,2.085-3.319,2.778-11.055,5.018-15.44,5.018-.423,0-.829-.026-1.228-.064v2.344h18.947v-20Zm0,13.009v1.424c-4.611-.822-5.89-5.615-5.89-5.615a9.967,9.967,0,0,1,5.89-2.85v1.563h-.007a4.424,4.424,0,0,0-3.437,1.571s.845,3.035,3.444,3.908m-8.189-4.4a11.419,11.419,0,0,1,8.189-4.449v-1.463c-6.043.485-11.277,5.6-11.277,5.6s2.964,8.569,11.277,9.354v-1.555C123.731,133.451,121.643,126.728,121.643,126.728Z" transform="translate(-118.555 -118.117)" fill="#74b71b" stroke="none" />
+</svg>
+            <span class="resource-words"><span class="resource-name">NVIDIA Model Optimizer</span><span class="resource-note">Integration forthcoming</span></span>
+          </span>
+        </li>
+        <li>
+          <span class="resource-chip">
+            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 95 88" fill="none" stroke="none">
+  <path fill="#FFD21E" d="M47.21 76.5a34.75 34.75 0 1 0 0-69.5 34.75 34.75 0 0 0 0 69.5Z" stroke="none" />
+  <path fill="#FF9D0B" d="M81.96 41.75a34.75 34.75 0 1 0-69.5 0 34.75 34.75 0 0 0 69.5 0Zm-73.5 0a38.75 38.75 0 1 1 77.5 0 38.75 38.75 0 0 1-77.5 0Z" stroke="none" />
+  <path fill="#3A3B45" d="M58.5 32.3c1.28.44 1.78 3.06 3.07 2.38a5 5 0 1 0-6.76-2.07c.61 1.15 2.55-.72 3.7-.32ZM34.95 32.3c-1.28.44-1.79 3.06-3.07 2.38a5 5 0 1 1 6.76-2.07c-.61 1.15-2.56-.72-3.7-.32Z" stroke="none" />
+  <path fill="#FF323D" d="M46.96 56.29c9.83 0 13-8.76 13-13.26 0-2.34-1.57-1.6-4.09-.36-2.33 1.15-5.46 2.74-8.9 2.74-7.19 0-13-6.88-13-2.38s3.16 13.26 13 13.26Z" stroke="none" />
+  <path fill="#3A3B45" fill-rule="evenodd" d="M39.43 54a8.7 8.7 0 0 1 5.3-4.49c.4-.12.81.57 1.24 1.28.4.68.82 1.37 1.24 1.37.45 0 .9-.68 1.33-1.35.45-.7.89-1.38 1.32-1.25a8.61 8.61 0 0 1 5 4.17c3.73-2.94 5.1-7.74 5.1-10.7 0-2.34-1.57-1.6-4.09-.36l-.14.07c-2.31 1.15-5.39 2.67-8.77 2.67s-6.45-1.52-8.77-2.67c-2.6-1.29-4.23-2.1-4.23.29 0 3.05 1.46 8.06 5.47 10.97Z" clip-rule="evenodd" stroke="none" />
+  <path fill="#FF9D0B" d="M70.71 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM24.21 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM17.52 48c-1.62 0-3.06.66-4.07 1.87a5.97 5.97 0 0 0-1.33 3.76 7.1 7.1 0 0 0-1.94-.3c-1.55 0-2.95.59-3.94 1.66a5.8 5.8 0 0 0-.8 7 5.3 5.3 0 0 0-1.79 2.82c-.24.9-.48 2.8.8 4.74a5.22 5.22 0 0 0-.37 5.02c1.02 2.32 3.57 4.14 8.52 6.1 3.07 1.22 5.89 2 5.91 2.01a44.33 44.33 0 0 0 10.93 1.6c5.86 0 10.05-1.8 12.46-5.34 3.88-5.69 3.33-10.9-1.7-15.92-2.77-2.78-4.62-6.87-5-7.77-.78-2.66-2.84-5.62-6.25-5.62a5.7 5.7 0 0 0-4.6 2.46c-1-1.26-1.98-2.25-2.86-2.82A7.4 7.4 0 0 0 17.52 48Zm0 4c.51 0 1.14.22 1.82.65 2.14 1.36 6.25 8.43 7.76 11.18.5.92 1.37 1.31 2.14 1.31 1.55 0 2.75-1.53.15-3.48-3.92-2.93-2.55-7.72-.68-8.01.08-.02.17-.02.24-.02 1.7 0 2.45 2.93 2.45 2.93s2.2 5.52 5.98 9.3c3.77 3.77 3.97 6.8 1.22 10.83-1.88 2.75-5.47 3.58-9.16 3.58-3.81 0-7.73-.9-9.92-1.46-.11-.03-13.45-3.8-11.76-7 .28-.54.75-.76 1.34-.76 2.38 0 6.7 3.54 8.57 3.54.41 0 .7-.17.83-.6.79-2.85-12.06-4.05-10.98-8.17.2-.73.71-1.02 1.44-1.02 3.14 0 10.2 5.53 11.68 5.53.11 0 .2-.03.24-.1.74-1.2.33-2.04-4.9-5.2-5.21-3.16-8.88-5.06-6.8-7.33.24-.26.58-.38 1-.38 3.17 0 10.66 6.82 10.66 6.82s2.02 2.1 3.25 2.1c.28 0 .52-.1.68-.38.86-1.46-8.06-8.22-8.56-11.01-.34-1.9.24-2.85 1.31-2.85Z" stroke="none" />
+  <path fill="#FFD21E" d="M38.6 76.69c2.75-4.04 2.55-7.07-1.22-10.84-3.78-3.77-5.98-9.3-5.98-9.3s-.82-3.2-2.69-2.9c-1.87.3-3.24 5.08.68 8.01 3.91 2.93-.78 4.92-2.29 2.17-1.5-2.75-5.62-9.82-7.76-11.18-2.13-1.35-3.63-.6-3.13 2.2.5 2.79 9.43 9.55 8.56 11-.87 1.47-3.93-1.71-3.93-1.71s-9.57-8.71-11.66-6.44c-2.08 2.27 1.59 4.17 6.8 7.33 5.23 3.16 5.64 4 4.9 5.2-.75 1.2-12.28-8.53-13.36-4.4-1.08 4.11 11.77 5.3 10.98 8.15-.8 2.85-9.06-5.38-10.74-2.18-1.7 3.21 11.65 6.98 11.76 7.01 4.3 1.12 15.25 3.49 19.08-2.12Z" stroke="none" />
+  <path fill="#FF9D0B" d="M77.4 48c1.62 0 3.07.66 4.07 1.87a5.97 5.97 0 0 1 1.33 3.76 7.1 7.1 0 0 1 1.95-.3c1.55 0 2.95.59 3.94 1.66a5.8 5.8 0 0 1 .8 7 5.3 5.3 0 0 1 1.78 2.82c.24.9.48 2.8-.8 4.74a5.22 5.22 0 0 1 .37 5.02c-1.02 2.32-3.57 4.14-8.51 6.1-3.08 1.22-5.9 2-5.92 2.01a44.33 44.33 0 0 1-10.93 1.6c-5.86 0-10.05-1.8-12.46-5.34-3.88-5.69-3.33-10.9 1.7-15.92 2.78-2.78 4.63-6.87 5.01-7.77.78-2.66 2.83-5.62 6.24-5.62a5.7 5.7 0 0 1 4.6 2.46c1-1.26 1.98-2.25 2.87-2.82A7.4 7.4 0 0 1 77.4 48Zm0 4c-.51 0-1.13.22-1.82.65-2.13 1.36-6.25 8.43-7.76 11.18a2.43 2.43 0 0 1-2.14 1.31c-1.54 0-2.75-1.53-.14-3.48 3.91-2.93 2.54-7.72.67-8.01a1.54 1.54 0 0 0-.24-.02c-1.7 0-2.45 2.93-2.45 2.93s-2.2 5.52-5.97 9.3c-3.78 3.77-3.98 6.8-1.22 10.83 1.87 2.75 5.47 3.58 9.15 3.58 3.82 0 7.73-.9 9.93-1.46.1-.03 13.45-3.8 11.76-7-.29-.54-.75-.76-1.34-.76-2.38 0-6.71 3.54-8.57 3.54-.42 0-.71-.17-.83-.6-.8-2.85 12.05-4.05 10.97-8.17-.19-.73-.7-1.02-1.44-1.02-3.14 0-10.2 5.53-11.68 5.53-.1 0-.19-.03-.23-.1-.74-1.2-.34-2.04 4.88-5.2 5.23-3.16 8.9-5.06 6.8-7.33-.23-.26-.57-.38-.98-.38-3.18 0-10.67 6.82-10.67 6.82s-2.02 2.1-3.24 2.1a.74.74 0 0 1-.68-.38c-.87-1.46 8.05-8.22 8.55-11.01.34-1.9-.24-2.85-1.31-2.85Z" stroke="none" />
+  <path fill="#FFD21E" d="M56.33 76.69c-2.75-4.04-2.56-7.07 1.22-10.84 3.77-3.77 5.97-9.3 5.97-9.3s.82-3.2 2.7-2.9c1.86.3 3.23 5.08-.68 8.01-3.92 2.93.78 4.92 2.28 2.17 1.51-2.75 5.63-9.82 7.76-11.18 2.13-1.35 3.64-.6 3.13 2.2-.5 2.79-9.42 9.55-8.55 11 .86 1.47 3.92-1.71 3.92-1.71s9.58-8.71 11.66-6.44c2.08 2.27-1.58 4.17-6.8 7.33-5.23 3.16-5.63 4-4.9 5.2.75 1.2 12.28-8.53 13.36-4.4 1.08 4.11-11.76 5.3-10.97 8.15.8 2.85 9.05-5.38 10.74-2.18 1.69 3.21-11.65 6.98-11.76 7.01-4.31 1.12-15.26 3.49-19.08-2.12Z" stroke="none" />
+</svg>
+            <span class="resource-words"><span class="resource-name">Hugging Face</span><span class="resource-note">Model cards forthcoming</span></span>
+          </span>
+        </li>
+        <li>
+          <span class="resource-chip">
+            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="none">
+  <path d="M12 6.8V3.7" fill="none" stroke="#703a2a" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="12" cy="3" r="1.8" fill="#fabb64" stroke="#703a2a" stroke-width="1.15"/>
+  <rect x="1.25" y="11.3" width="3.3" height="5.65" rx="1.6" fill="#db8a54" stroke="#703a2a" stroke-width="1.15"/>
+  <rect x="19.45" y="11.3" width="3.3" height="5.65" rx="1.6" fill="#db8a54" stroke="#703a2a" stroke-width="1.15"/>
+  <rect x="3.45" y="6.7" width="17.1" height="13.8" rx="4.15" fill="#f1aa73" stroke="#703a2a" stroke-width="1.45"/>
+  <rect x="5.45" y="9.05" width="13.1" height="8.7" rx="3.2" fill="#fff0cb" stroke="none"/>
+  <g fill="#513d32" stroke="none"><circle cx="8.85" cy="12.5" r="1.12"/><circle cx="15.15" cy="12.5" r="1.12"/></g>
+  <path d="M10.25 14.95q1.75 1.8 3.5 0" fill="none" stroke="#804332" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
+            <span class="resource-words"><span class="resource-name">Agent handoff</span><span class="resource-note">Guide forthcoming</span></span>
+          </span>
+        </li>
+      </ul>
     </section>
     <div class="wrap section demo-wrap">
       <section id="demo" class="film-section" aria-labelledby="film-title">
@@ -221,14 +259,14 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js"></script>
-  <script src="site.js"></script>
-  <script src="results.js"></script>
-  <script src="techniques.js"></script>
-  <script src="clips/carry.js"></script>
-  <script src="clips/tree.js"></script>
-  <script src="clips/one.js"></script>
-  <script src="clips/loss.js"></script>
-  <script src="clips/lossy.js"></script>
+  <script src="project.js?v=b228d93394a0"></script>
+  <script src="site.js?v=56068ac76f95"></script>
+  <script src="results.js?v=31a6b3aeb172"></script>
+  <script src="techniques.js?v=eb0a9e0c41d9"></script>
+  <script src="clips/carry.js?v=50a9d663c676"></script>
+  <script src="clips/tree.js?v=485673885bfc"></script>
+  <script src="clips/one.js?v=3e6c569b3f42"></script>
+  <script src="clips/loss.js?v=409d0db0c360"></script>
+  <script src="clips/lossy.js?v=f1576bd85b13"></script>
 </body>
 </html>
