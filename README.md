@@ -15,7 +15,7 @@ Add a model to `models` with its name, description, release state, and individua
 ## Figures and animation
 
 - `animation.html` plays the three-stage, 15-second animation. A short token example connects the draft, causal verification, and committed output. The draft and verifier show their attention masks. The frozen and trainable markers refer to what changes during training.
-- The Training recipe section in `index.html` shows the online draft–verify loop, which positions contribute to the loss, and how the adapter is compressed for serving.
+- The Training recipe section in `index.html` describes on-policy sample generation, the verifier’s supervision, adapter placement, and rank compression for serving.
 - Selecting a technique title expands its animation beneath the title. Select it again to collapse it. The five animations have separate scene files in `clips/`. Each defines its step titles, captions, and moving SVG elements. `techniques.js` supplies playback, scrubbing, keyboard controls, and reduced-motion behavior.
 - `results.js` contains the reported benchmark values and measurement details. The chart covers seven main targets. Each workload selector lists observations reported for the chosen target, metric, and GPU. Drafter-size labels distinguish adapter-only counts from counts that include LiteTree.
 - Font licenses are in `assets/`.

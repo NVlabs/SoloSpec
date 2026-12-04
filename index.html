@@ -36,17 +36,18 @@
     </section>
     <div class="wrap section demo-wrap">
       <section id="demo" class="film-section" aria-labelledby="film-title">
-  <h2 id="film-title">How SoloSpec decodes</h2>
-  <iframe class="method-film" src="animation.html" title="SoloSpec animated walkthrough of parallel drafting and verification" allow="fullscreen" allowfullscreen></iframe>
-  <div class="method-explanation">
-    <p>Ordinary autoregressive decoding generates one token per forward pass. SoloSpec equips the same model with a low-rank adapter (LoRA) that drafts several tokens at once. The draft positions can attend to one another, and both passes reuse the cached prefix.</p>
-    <p>With the adapter off, the model scores the proposed block in one causal pass. It keeps the accepted prefix and supplies the next token itself. A single round can advance several tokens while preserving the original model’s sampling distribution.</p>
+  <h2 id="film-title">How SoloSpec works</h2>
+  <div class="section-prose">
+    <p>An autoregressive model normally generates one token per forward pass. At small batch sizes, checking a whole block of proposed tokens can be much cheaper than generating them one at a time. SoloSpec gives the model a low-rank adapter (LoRA) so it can draft that block itself. With the adapter enabled, the draft positions attend to one another and the model predicts several tokens in parallel.</p>
+    <p>To verify the draft, SoloSpec switches the adapter off and scores the block with causal attention. Both passes read the same prefix cache. The frozen model decides how much of the proposal to keep and supplies the next token, so a round can advance several tokens while preserving its autoregressive sampling distribution.</p>
   </div>
+  <iframe class="method-film" src="animation.html" title="SoloSpec animated walkthrough of parallel drafting and verification" allow="fullscreen" allowfullscreen></iframe>
 </section>
 
     </div>
     <section class="wrap section clips-section" id="techniques" aria-labelledby="techniques-title">
   <h2 id="techniques-title">Techniques</h2>
+  <p class="section-prose">Prediction carry reuses the verifier’s unused predictions, LiteTree gives it alternative continuations to check, and expected-length training rewards longer accepted prefixes. The one-pass schedule combines verification with the next draft, while lossy drafting reduces the work needed to propose each block.</p>
   <div class="clip-choices" role="group" aria-labelledby="techniques-title">
     <button type="button" id="tab-carry" data-clip="carry" aria-expanded="false" aria-controls="technique-player">Prediction carry</button>
     <button type="button" id="tab-tree" data-clip="tree" aria-expanded="false" aria-controls="technique-player">LiteTree</button>
@@ -79,47 +80,17 @@
 
     <section id="training" class="wrap section ss-training" aria-labelledby="training-title">
   <h2 id="training-title">Training recipe</h2>
-  <div class="ss-training-layout">
-    <div class="ss-training-copy">
-      <p>In our online recipe, we generate on-policy training examples by running the current adapter on post-training prompts. The adapter drafts a block, the frozen model verifies it, and the trainer appends the committed tokens. Each new block starts from the prefix produced by that loop.</p>
-      <p>We update only the adapter, using the frozen verifier’s predictions at the accepted positions and the first rejection. Our expected-length loss rewards drafts that agree with the verifier for longer stretches.</p>
-      <p>We can also train a higher-rank adapter and compress it for serving. Several configurations train at rank 512 and use singular value decomposition (SVD) to reduce the deployed rank to 128 or 256.</p>
-    </div>
-    <figure class="ss-training-example" aria-labelledby="ss-training-caption">
-      <div class="ss-training-prefix">
-        <span>Committed prefix</span><span class="ss-training-prefix-text">The cat</span>
-      </div>
-      <table class="ss-training-tokens" aria-label="Draft and verifier tokens for one training block">
-        <tbody>
-          <tr>
-            <th scope="row">Draft</th>
-            <td><span class="ss-training-match">sat</span></td>
-            <td><span class="ss-training-match">on</span></td>
-            <td><span class="ss-training-reject">a</span></td>
-            <td><span class="ss-training-skip">mat</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Verifier</th>
-            <td><span class="ss-training-match">sat</span></td>
-            <td><span class="ss-training-match">on</span></td>
-            <td><span class="ss-training-replace">the</span></td>
-            <td><span class="ss-training-empty" aria-label="Outside the committed path">—</span></td>
-          </tr>
-          <tr class="ss-training-loss">
-            <th scope="row">Loss</th>
-            <td colspan="3"><span class="ss-training-active">Supervised</span></td>
-            <td><span class="ss-training-inactive">Inactive</span></td>
-          </tr>
-        </tbody>
-      </table>
-      <figcaption id="ss-training-caption">The verifier accepts “sat on” and supplies “the” at the first rejection. Training continues from “The cat sat on the”.</figcaption>
-    </figure>
+  <div class="section-prose">
+    <p>We freeze the pretrained model and fit a LoRA adapter to selected attention projections and, in hybrid models, recurrent projections. For on-policy training, we draw prompts from the Nemotron post-training and Nemotron-Cascade-2 datasets and run the current adapter in the same draft–verify loop used at inference. The tokens the verifier commits become the prefix for the next block. The verifier’s predictions for unused positions can also seed the next draft.</p>
+    <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
+    <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank. Training at a higher rank and then compressing the learned update with singular value decomposition (SVD) gave better acceptance than training directly at the serving rank.</p>
   </div>
 </section>
 
     <section id="results" class="results-band section" aria-labelledby="results-title">
       <div class="wrap">
         <h2 id="results-title" class="benchmark-heading">Benchmark</h2>
+        <p class="section-prose">We compare SoloSpec with autoregressive decoding and released speculative drafters on SPEED-Bench prompts and long coding-agent sessions. Decode speedup compares each method’s tokens per second with autoregressive decoding on the same model, GPU, and workload, at batch size one and excluding prompt prefill. Accepted length shows how many tokens a verification pass commits, and drafter size counts the extra parameters each method serves.</p>
         <div class="ss-results" data-ss-results>
   <div class="ss-results-controls">
     <fieldset class="ss-results-modes">

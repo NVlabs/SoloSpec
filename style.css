@@ -804,7 +804,7 @@ html:has(dialog[open]) {
   }
 }
 .benchmark-heading {
-  margin-bottom: 1.4rem;
+  margin-bottom: 1rem;
 }
 .demo-wrap {
   padding-bottom: 0;
@@ -891,18 +891,15 @@ html:has(dialog[open]) {
   }
 }
 
-.method-explanation {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(2rem, 4vw, 4.5rem);
-  margin-top: 1.35rem;
+.section-prose {
+  max-width: 85ch;
   color: #414b3e;
   font-size: clamp(1rem, 1.25vw, 1.12rem);
-  line-height: 1.58;
+  line-height: 1.6;
 }
-@media (max-width: 760px) {
-  .method-explanation {
-    grid-template-columns: 1fr;
-    gap: .8rem;
-  }
+.section-prose p + p {
+  margin-top: .85em;
+}
+.section-prose + :is(.method-film, .clip-choices, .ss-results) {
+  margin-top: clamp(1.2rem, 2vw, 1.75rem);
 }
