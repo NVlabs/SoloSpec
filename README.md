@@ -8,7 +8,7 @@ The `project-page` branch of `NVlabs/SoloSpec` serves the static website from it
 
 ## Update project resources and releases
 
-Edit the five resource entries under `id="resources"` in `index.html`. Each entry includes its SVG artwork directly in the HTML. The project and PyTorch trainer share one GitHub link. For a pending entry use a span and a visible status. On release, change the outer span to an anchor with the verified URL and update its status text. Set the Model Optimizer URL to the SoloSpec integration and the Hugging Face URL to the project model cards when available.
+Edit the five resource entries under `id="resources"` in `index.html`. Each entry includes its SVG artwork directly in the HTML. The project and PyTorch trainer share one GitHub link. For a pending entry use a span and a visible status. On release, change the outer span to an anchor with the verified URL and update its status text. The Model Optimizer entry links to its launcher on `main`. The Training recipe section links to the open SoloSpec stack and both tree-head recipes. After merge, update the PR status and link the recipes on `main`. Set the Hugging Face URL when the model cards are available.
 
 The Agent handoff chip links to the integration notes below the Model zoo. Update those notes and their reference links in the `agent-handoff` section when engine-specific guides are released.
 

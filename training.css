@@ -1,3 +1,23 @@
 .ss-training > h2 {
   margin-bottom: 1rem;
 }
+.modelopt-prs {
+  margin-top: 1.5rem;
+}
+.modelopt-prs h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.modelopt-prs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.3rem;
+  list-style: none;
+  margin: .4rem 0 0;
+  padding: 0;
+}
+.modelopt-prs a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
