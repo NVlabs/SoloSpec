@@ -137,15 +137,6 @@
     "Inkling-2-Mini": { "SoloSpec + LiteTree": 173, DSpark: 318 },
   };
   const gpuNames = ["RTX PRO 6000 Blackwell Max-Q", "GB300", "DGX Spark"];
-  const precision = {
-    "Qwen3.8-27B": ["NVFP4"],
-    "Qwen3.6-35B-A3B": ["NVFP4 experts, FP8 attention"],
-    "Gemma-4-31B": ["NVFP4", "NVFP4 MLP, BF16 attention"],
-    "Gemma-4-26B-A4B": ["NVFP4 experts and MLP, FP8 attention", "NVFP4 experts, FP8 attention and MLP"],
-    "DiffusionGemma-26B-A4B": ["NVFP4 experts and MLP, FP8 attention", "NVFP4 experts, FP8 attention and MLP"],
-    "Nemotron-3.5-Lightning": ["NVFP4 experts, BF16 attention"],
-    "Inkling-2-Mini": ["NVFP4, three verifier loops"],
-  };
   const metrics = {
     speed: { title: "Decode speedup over autoregressive decoding", unit: "×", spoken: " times AR", index: 0 },
     acceptance: { title: "Tokens committed per verifier call", unit: "", spoken: " tokens per verifier call", index: 1 },
@@ -190,64 +181,12 @@
     return ["Geometric mean", gpu === 2 ? "Coding" : "Qual", "16K", "32K", "128K", "GPQA-Diamond", "LiveCodeBench"];
   }
 
-  function precisionFor(target, gpu) {
-    return precision[target][gpu] || precision[target][0];
-  }
-
-  function measurements(metric, target, gpu, workload) {
-    const inkling = target === "Inkling-2-Mini";
-    const diffusion = target === "DiffusionGemma-26B-A4B";
-    const table = "Table " + (gpu + 4);
-    if (metric === "size") {
-      const source = inkling ? "Figure 1 and section 7" : "Table 10 and section 4";
-      let note = "Counts use the served two-pass LoRA rank. Bars marked “+ LiteTree” include the tree head. External drafters use full checkpoint counts.";
-      if (target === "Qwen3.8-27B") note += " The adapter alone has 92M parameters in two-pass and 402M in one-pass.";
-      if (target === "Gemma-4-31B") note += " The served adapter alone has 360M parameters in either schedule.";
-      if (target === "Qwen3.6-35B-A3B") note += " The served adapter alone has 260M parameters.";
-      if (inkling) note += " The served adapter alone has 171M parameters.";
-      if ("SoloSpec adapter only" in parameters[target]) note += " The adapter-only count excludes the LiteTree head.";
-      if (diffusion) note += " Table 10 lists only the SoloSpec adapter for this target.";
-      return [source, note];
-    }
-    let source = inkling ? "Figure 9 and section 7" : table;
-    if (metric === "acceptance" && workload === 0 && gpu === 0) {
-      if (inkling) source = "Figures 1 and 9";
-      else if (target === "Qwen3.8-27B" || target === "Gemma-4-31B") source = "Figures 1 and 6";
-      else source = target === "Qwen3.6-35B-A3B" ? "Figure 6" : "Figure 15";
-    }
-    const parts = [gpuNames[gpu] + ", " + precisionFor(target, gpu) + ", batch size 1, temperature 1."];
-    if (workload === 0) {
-      const sets = gpu === 2 && !inkling ? "16K, 32K, and 128K" : "Qual, 16K, 32K, and 128K";
-      parts.push("The paper reports a geometric mean across " + sets + ".");
-    } else if (workload === 4) {
-      parts.push("The 128K set contains 30 agentic coding sessions with 131K–191K input tokens.");
-    } else if (workload >= 5) {
-      parts.push("Reasoning benchmarks use thinking mode.");
-    } else {
-      parts.push("SPEED-Bench, thinking off.");
-    }
-    if (metric === "speed") {
-      parts.push(diffusion
-        ? "Both speeds use Gemma-4-26B-A4B autoregressive decoding as the reference. The native decoder uses lossy denoising with temperature annealed from 0.8 to 0.4. SoloSpec preserves DiffusionGemma’s own causal distribution."
-        : "Speedup uses the same target’s autoregressive decode throughput on this GPU. Timings exclude prefill.");
-    } else {
-      parts.push("Accepted length includes the token supplied by the verifier.");
-      if (diffusion) parts.push("The native diffusion decoder measures tokens per denoising pass. Only SoloSpec has a verifier call.");
-      if (target === "Nemotron-3.5-Lightning" && gpu === 0 && workload === 0)
-        parts.push("The mean reproduces Figure 15. Its SoloSpec measurements differ from the per-set values in Table 4.");
-    }
-    if (gpu === 2 && target === "Qwen3.8-27B") parts.push("The one-pass run used an earlier checkpoint.");
-    if (gpu === 2 && target === "Gemma-4-31B") parts.push("The two-pass run omitted LiteTree.");
-    return [source, parts.join(" ")];
-  }
-
   function initialize(root) {
     const modelSelect = root.querySelector("[data-ss-model]");
     const gpuSelect = root.querySelector("[data-ss-gpu]");
     const workloadSelect = root.querySelector("[data-ss-workload]");
     const plot = root.querySelector("[data-ss-plot]");
     const axis = root.querySelector("[data-ss-axis]");
-    const caption = root.querySelector("[data-ss-caption]");
     const selectedMetric = () => root.querySelector('input[name="ss-results-metric"]:checked').value;
     modelSelect.replaceChildren(...Object.keys(performance).map(target => new Option(target, target)));
 
@@ -276,8 +215,6 @@
       const title = metric === "speed" && target === "DiffusionGemma-26B-A4B" ? "Decode speedup over Gemma-4-26B-A4B AR" : config.title;
       root.querySelector("[data-ss-figure-title]").textContent = title;
       root.querySelector("[data-ss-unit]").textContent = size ? "Millions of parameters" : "";
-      const [source, note] = measurements(metric, target, gpu, workload);
-      caption.replaceChildren(element("strong", "", source + ". "), document.createTextNode(note));
       if (announce) {
         const values = rows.map(([method, value]) => method + ", " + value + config.spoken);
         const study = size ? "" : " on " + gpuNames[gpu] + ", " + names[workload];

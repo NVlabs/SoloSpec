@@ -213,18 +213,6 @@
 .ss-results-ticks span:last-child {
   transform: translateX(-100%);
 }
-.ss-results-caption {
-  margin: 18px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--ss-chart-line);
-  font-size: 0.84rem;
-  color: var(--ss-chart-muted);
-  line-height: 1.55;
-}
-.ss-results-caption strong {
-  font-weight: 640;
-  color: var(--ss-chart-ink);
-}
 @media (max-width: 640px) {
   .ss-results-controls {
     gap: 13px;
@@ -310,10 +298,6 @@
   }
 }
 .ss-results-unit:empty { display: none; }
-.ss-results-caption { margin-top: 7px; padding-top: 12px; }
-.ss-results-details summary { cursor: pointer; width: fit-content; color: var(--ss-chart-ink); font-size: .8rem; font-weight: 600; }
-.ss-results-details summary:focus-visible { outline: 2px solid #467d0e; outline-offset: 3px; }
-.ss-results-details p { margin: 8px 0 0; }
 @media (max-width: 740px) {
   .ss-results-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .ss-results-selector:first-child { grid-column: 1 / -1; }
