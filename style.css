@@ -165,9 +165,44 @@ h2 {
 .section-heading h2 {
   max-width: 70%;
 }
-.results-band {
+.results-band,
+.handoff-section {
   background: var(--wash);
   border-block: 1px solid var(--line);
+}
+.handoff-section h2 { margin-bottom: 1rem; }
+.handoff-topics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.2rem, 3vw, 3rem);
+  margin-top: clamp(1.5rem, 2.6vw, 2.3rem);
+}
+.handoff-topics > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 1rem;
+  border-top: 1px solid #bfcdb6;
+}
+.handoff-topics h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.03em;
+}
+.handoff-topics p {
+  color: var(--muted);
+  margin: .55rem 0 1rem;
+}
+.handoff-topics a {
+  margin-top: auto;
+  color: var(--green);
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+@media (max-width: 780px) {
+  .handoff-topics { grid-template-columns: 1fr; }
 }
 .news-section,
 .contributor-grid {

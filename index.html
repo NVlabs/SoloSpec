@@ -7,7 +7,7 @@
   <meta name="description" content="SoloSpec turns a frozen language model into its own diffusion drafter. Explore the decoding method, benchmarks, and planned adapter releases from NVIDIA.">
   <title>SoloSpec | NVIDIA Research</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=7df9fad18fcb">
+  <link rel="stylesheet" href="style.css?v=41b3ff417b13">
   <link rel="stylesheet" href="results.css?v=7f0506b222c8">
   <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
   <link rel="stylesheet" href="training.css?v=3cfb8fe14b38">
@@ -68,7 +68,7 @@
           </span>
         </li>
         <li>
-          <span class="resource-chip">
+          <a class="resource-chip" href="#agent-handoff">
             <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="none">
   <path d="M12 6.8V3.7" fill="none" stroke="#703a2a" stroke-width="1.7" stroke-linecap="round"/>
   <circle cx="12" cy="3" r="1.8" fill="#fabb64" stroke="#703a2a" stroke-width="1.15"/>
@@ -79,8 +79,8 @@
   <g fill="#513d32" stroke="none"><circle cx="8.85" cy="12.5" r="1.12"/><circle cx="15.15" cy="12.5" r="1.12"/></g>
   <path d="M10.25 14.95q1.75 1.8 3.5 0" fill="none" stroke="#804332" stroke-width="1.2" stroke-linecap="round"/>
 </svg>
-            <span class="resource-words"><span class="resource-name">Agent handoff</span><span class="resource-note">Guide forthcoming</span></span>
-          </span>
+            <span class="resource-words"><span class="resource-name">Agent handoff</span><span class="resource-note">Integration notes</span></span>
+          </a>
         </li>
       </ul>
     </section>
@@ -240,6 +240,29 @@
   </table>
 </section>
 
+    <section class="section handoff-section" id="agent-handoff" aria-labelledby="handoff-title">
+      <div class="wrap">
+        <h2 id="handoff-title">Agent handoff</h2>
+        <p class="section-prose">Point your coding agent to these notes when adding SoloSpec to an inference engine or tuning its GPU kernels. Include the base model, adapter, engine revision, and GPU so the agent can reproduce your setup.</p>
+        <div class="handoff-topics">
+          <div>
+            <h3>Best practices</h3>
+            <p>Compare a short greedy decode with the base model, token by token. Include a rejected proposal and check that the next block resumes with the verifier’s replacement token.</p>
+            <a href="https://github.com/NVlabs/SoloSpec/tree/main/code/solospec_eval_full">PyTorch reference decoder</a>
+          </div>
+          <div>
+            <h3>SGLang kernel tuning</h3>
+            <p>Start with the Qwen3.8 SGLang patch and its launch settings. Time the draft and tree-verification passes separately. After tuning an attention kernel, recheck accepted length and decode throughput on the same prompts.</p>
+            <a href="https://github.com/NVlabs/SoloSpec/tree/main/serving/sglang_qwen38">SGLang patch and serving guide</a>
+          </div>
+          <div>
+            <h3>Porting to vLLM</h3>
+            <p>Use vLLM’s speculative decoding interface as the starting point for a port. Share the prefix cache across passes, enable LoRA for bidirectional drafting, and disable it for causal verification. Profile attention and cache updates separately.</p>
+            <a href="https://docs.vllm.ai/en/stable/features/spec_decode/">vLLM speculative decoding docs</a>
+          </div>
+        </div>
+      </div>
+    </section>
     <section id="news" class="wrap section news-section" aria-labelledby="news-title">
       <div class="news-heading"><h2 id="news-title">News</h2></div><div class="news-list"></div>
     </section>
