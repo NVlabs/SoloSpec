@@ -8,6 +8,7 @@ window.soloSpecProject = {
       text: "The rank-512 LoRA adapter is available on Hugging Face. The source package includes the pinned SGLang and FlashInfer patches, a launcher, and a tested request.",
       links: [
         { label: "Model card and weights", href: "https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" },
+        { label: "SGLang tutorial", href: "https://nvlabs.github.io/SoloSpec/serving/sglang_qwen38/" },
         { label: "Download SGLang source (ZIP)", href: "https://nvlabs.github.io/SoloSpec/downloads/SoloSpec-SGLang.zip" },
       ],
     },

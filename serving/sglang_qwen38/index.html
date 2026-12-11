@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Serve the Qwen3.8-27B SoloSpec adapter with SGLang on a GB200. Download the pinned source patches, start the container, and run a generation request.">
+  <title>Serve Qwen3.8-27B with SGLang · SoloSpec</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <style>
+    main.guide { width:min(100% - 2.5rem, 52rem); margin:0 auto; padding:2rem 0 4rem; }
+    .guide nav { display:flex; justify-content:space-between; gap:1rem; margin:0 0 2.5rem; font-size:.92rem; }
+    .guide h1 { font-size:clamp(2rem,6vw,3.3rem); line-height:1.08; letter-spacing:-.04em; margin:0 0 1rem; }
+    .guide h2 { margin:2rem 0 .6rem; font-size:1.65rem; }
+    .guide p { line-height:1.65; margin:.7rem 0; }
+    .guide a { color:var(--green); text-decoration:underline; text-underline-offset:.15em; }
+    .guide code { font: .88em var(--mono); overflow-wrap:anywhere; }
+    .guide pre { padding:1rem; overflow:auto; border:1px solid var(--line); background:var(--wash); border-radius:.35rem; }
+    .guide pre code { line-height:1.6; }
+    .guide .table-scroll { overflow:auto; margin:1rem 0; }
+    .guide table { width:100%; border-collapse:collapse; text-align:left; font-size:.95rem; }
+    .guide th,.guide td { padding:.55rem .7rem; border-bottom:1px solid var(--line); vertical-align:top; }
+    .guide thead { background:var(--wash); }
+  </style>
+</head>
+<body>
+  <main class="guide">
+    <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="README.md">Read Markdown</a></nav>
+    <h1>SoloSpec inference for Qwen3.8-27B (SGLang patch)</h1>
+<p>This directory makes SGLang run SoloSpec self-speculative decoding (tree verify, LinearSpec) for
+Qwen3.8-27B. It contains diffs (including upstream source excerpts) and scripts, rather than full
+SGLang or FlashInfer checkouts. Model weights and data are downloaded separately.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>patches/sglang-solospec.patch</code></td>
+<td>Diff against upstream SGLang commit <a href="https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c"><code>fec61318</code></a> (2026-07-17).</td>
+</tr>
+<tr>
+<td><code>patches/flashinfer-0.6.15-solospec.patch</code></td>
+<td>Diff to 3 Python files of <code>flashinfer_python==0.6.15</code>.</td>
+</tr>
+<tr>
+<td><code>setup.sh</code></td>
+<td>Fetches the base SGLang commit and the FlashInfer wheel, then applies both patches.</td>
+</tr>
+<tr>
+<td><code>launch_qwen38_solospec.sh</code></td>
+<td>Starts the validated FP8, rank-512, two-pass tree-verification configuration.</td>
+</tr>
+<tr>
+<td><code>runtime_overrides/sitecustomize.py</code></td>
+<td>Import shims for the container (hides the prebuilt FlashInfer JIT/cubin packages; stubs <code>sgl_kernel</code> names missing in 0.4.6.post1).</td>
+</tr>
+</tbody></table></div>
+<h2>Environment</h2>
+<p><a href="../../downloads/SoloSpec-SGLang.zip">Download the SoloSpec SGLang source ZIP</a> and extract the archive.</p>
+<p>The serving tests used one NVIDIA GB200 on Linux arm64. The original SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.</p>
+<p>On a GB200 host with Docker and the NVIDIA Container Toolkit, open a shell from the repository root. The digest below identifies the tested arm64 image. Its original nightly tag has expired. On December 11, 2026, we verified public access to the image manifest, configuration and all 71 layers. <a href="https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile">Upstream Dockerfile</a> · <a href="https://github.com/sgl-project/sglang/actions/runs/31445490400">Original image build</a></p>
+<pre><code class="language-bash">IMAGE=lmsysorg/sglang@sha256:ee63304703432429d55cf2e4579b70c5a334ed4cc49194fb5290c077fcbbd4a0
+docker pull --platform linux/arm64 &quot;$IMAGE&quot;
+docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=0 \
+  --shm-size=16g --mount &quot;type=bind,source=$PWD,target=/work&quot; --workdir /work &quot;$IMAGE&quot; bash
+</code></pre>
+<h2>Run one request</h2>
+<p>From the repository root, in the environment above, download the FP8 target and the two-pass LoRA weights. The launcher reads local files and starts SGLang in offline mode.</p>
+<pre><code class="language-bash">cd serving/sglang_qwen38
+hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
+hf download nvidia/Qwen3.8-27B-SoloSpec --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 \
+  --include adapter_config.json adapter_model.safetensors --local-dir weights/adapter
+</code></pre>
+<p>The setup script fetches the pinned SGLang source and FlashInfer Python wheel and applies both patches. Use a fresh runtime directory because the installer skips existing checkouts.</p>
+<pre><code class="language-bash">bash setup.sh &quot;$PWD/runtime&quot;
+export SGLANG=&quot;$PWD/runtime/sglang&quot; FLASHINFER_DIR=&quot;$PWD/runtime/flashinfer_0615&quot;
+MODEL=&quot;$PWD/weights/target&quot; LORA=&quot;$PWD/weights/adapter&quot; GPU=0 PORT=30000 OUT_DIR=&quot;$PWD/run&quot; \
+  bash launch_qwen38_solospec.sh
+</code></pre>
+<p>The first launch compiles kernels. Once the server reports ready, open a second terminal. If using Docker, run <code>docker exec -it solospec-qwen38 bash</code> to send the following request from inside the same container.</p>
+<pre><code class="language-bash">curl --fail-with-body http://127.0.0.1:30000/generate \
+  -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{&quot;text&quot;:&quot;Complete the sequence: one, two, three,&quot;,&quot;sampling_params&quot;:{&quot;temperature&quot;:0,&quot;max_new_tokens&quot;:16}}&#39;
+</code></pre>
+<p>The response contains generated text in the <code>text</code> field. The launcher writes per-block acceptance statistics under <code>OUT_DIR</code>. This configuration uses tree verification without a learned LiteTree scoring head.</p>
+<h2>Validation</h2>
+<p><strong>Startup and generation, December 11, 2026.</strong> Starting with empty compilation caches, the GB200 server returned HTTP 200 for its server-info endpoint and two greedy generation requests. Each request produced 16 tokens. The sequence prompt above continued with <code>four, five, six, seven, eight, nine, ten, eleven,</code>. The server logged the SoloSpec device pipeline and wrote six per-block records.</p>
+<p><strong>Decoding comparison, November 20, 2026.</strong> Each configuration ran the same 12 coding prompts on one GB200 with the FP8 target, rank-512 adapter, temperature 1 and seed 1234.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table"><table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>Acceptance length</th>
+<th>Decode tok/s</th>
+<th>ms/block</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Original research tree (reference)</td>
+<td>9.08</td>
+<td>418.8</td>
+<td>21.5</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Original research tree (repeat)</td>
+<td>9.08</td>
+<td>419.2</td>
+<td>21.5</td>
+<td>identical to reference</td>
+</tr>
+<tr>
+<td>This patch, original launcher</td>
+<td>9.08</td>
+<td>413.4</td>
+<td>21.8</td>
+<td>identical to reference</td>
+</tr>
+<tr>
+<td>This patch + <code>launch_qwen38_solospec.sh</code></td>
+<td>9.08</td>
+<td>420.2</td>
+<td>21.5</td>
+<td>identical to reference</td>
+</tr>
+</tbody></table></div>
+<p>All four runs produced byte-identical text for each of the 12 prompts (3,709 tokens per run). Each throughput figure is from a single run.</p>
+<h2>Credits</h2>
+<p>The SGLang and FlashInfer changes were written by Pavlo Molchanov (NVIDIA). SGLang and FlashInfer
+are Apache-2.0 licensed. The patches are distributed under those projects&#39; license terms.</p>
+<p>Upstream copyrights and third-party license exceptions remain applicable. The <a href="../../downloads/SoloSpec-SGLang.zip">source ZIP</a> includes THIRD-PARTY.txt, the license texts, and the patch attribution inventory.</p>
+
+  </main>
+</body>
+</html>
