@@ -4,8 +4,8 @@ window.soloSpecProject = {
     {
       date: "2026-12",
       displayDate: "December 2026",
-      title: "Qwen3.8-27B is the first planned adapter",
-      text: "The PyTorch trainer is in the project repository. The Hugging Face model card and adapter weights are forthcoming.",
+      title: "Qwen3.8-27B two-pass adapter",
+      text: "The Hugging Face model card describes the rank-512 LoRA adapter. The SGLang guide shows how to serve it with the pinned patch.",
     },
   ],
 };
