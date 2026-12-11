@@ -12,6 +12,8 @@ Edit the five resource entries under `id="resources"` in `index.html`. Each entr
 
 The Agent handoff chip opens the section below the Model zoo. Each topic links to a publicly readable Markdown file under `docs/` and to its GitHub source. The three public guides match their release-source bytes. The serving README also links to the downloadable source ZIP, which includes licenses and attributions. Regenerate `downloads/SoloSpec-SGLang.zip` with `git archive --format=zip --prefix=SoloSpec/ <approved-serving-commit>` from the clean serving repository. The archive in this revision uses `6d252c3b113b3daa12aa8f8cca6c9777ba481880`.
 
+The read-only HTTPS clone at `source/` uses Git’s static HTTP transport. Serve the release snapshot’s refs, HEAD, pack index and packfile together whenever the reviewed source revision changes.
+
 The Model zoo in `index.html` has one row per base model. In each decoding-mode column, ✅ accompanies the LoRA parameter count for an evaluated adapter. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **TBD** for the others. Record releases in the `news` array in `project.js`, newest first.
 
 ## Resource artwork

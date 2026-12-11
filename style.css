@@ -214,6 +214,11 @@ h2 {
 .contributors h2 {
   margin-top: 0.85rem;
 }
+.source-clone { margin-top:1.5rem; min-width:0; }
+.source-clone h3 { font-size:1rem; font-weight:600; }
+.source-clone pre { margin:.5rem 0 0; padding:.7rem .85rem; overflow-x:auto; background:var(--wash); border:1px solid var(--line); border-radius:.3rem; }
+.source-clone code { font:.86rem var(--mono); }
+.news-section > div { min-width:0; }
 .news-list {
   border-top: 1px solid var(--line);
 }
