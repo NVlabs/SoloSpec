@@ -14,11 +14,9 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 
 ## Environment
 
-The tested setup:
-- GB200 (aarch64);
-- container `lmsysorg/sglang` (arm64; torch 2.13 + CUDA 13.0, Python 3.12, transformers 5.12.1, sgl-kernel 0.4.6.post1);
-- target model `Qwen/Qwen3.8-27B-FP8`;
-- the SoloSpec drafter adapter for Qwen3.8-27B.
+The serving tests used one NVIDIA GB200 on Linux arm64. The archived SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.
+
+As of December 11, 2026, Docker Hub returns 404 for the archived tag `lmsysorg/sglang:nightly-dev-20260811-d59c1ddf`. The upstream Dockerfile and build configuration are public. The instructions below assume you already have a compatible GPU environment. We verified the source downloads and patch installation separately. [Upstream Dockerfile](https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile) · [Original image build](https://github.com/sgl-project/sglang/actions/runs/31445490400)
 
 ## Run one request
 
@@ -26,12 +24,12 @@ From the repository root, in the environment above, download the FP8 target and 
 
 ```bash
 cd serving/sglang_qwen38
-hf download Qwen/Qwen3.8-27B-FP8 --local-dir weights/target
+hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
 hf download nvidia/Qwen3.8-27B-SoloSpec --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 \
   --include adapter_config.json adapter_model.safetensors --local-dir weights/adapter
 ```
 
-Build the pinned runtime in a fresh directory. If a previous setup was interrupted, choose a new directory: the installer skips existing checkouts.
+The setup script fetches the pinned SGLang source and FlashInfer Python wheel and applies both patches. Use a fresh runtime directory because the installer skips existing checkouts.
 
 ```bash
 bash setup.sh "$PWD/runtime"
@@ -45,15 +43,16 @@ The first launch compiles kernels. Once the server reports ready, use a second t
 ```bash
 curl --fail-with-body http://127.0.0.1:30000/generate \
   -H 'Content-Type: application/json' \
-  -d '{"text":"The first three prime numbers are","sampling_params":{"temperature":0,"max_new_tokens":24}}'
+  -d '{"text":"Complete the sequence: one, two, three,","sampling_params":{"temperature":0,"max_new_tokens":16}}'
 ```
 
 The response contains generated text in the `text` field. The launcher writes per-block acceptance statistics under `OUT_DIR`. This configuration uses tree verification without a learned LiteTree scoring head.
 
 ## Validation
 
-Tested on one GB200 on November 20, 2026, using a coding subset
-(12 prompts), temperature 1, seed 1234, one GPU per lane, Qwen3.8-27B-FP8 with the SoloSpec adapter.
+**Startup and generation, December 11, 2026.** Starting with empty compilation caches, the GB200 server returned HTTP 200 for its server-info endpoint and two greedy generation requests. Each request produced 16 tokens. The sequence prompt above continued with `four, five, six, seven, eight, nine, ten, eleven,`. The server logged the SoloSpec device pipeline and wrote six per-block records.
+
+**Decoding comparison, November 20, 2026.** Each configuration ran the same 12 coding prompts on one GB200 with the FP8 target, rank-512 adapter, temperature 1 and seed 1234.
 
 | Runtime | Acceptance length | Decode tok/s | ms/block | Outputs |
 |---|---|---|---|---|
@@ -62,8 +61,7 @@ Tested on one GB200 on November 20, 2026, using a coding subset
 | This patch, original launcher | 9.08 | 413.4 | 21.8 | identical to reference |
 | This patch + `launch_qwen38_solospec.sh` | 9.08 | 420.2 | 21.5 | identical to reference |
 
-All 12 generated texts (3,709 tokens) are byte-identical across the four runs. Speed differences
-are within run-to-run noise (single run per lane, no variance estimate).
+All four runs produced byte-identical text for each of the 12 prompts (3,709 tokens per run). Each throughput figure is from a single run.
 
 ## Credits
 
