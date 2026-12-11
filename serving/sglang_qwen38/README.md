@@ -18,7 +18,7 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 
 The serving tests used one NVIDIA GB200 on Linux arm64. The original SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.
 
-On a GB200 host with Docker and the NVIDIA Container Toolkit, open a shell from the repository root. The digest below identifies the tested arm64 image. Its original nightly tag has expired. On December 11, 2026, we verified public access to the image manifest, configuration and all 71 layers. [Upstream Dockerfile](https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile) · [Original image build](https://github.com/sgl-project/sglang/actions/runs/31445490400)
+On a GB200 host with Docker and the NVIDIA Container Toolkit, open a shell from the repository root. The digest below identifies the tested arm64 image. Its original nightly tag has expired. [Upstream Dockerfile](https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile) · [Original image build](https://github.com/sgl-project/sglang/actions/runs/31445490400)
 
 ```bash
 IMAGE=lmsysorg/sglang@sha256:ee63304703432429d55cf2e4579b70c5a334ed4cc49194fb5290c077fcbbd4a0
@@ -59,7 +59,7 @@ The response contains generated text in the `text` field. The launcher writes pe
 
 ## Validation
 
-**Startup and generation, December 11, 2026.** Starting with empty compilation caches, the GB200 server returned HTTP 200 for its server-info endpoint and two greedy generation requests. Each request produced 16 tokens. The sequence prompt above continued with `four, five, six, seven, eight, nine, ten, eleven,`. The server logged the SoloSpec device pipeline and wrote six per-block records.
+**Startup and generation, December 11, 2026.** We pulled the image by its public digest on a GB200, compiled from empty caches and sent two greedy generation requests. The server-info endpoint and both requests returned HTTP 200. Each request produced the same 16 tokens as a separate run using the archived image. The sequence prompt above continued with `four, five, six, seven, eight, nine, ten, eleven,`. The server logged the SoloSpec device pipeline and wrote six per-block records.
 
 **Decoding comparison, November 20, 2026.** Each configuration ran the same 12 coding prompts on one GB200 with the FP8 target, rank-512 adapter, temperature 1 and seed 1234.
 
