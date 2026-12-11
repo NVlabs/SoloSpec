@@ -151,6 +151,30 @@
       "source": "https://raw.githubusercontent.com/deepseek-ai/DeepGEMM/09e7d8e7edfb12b84042526bff814844b2c1dbbf/LICENSE",
       "file": "LICENSES/DeepGEMM.txt",
       "sha256": "6c73a30c14a2938abaa6afe98ebb19e6d81dac5bd4ace0cb05c61c20afa37b85"
+    },
+    {
+      "component": "Accelerate",
+      "repository": "huggingface/accelerate",
+      "ref": "v1.15.0",
+      "source": "https://raw.githubusercontent.com/huggingface/accelerate/v1.15.0/LICENSE",
+      "file": "LICENSES/Accelerate.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "component": "Safetensors",
+      "repository": "huggingface/safetensors",
+      "ref": "v0.8.0",
+      "source": "https://raw.githubusercontent.com/huggingface/safetensors/v0.8.0/LICENSE",
+      "file": "LICENSES/Safetensors.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "component": "Pillow",
+      "repository": "python-pillow/Pillow",
+      "ref": "13.0.0",
+      "source": "https://raw.githubusercontent.com/python-pillow/Pillow/13.0.0/LICENSE",
+      "file": "LICENSES/Pillow.txt",
+      "sha256": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b"
     }
   ],
   "upstream_notice_copies": [
