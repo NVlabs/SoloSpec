@@ -7,7 +7,7 @@ Use the dense Qwen3-8B base for both commands. Its adapter targets the query, ke
 ## Install
 
 ```bash
-git clone https://nvlabs.github.io/SoloSpec/source/ SoloSpec
+git clone https://github.com/NVlabs/SoloSpec.git
 cd SoloSpec
 ```
 

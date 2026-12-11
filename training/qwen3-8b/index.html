@@ -31,7 +31,7 @@
 <p>Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.</p>
 <p>Use the dense Qwen3-8B base for both commands. Its adapter targets the query, key, value and output projections in each attention layer. The separately published Qwen3.8-27B adapter uses a different architecture and requires its matching base. <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3-8B base model</a> · <a href="../../serving/sglang_qwen38/">Qwen3.8-27B serving guide</a></p>
 <h2>Install</h2>
-<pre><code class="lang-bash">git clone https://nvlabs.github.io/SoloSpec/source/ SoloSpec
+<pre><code class="lang-bash">git clone https://github.com/NVlabs/SoloSpec.git
 cd SoloSpec
 </code></pre>
 <p>Run the commands below from the repository root on a Linux machine with a BF16-capable NVIDIA GPU. Install a CUDA-compatible PyTorch build first. The reference environment used PyTorch 2.9.0 and CUDA 13.0. The first run downloads the roughly 16 GB base weights. To use a local snapshot, pass <code>model=/path/to/Qwen3-8B</code> to training and <code>--model /path/to/Qwen3-8B</code> to inference.</p>
