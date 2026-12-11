@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css?v=656ee49100a8">
   <link rel="stylesheet" href="results.css?v=4356d6bb4c36">
   <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
-  <link rel="stylesheet" href="training.css?v=75b5d3b176f1">
+  <link rel="stylesheet" href="training.css?v=610bfccfa350">
   <link rel="stylesheet" href="zoo.css?v=42f265dbeff0">
 </head>
 <body>
@@ -36,11 +36,11 @@
           </span>
         </li>
         <li>
-          <a class="resource-chip" href="https://github.com/NVlabs/SoloSpec">
+          <a class="resource-chip" href="#source">
             <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke="none">
   <path fill-rule="evenodd" clip-rule="evenodd" d="M16 0C7.16 0 0 7.16 0 16C0 23.08 4.58 29.06 10.94 31.18C11.74 31.32 12.04 30.84 12.04 30.42C12.04 30.04 12.02 28.78 12.02 27.44C8 28.18 6.96 26.46 6.64 25.56C6.46 25.1 5.68 23.68 5 23.3C4.44 23 3.64 22.26 4.98 22.24C6.24 22.22 7.14 23.4 7.44 23.88C8.88 26.3 11.18 25.62 12.1 25.2C12.24 24.16 12.66 23.46 13.12 23.06C9.56 22.66 5.84 21.28 5.84 15.16C5.84 13.42 6.46 11.98 7.48 10.86C7.32 10.46 6.76 8.82 7.64 6.62C7.64 6.62 8.98 6.2 12.04 8.26C13.32 7.9 14.68 7.72 16.04 7.72C17.4 7.72 18.76 7.9 20.04 8.26C23.1 6.18 24.44 6.62 24.44 6.62C25.32 8.82 24.76 10.46 24.6 10.86C25.62 11.98 26.24 13.4 26.24 15.16C26.24 21.3 22.5 22.66 18.94 23.06C19.52 23.56 20.02 24.52 20.02 26.02C20.02 28.16 20 29.88 20 30.42C20 30.84 20.3 31.34 21.1 31.18C27.42 29.06 32 23.06 32 16C32 7.16 24.84 0 16 0V0Z" fill="var(--resource-github-fill, #24292e)" stroke="none" />
 </svg>
-            <span class="resource-words"><span class="resource-name">GitHub</span><span class="resource-note">Repository · member access</span></span>
+            <span class="resource-words"><span class="resource-name">GitHub</span><span class="resource-note">Training &amp; inference</span></span>
           </a>
         </li>
         <li>
@@ -135,6 +135,7 @@
     <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
     <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank. Training at a higher rank and then compressing the learned update with singular value decomposition (SVD) gave better acceptance than training directly at the serving rank.</p>
   </div>
+  <p class="training-walkthrough"><a href="training/qwen3-8b/">Train and run Qwen3-8B in PyTorch <span aria-hidden="true">→</span></a></p>
   <div class="modelopt-prs">
     <h3>Open Model Optimizer pull requests</h3>
     <ul>
@@ -271,8 +272,9 @@
       <div>
         <div class="news-list"></div>
         <div class="source-clone" id="source">
-          <h3>Clone the SGLang source</h3>
+          <h3>SoloSpec source code</h3>
           <pre tabindex="0"><code>git clone https://nvlabs.github.io/SoloSpec/source/ SoloSpec</code></pre>
+          <p class="news-links"><a href="training/qwen3-8b/">PyTorch walkthrough</a> · <a href="downloads/SoloSpec.zip">Download all source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository (members)</a></p>
         </div>
       </div>
     </section>
@@ -282,7 +284,7 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=3cf1ed0b444a"></script>
+  <script src="project.js?v=ec4542fe2f89"></script>
   <script src="site.js?v=eb13e36b9abc"></script>
   <script src="results.js?v=24a0fe8fd8e0"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>

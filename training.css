@@ -21,3 +21,13 @@
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+
+.training-walkthrough {
+  margin: 1.15rem 0 0;
+}
+.training-walkthrough a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

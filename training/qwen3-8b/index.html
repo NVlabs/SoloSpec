@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Train a SoloSpec draft adapter for Qwen3-8B in PyTorch, reload it, and compare its output with the base model.">
+  <title>Train and run Qwen3-8B in PyTorch · SoloSpec</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <style>
+    main.guide { width:min(100% - 2.5rem, 52rem); margin:0 auto; padding:2rem 0 4rem; }
+    .guide nav { display:flex; justify-content:space-between; gap:1rem; margin:0 0 2.5rem; font-size:.92rem; }
+    .guide h1 { font-size:clamp(2rem,6vw,3.3rem); line-height:1.08; letter-spacing:-.04em; margin:0 0 1rem; }
+    .guide nav { flex-wrap:wrap; }
+    .guide h2 { margin:2rem 0 .6rem; font-size:1.65rem; }
+    .guide p { line-height:1.65; margin:.7rem 0; }
+    .guide a { color:var(--green); text-decoration:underline; text-underline-offset:.15em; }
+    .guide code { font: .88em var(--mono); overflow-wrap:anywhere; }
+    .guide pre { padding:1rem; overflow:auto; border:1px solid var(--line); background:var(--wash); border-radius:.35rem; }
+    .guide pre code { line-height:1.6; }
+    .guide .table-scroll { overflow:auto; margin:1rem 0; }
+    .guide table { width:100%; border-collapse:collapse; text-align:left; font-size:.95rem; }
+    .guide th,.guide td { padding:.55rem .7rem; border-bottom:1px solid var(--line); vertical-align:top; }
+    .guide thead { background:var(--wash); }
+  </style>
+</head>
+<body>
+  <main class="guide">
+    <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="../../downloads/SoloSpec.zip">Download source (ZIP)</a></nav>
+<h1>SoloSpec training and inference for Qwen3-8B</h1>
+<p>Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.</p>
+<p>Use the dense Qwen3-8B base for both commands. Its adapter targets the query, key, value and output projections in each attention layer. The separately published Qwen3.8-27B adapter uses a different architecture and requires its matching base. <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3-8B base model</a> · <a href="../../serving/sglang_qwen38/">Qwen3.8-27B serving guide</a></p>
+<h2>Install</h2>
+<pre><code class="lang-bash">git clone https://nvlabs.github.io/SoloSpec/source/ SoloSpec
+cd SoloSpec
+</code></pre>
+<p>Run the commands below from the repository root on a Linux machine with a BF16-capable NVIDIA GPU. Install a CUDA-compatible PyTorch build first. The reference environment used PyTorch 2.9.0 and CUDA 13.0. The first run downloads the roughly 16 GB base weights. To use a local snapshot, pass <code>model=/path/to/Qwen3-8B</code> to training and <code>--model /path/to/Qwen3-8B</code> to inference.</p>
+<pre><code class="lang-bash">python -m pip install &#39;transformers==5.8.1&#39; &#39;peft==0.14.0&#39; &#39;datasets==5.0.1&#39; pyyaml
+</code></pre>
+<h2>Train an adapter on two prompts</h2>
+<p>Create a small JSONL file with one conversation per line. The trainer uses the chat template to format each prompt and generates the continuation on the fly. You can supply your own prompts in the same format.</p>
+<pre><code class="lang-bash">cat &gt; prompts.jsonl &lt;&lt;&#39;JSONL&#39;
+{&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Name two colors of the rainbow.&quot;}]}
+{&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Explain why snow melts in sunlight.&quot;}]}
+JSONL
+
+PYTHONPATH=train python -m solospec_train.train train/configs/qwen3_8b_smoke.yaml
+</code></pre>
+<p>This example runs two optimizer steps at rank 4. It writes a PEFT adapter to <code>runs/qwen3_8b_smoke/step_2/</code> and a loss, gradient norm and acceptance length log to <code>runs/qwen3_8b_smoke/metrics.jsonl</code>. It exercises training and reload in a short run. Measured acceptance after two updates depends on the prompt.</p>
+<p>At each step, SoloSpec drafts a 32-token block with LoRA enabled and bidirectional attention inside the block. The frozen base verifies the proposal with causal attention. The trainer updates the adapter on the accepted prefix and first disagreement using expected-length and cross-entropy losses. The verifier’s correction and its predictions for later positions seed the next block. <a href="files/train/solospec_train/train.py">Trainer</a> · <a href="files/train/solospec_train/loss.py">Loss functions</a></p>
+<h2>Decode and validate</h2>
+<p>Use a held-out prompt to test the saved adapter. The following command runs the two-pass decoder and greedy autoregressive decoding on the same frozen weights.</p>
+<pre><code class="lang-bash">PYTHONPATH=code python -m solospec_eval_full.evaluator \
+  --adapter runs/qwen3_8b_smoke/step_2 \
+  --prompt &quot;What is 2 plus 3? Answer with just the number.&quot; \
+  --max-new-tokens 16 --compare-ar
+</code></pre>
+<p>Read <code>solospec.generated_text</code> for the answer, <code>solospec.accepts</code> for tokens committed in each verifier call, and <code>matching_content_token_ids</code> for the comparison. The report includes both token-ID lists. It excludes a terminal EOS from the comparison because the autoregressive report includes that marker and the two-pass report ends immediately before it. The switch reports a mismatch when the generated content differs. Omit <code>--compare-ar</code> to run just the SoloSpec decoder, or change <code>--prompt</code> to try another question.</p>
+<p>The reference uses greedy BF16 inference. The two-pass verifier suppresses the draft mask token, while the plain autoregressive baseline uses its ordinary vocabulary. Block scoring and single-token scoring can also resolve near-tied BF16 logits differently. Use the comparison on prompts that matter to your application. <a href="files/code/solospec_eval_full/arms.py">Decoding loops</a></p>
+<h2>Train a larger adapter</h2>
+<p>The rank-512 quick-start recipe samples four prompt subsets from Nemotron Post-Training Dataset v2 and runs 300 updates on one GPU. The first run downloads several GB of data. Obtain access to the dataset and authenticate with Hugging Face before using that recipe. The two-prompt example above uses only your local JSONL file. <a href="https://huggingface.co/datasets/nvidia/Nemotron-Post-Training-Dataset-v2">Dataset</a></p>
+<pre><code class="lang-bash">PYTHONPATH=train python -m solospec_train.train train/configs/qwen3_8b_quickstart.yaml
+</code></pre>
+<p>To decode its output, pass <code>--adapter runs/qwen3_8b_quickstart/step_300</code> to the same inference command. The full 30,000-step recipe also samples local Cascade-2 prompt pools. Set the paths under <code>data</code> in the full configuration before running it. Both longer recipes keep 16 live prompts per GPU by default. Choose a slot count and context length that fit your GPU, and set <code>blocks_per_step</code> to a positive multiple of the slot count times the number of GPUs. The one-GPU smoke configuration uses one slot. <a href="files/train/configs/qwen3_8b_quickstart.yaml">Quick-start configuration</a> · <a href="files/train/configs/qwen3_8b.yaml">Full training configuration</a></p>
+<pre><code class="lang-bash">PYTHONPATH=train torchrun --nproc_per_node 2 -m solospec_train.train train/configs/qwen3_8b.yaml
+</code></pre>
+<h2>License</h2>
+<p>The NVIDIA training and inference source is distributed under MIT. The base model and any separately downloaded training data carry their own terms. <a href="files/LICENSE">Source license</a> · <a href="files/THIRD-PARTY.txt">Third-party notices</a></p>
+
+<p><a href="README.md">Read this walkthrough as Markdown</a></p>
+  </main>
+</body>
+</html>
