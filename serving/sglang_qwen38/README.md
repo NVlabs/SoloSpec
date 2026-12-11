@@ -14,9 +14,16 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 
 ## Environment
 
-The serving tests used one NVIDIA GB200 on Linux arm64. The archived SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.
+The serving tests used one NVIDIA GB200 on Linux arm64. The original SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.
 
-As of December 11, 2026, Docker Hub returns 404 for the archived tag `lmsysorg/sglang:nightly-dev-20260811-d59c1ddf`. The upstream Dockerfile and build configuration are public. The instructions below assume you already have a compatible GPU environment. We verified the source downloads and patch installation separately. [Upstream Dockerfile](https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile) · [Original image build](https://github.com/sgl-project/sglang/actions/runs/31445490400)
+On a GB200 host with Docker and the NVIDIA Container Toolkit, open a shell from the repository root. The digest below identifies the tested arm64 image. Its original nightly tag has expired. On December 11, 2026, we verified public access to the image manifest, configuration and all 71 layers. [Upstream Dockerfile](https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile) · [Original image build](https://github.com/sgl-project/sglang/actions/runs/31445490400)
+
+```bash
+IMAGE=lmsysorg/sglang@sha256:ee63304703432429d55cf2e4579b70c5a334ed4cc49194fb5290c077fcbbd4a0
+docker pull --platform linux/arm64 "$IMAGE"
+docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=0 \
+  --shm-size=16g --mount "type=bind,source=$PWD,target=/work" --workdir /work "$IMAGE" bash
+```
 
 ## Run one request
 
@@ -38,7 +45,7 @@ MODEL="$PWD/weights/target" LORA="$PWD/weights/adapter" GPU=0 PORT=30000 OUT_DIR
   bash launch_qwen38_solospec.sh
 ```
 
-The first launch compiles kernels. Once the server reports ready, use a second terminal to send a text prompt.
+The first launch compiles kernels. Once the server reports ready, open a second terminal. If using Docker, run `docker exec -it solospec-qwen38 bash` to send the following request from inside the same container.
 
 ```bash
 curl --fail-with-body http://127.0.0.1:30000/generate \
