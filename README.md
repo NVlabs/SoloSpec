@@ -4,13 +4,13 @@ Open `index.html` directly in a browser. The page and animation use local assets
 
 ## Preview and publish
 
-The `project-page` branch of `NVlabs/SoloSpec` serves the static website from its root. For every website revision, update this branch. GitHub Pages automatically deploys each push to the [private project page](https://fluffy-adventure-2m5wwjr.pages.github.io/). Confirm that the `github-pages` deployment succeeded for the pushed commit. Reviewers sign in with a GitHub account that has read access to the repository.
+The `project-page` branch of `NVlabs/SoloSpec` serves the static website from its root. For every website revision, update this branch. GitHub Pages deploys each push to the [public project page](https://nvlabs.github.io/SoloSpec/). Confirm the `github-pages` deployment and open the page signed out.
 
 ## Update project resources and releases
 
 Edit the five resource entries under `id="resources"` in `index.html`. Each entry includes its SVG artwork directly in the HTML. The project and PyTorch trainer share one GitHub link. For a pending entry use a span and a visible status. On release, change the outer span to an anchor with the verified URL and update its status text. The Model Optimizer entry links to its launcher on `main`. The Training recipe section links to the open SoloSpec stack and both tree-head recipes. After merge, update the PR status and link the recipes on `main`. The Hugging Face entry links to the official Qwen3.8-27B-SoloSpec model card.
 
-The Agent handoff chip links to the release branch’s docs directory. The section below the Model zoo links to its benchmarking, SGLang, and vLLM guides. Switch the links to the default branch when the guides land there.
+The Agent handoff chip opens the section below the Model zoo. Each topic links to a publicly readable Markdown file under `docs/` and to its GitHub source. The three public guides match their release-source bytes. The serving README also links to the downloadable source ZIP, which includes licenses and attributions. Regenerate `downloads/SoloSpec-SGLang.zip` with `git archive --format=zip --prefix=SoloSpec/ <approved-serving-commit>` from the clean serving repository. The archive in this revision uses `6d252c3b113b3daa12aa8f8cca6c9777ba481880`.
 
 The Model zoo in `index.html` has one row per base model. In each decoding-mode column, ✅ accompanies the LoRA parameter count for an evaluated adapter. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **TBD** for the others. Record releases in the `news` array in `project.js`, newest first.
 

@@ -14,6 +14,16 @@
     date.dateTime = item.date;
     const detail = element("div", "");
     detail.append(element("h3", "", item.title), element("p", "", item.text));
+    if (item.links?.length) {
+      const links = element("p", "news-links");
+      for (const { label, href } of item.links) {
+        if (links.childElementCount) links.append(" · ");
+        const link = element("a", "", label);
+        link.href = href;
+        links.append(link);
+      }
+      detail.append(links);
+    }
     row.append(date, detail);
     news.append(row);
   }
