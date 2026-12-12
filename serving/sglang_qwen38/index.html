@@ -26,7 +26,9 @@
 <body>
   <main class="guide">
     <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="README.md">Read Markdown</a></nav>
-    <h1>SoloSpec inference for Qwen3.8-27B (SGLang patch)</h1>
+    <h1>Qwen3.8-27B SGLang guide</h1>
+    <p><a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree">Serve the rank-128 adapter with LiteTree</a>.</p>
+    <h2 id="original-rank-512-setup">Original rank-512 setup</h2>
 <p>This directory makes SGLang run SoloSpec self-speculative decoding (tree verify, LinearSpec) for
 Qwen3.8-27B. It contains diffs (including upstream source excerpts) and scripts, rather than full
 SGLang or FlashInfer checkouts. Model weights and data are downloaded separately.</p>
@@ -59,7 +61,7 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 </tr>
 </tbody></table></div>
 <h2>Environment</h2>
-<p><a href="../../downloads/SoloSpec-SGLang.zip">Download the SoloSpec SGLang source ZIP</a> and extract the archive.</p>
+<p><a href="../../downloads/SoloSpec-SGLang.zip">Download the original rank-512 serving source (ZIP)</a> and extract the archive.</p>
 <p>The serving tests used one NVIDIA GB200 on Linux arm64. The original SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.</p>
 <p>On a GB200 host with Docker and the NVIDIA Container Toolkit, open a shell from the repository root. The digest below identifies the tested arm64 image. Its original nightly tag has expired. <a href="https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile">Upstream Dockerfile</a> · <a href="https://github.com/sgl-project/sglang/actions/runs/31445490400">Original image build</a></p>
 <pre><code class="language-bash">IMAGE=lmsysorg/sglang@sha256:ee63304703432429d55cf2e4579b70c5a334ed4cc49194fb5290c077fcbbd4a0

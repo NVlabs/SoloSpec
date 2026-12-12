@@ -1,4 +1,8 @@
-# SoloSpec inference for Qwen3.8-27B (SGLang patch)
+# Qwen3.8-27B SGLang guide
+
+[Serve the rank-128 adapter with LiteTree](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree).
+
+## Original rank-512 setup
 
 This directory makes SGLang run SoloSpec self-speculative decoding (tree verify, LinearSpec) for
 Qwen3.8-27B. It contains diffs (including upstream source excerpts) and scripts, rather than full
@@ -14,7 +18,7 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 
 ## Environment
 
-[Download the SoloSpec SGLang source ZIP](../../downloads/SoloSpec-SGLang.zip) and extract the archive.
+[Download the original rank-512 serving source (ZIP)](../../downloads/SoloSpec-SGLang.zip) and extract the archive.
 
 The serving tests used one NVIDIA GB200 on Linux arm64. The original SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.
 

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="results.css?v=4356d6bb4c36">
   <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
   <link rel="stylesheet" href="training.css?v=c28a6ea11869">
-  <link rel="stylesheet" href="zoo.css?v=42f265dbeff0">
+  <link rel="stylesheet" href="zoo.css?v=895877c55840">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -44,7 +44,7 @@
           </a>
         </li>
         <li>
-          <a class="resource-chip" href="https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec">
+          <a class="resource-chip" href="https://github.com/NVIDIA/Model-Optimizer/pull/3714/files#diff-9f4ff100367b4d39b5650b232928aeba09bdac014ec545fb5a51cf7e41250c39">
             <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 30.225 20" fill="none" stroke="none">
   <path d="M129.832,124.085v-1.807c.175-.013.353-.022.533-.028,4.941-.155,8.183,4.246,8.183,4.246s-3.5,4.863-7.255,4.863a4.553,4.553,0,0,1-1.461-.234v-5.478c1.924.232,2.31,1.082,3.467,3.01l2.572-2.169a6.81,6.81,0,0,0-5.042-2.462,9.328,9.328,0,0,0-1,.059m0-5.968v2.7c.177-.014.355-.025.533-.032,6.871-.232,11.348,5.635,11.348,5.635s-5.142,6.253-10.5,6.253a7.906,7.906,0,0,1-1.383-.122v1.668a9.1,9.1,0,0,0,1.151.075c4.985,0,8.59-2.546,12.081-5.559.578.463,2.948,1.591,3.435,2.085-3.319,2.778-11.055,5.018-15.44,5.018-.423,0-.829-.026-1.228-.064v2.344h18.947v-20Zm0,13.009v1.424c-4.611-.822-5.89-5.615-5.89-5.615a9.967,9.967,0,0,1,5.89-2.85v1.563h-.007a4.424,4.424,0,0,0-3.437,1.571s.845,3.035,3.444,3.908m-8.189-4.4a11.419,11.419,0,0,1,8.189-4.449v-1.463c-6.043.485-11.277,5.6-11.277,5.6s2.964,8.569,11.277,9.354v-1.555C123.731,133.451,121.643,126.728,121.643,126.728Z" transform="translate(-118.555 -118.117)" fill="#74b71b" stroke="none" />
 </svg>
@@ -131,17 +131,20 @@
     <section id="training" class="wrap section ss-training" aria-labelledby="training-title">
   <h2 id="training-title">Training recipe</h2>
   <div class="section-prose">
-    <p>We freeze the pretrained model and fit a LoRA adapter to selected attention projections and, in hybrid models, recurrent projections. For on-policy training, we draw prompts from the Nemotron post-training and Nemotron-Cascade-2 datasets and run the current adapter in the same draft–verify loop used at inference. The tokens the verifier commits become the prefix for the next block. The verifier’s predictions for unused positions can also seed the next draft.</p>
+    <p>We freeze the pretrained model and fit a LoRA adapter to selected attention projections and, in hybrid models, recurrent projections. For on-policy training, we take prompts from sources including the Nemotron post-training and Nemotron-Cascade-2 datasets. The current adapter generates continuations in the same draft–verify loop used at inference. The tokens the verifier commits become the prefix for the next block. The verifier’s predictions for unused positions can also seed the next draft.</p>
     <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
     <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank. Training at a higher rank and then compressing the learned update with singular value decomposition (SVD) gave better acceptance than training directly at the serving rank.</p>
   </div>
-  <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md">Train a Qwen3.8-27B draft adapter in PyTorch <span aria-hidden="true">→</span></a></p>
+  <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md">Train or continue a Qwen3.8-27B LoRA</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/LITETREE_TRAINING.md#capture-one-draft-tree">Capture a draft tree and train its head</a></p>
 </section>
 
     <section id="results" class="results-band section" aria-labelledby="results-title">
       <div class="wrap">
         <h2 id="results-title" class="benchmark-heading">Benchmark</h2>
-        <p class="section-prose">We compare SoloSpec with autoregressive decoding and released speculative drafters on SPEED-Bench prompts and long coding-agent sessions. Decode speedup compares each method’s tokens per second with autoregressive decoding on the same model, GPU, and workload, at batch size one and excluding prompt prefill. Accepted length shows how many tokens a verification pass commits, and drafter size counts the extra parameters each method serves.</p>
+        <div class="section-prose">
+          <p>The chart compares the paper’s optimized SGLang runs with tuned autoregressive decoding (AR) at temperature 1 and batch size one on the same model, GPU and workload. Speedup excludes prefill. Accepted length counts tokens committed per verifier call. The BF16 PyTorch demo uses greedy decoding.</p>
+          <p>On one GB200, ordinary SGLang AR reached 168.29 decode tokens/s (155.65 end to end) on 71 coding prompts at batch size one. With the same NVFP4 target, rank-128 LoRA and LiteTree head, SoloSpec reached 541.88 and 540.00 decode tokens/s across two runs (3.22× and 3.21× AR), with 2.59× end-to-end throughput in both. With matching request seeds, the two samplers generated 27,133 AR tokens and 28,005 SoloSpec tokens. <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#gb200-coding-benchmark">GB200 benchmark</a></p>
+        </div>
         <div class="ss-results" data-ss-results>
   <div class="ss-results-controls">
     <fieldset class="ss-results-modes">
@@ -170,11 +173,13 @@
     <div class="ss-results-heading">
       <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
       <span class="ss-results-unit" data-ss-unit></span>
+      <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these thinking-on results. The exact two-pass checkpoint used for them is unconfirmed.</span>
+      <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark one-pass result uses an earlier adapter.</span>
     </div>
     <div class="ss-results-plot" data-ss-plot></div>
     <div class="ss-results-axis" data-ss-axis aria-hidden="true"></div>
     <noscript>
-      <p>On Qwen3.8-27B with RTX PRO 6000, SoloSpec reaches 3.15× AR throughput in one pass and 3.07× in two passes. DFlash2 reaches 2.67×, MTP 2.05×, and DSpark 1.94×.</p>
+      <p>Across Qual, 16K, 32K and 128K on RTX PRO 6000, the paper reports geometric mean Qwen3.8-27B speedups of 3.15× for one pass and 3.07× for two passes. DFlash2 reaches 2.67×, MTP 2.05×, and DSpark 1.94×.</p>
     </noscript>
   </figure>
   <p class="ss-results-sr" aria-live="polite" data-ss-status></p>
@@ -184,7 +189,7 @@
     </section>
     <section id="zoo" class="wrap section ss-zoo" aria-labelledby="zoo-title">
   <h2 id="zoo-title">Model zoo</h2>
-  <p class="section-prose" id="zoo-guide">LoRA counts are in millions and refer to the configurations benchmarked in the paper. For Qwen3.8-27B, the two-pass benchmark uses a rank-128 adapter (92M). The linked two-pass checkpoint has rank 512 (369M).</p>
+  <p class="section-prose" id="zoo-guide">The table lists LoRA parameters for each schedule evaluated in the paper. The downloadable Qwen3.8-27B checkpoint pairs the two-pass rank-128 LoRA (92.3M parameters) with its LiteTree head (8.3M). <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo">Run the Fibonacci demo</a> or <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree">serve with SGLang</a>.</p>
   <table class="ss-zoo-targets" role="table" aria-labelledby="zoo-title" aria-describedby="zoo-guide">
     <thead>
       <tr><th scope="col">Base model</th><th scope="col">Two-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">One-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">Checkpoint</th></tr>
@@ -194,7 +199,7 @@
         <th scope="row">Qwen3.8-27B<span class="zoo-arch">Dense hybrid with attention and gated delta layers</span></th>
         <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
         <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>402M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><a class="zoo-soon" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec">Model card</a></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><a class="zoo-soon" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/blob/2e1c77c5e46b2553cb15bafde6ea8a33852eb879/README.md">Two-pass model card</a></td>
       </tr>
       <tr>
         <th scope="row">Qwen3.6-35B-A3B<span class="zoo-arch">Hybrid mixture of experts</span></th>
@@ -244,17 +249,17 @@
           <div>
             <h3>Best practices</h3>
             <p>Benchmark LiteTree and lossy drafting.</p>
-            <span class="handoff-links"><a href="docs/BEST_PRACTICES.md" aria-label="Best practices Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/release/qwen38/docs/BEST_PRACTICES.md" aria-label="Best practices GitHub source">GitHub</a></span>
+            <span class="handoff-links"><a href="docs/BEST_PRACTICES.md" aria-label="Best practices Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/BEST_PRACTICES.md" aria-label="Best practices GitHub source">GitHub</a></span>
           </div>
           <div>
             <h3>SGLang kernel tuning</h3>
             <p>Time draft and verification kernels separately.</p>
-            <span class="handoff-links"><a href="docs/SGLANG.md" aria-label="SGLang kernel tuning Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/release/qwen38/docs/SGLANG.md" aria-label="SGLang kernel tuning GitHub source">GitHub</a></span>
+            <span class="handoff-links"><a href="docs/SGLANG.md" aria-label="SGLang kernel tuning Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/SGLANG.md" aria-label="SGLang kernel tuning GitHub source">GitHub</a></span>
           </div>
           <div>
             <h3>Porting to vLLM</h3>
             <p>Use vLLM’s speculative decoding interface.</p>
-            <span class="handoff-links"><a href="docs/VLLM.md" aria-label="Porting to vLLM Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/release/qwen38/docs/VLLM.md" aria-label="Porting to vLLM GitHub source">GitHub</a></span>
+            <span class="handoff-links"><a href="docs/VLLM.md" aria-label="Porting to vLLM Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/VLLM.md" aria-label="Porting to vLLM GitHub source">GitHub</a></span>
           </div>
         </div>
       </div>
@@ -276,9 +281,9 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=266aafcff37e"></script>
-  <script src="site.js?v=eb13e36b9abc"></script>
-  <script src="results.js?v=24a0fe8fd8e0"></script>
+  <script src="project.js?v=8e7035f63561"></script>
+  <script src="site.js?v=3f8cdd111bc4"></script>
+  <script src="results.js?v=840262305612"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>
   <script src="clips/carry.js?v=50a9d663c676"></script>
   <script src="clips/tree.js?v=485673885bfc"></script>

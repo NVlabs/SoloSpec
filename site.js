@@ -10,8 +10,8 @@
   const news = document.querySelector(".news-list");
   for (const item of project?.news ?? []) {
     const row = element("article", "news-item");
-    const date = element("time", "news-date", item.displayDate);
-    date.dateTime = item.date;
+    const date = element(item.date ? "time" : "span", "news-date", item.displayDate);
+    if (item.date) date.dateTime = item.date;
     const detail = element("div", "");
     detail.append(element("h3", "", item.title), element("p", "", item.text));
     if (item.links?.length) {

@@ -34,7 +34,7 @@
     },
     "Qwen3.6-35B-A3B": {
       "SoloSpec two-pass": [
-        [[1.6, 1.6, 1.59, 1.41, 1.82, 1.86, 1.85], [5.6, 5.4, 5.5, 5.0, 6.5, 6.7, 6.7]],
+        [[1.6, 1.6, 1.59, 1.41, 1.82, 1.90, 1.87], [5.6, 5.4, 5.5, 5.0, 6.5, 6.8, 6.7]],
         [[1.36, 1.39, 1.41, 1.24, 1.39, 1.72, 1.7], [null, 5.4, 5.3, 5.0, 6.5, 6.8, 6.6]],
         [[1.52, 2.13, 1.44, 1.37, 1.79], [null, 8.1, 5.5, 4.2, 6.5]],
       ],
@@ -204,6 +204,9 @@
       workloadSelect.replaceChildren(...choices.map(({ label, index }) => new Option(label, String(index))));
       const chosen = choices.find(choice => choice.index === requested) || choices.find(choice => choice.index === 0) || choices.find(choice => choice.index === 2) || choices[0];
       const workload = chosen?.index ?? 0;
+      const qwenPerformance = !size && target === "Qwen3.8-27B";
+      root.querySelector("[data-ss-thinking]").hidden = !qwenPerformance || workload < 5;
+      root.querySelector("[data-ss-spark]").hidden = !qwenPerformance || gpu !== 2;
       workloadSelect.value = String(workload);
       root.querySelector("[data-ss-workload-label]").hidden = size;
       root.querySelector("[data-ss-gpu-label]").hidden = size;
@@ -214,7 +217,8 @@
       drawChart(plot, axis, rows, limits.find(limit => limit >= maxValue), metric);
       const title = metric === "speed" && target === "DiffusionGemma-26B-A4B" ? "Decode speedup over Gemma-4-26B-A4B AR" : config.title;
       root.querySelector("[data-ss-figure-title]").textContent = title;
-      root.querySelector("[data-ss-unit]").textContent = size ? "Millions of parameters" : "";
+      const precision = qwenPerformance ? "NVFP4 · SGLang paper runtime" : "";
+      root.querySelector("[data-ss-unit]").textContent = size ? "Millions of parameters" : precision;
       if (announce) {
         const values = rows.map(([method, value]) => method + ", " + value + config.spoken);
         const study = size ? "" : " on " + gpuNames[gpu] + ", " + names[workload];

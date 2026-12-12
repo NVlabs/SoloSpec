@@ -103,5 +103,5 @@
     line-height: 1.25;
   }
   .zoo-size { gap: .3rem; font-size: .88rem; }
-  .zoo-soon { padding: .1rem .48rem; }
+  .zoo-soon { padding: .1rem .48rem; white-space: normal; }
 }

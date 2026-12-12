@@ -16,4 +16,4 @@ For long contexts, profile cache reads and writes as well as compute. Sparse att
 
 ## Qwen3.8-27B reference
 
-The pinned Qwen example uses an FP8 target and the downloadable rank-512 adapter. Its tree verifier checks branch ancestry; its launcher does not load a learned LiteTree head. The release includes the pinned upstream revisions, patch application script and a 12-prompt parity report. Use the reported numbers only for that configuration. [Setup, request and validation](../serving/sglang_qwen38/README.md)
+The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm how many of that request’s verification rounds used the learned scores. The earlier FP8 recipe and its 12-prompt comparison use the rank-512 adapter. [Serve with LiteTree](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree) · [FP8 comparison](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#rank-512-validation)
