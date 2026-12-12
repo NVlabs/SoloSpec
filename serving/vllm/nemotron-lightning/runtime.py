@@ -55,7 +55,7 @@ def read_package(cache, role):
     archive = cache / f"vllm-{commit}.tar.gz"
     if archive.is_file():
         return extract_package(archive, role, commit, expected)
-    url = f"https://codeload.github.com/askliar/vllm/tar.gz/{commit}"
+    url = f"https://codeload.github.com/vllm-project/vllm/tar.gz/{commit}"
     with tempfile.TemporaryDirectory(dir=cache) as tmp:
         download = Path(tmp) / "source.tar.gz"
         with urlopen(url, timeout=90) as response, download.open("wb") as output:
