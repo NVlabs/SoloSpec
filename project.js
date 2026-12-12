@@ -4,6 +4,17 @@ window.soloSpecProject = {
     {
       date: "2026-12-12",
       displayDate: "December 12, 2026",
+      title: "Nemotron 3.5 Lightning and DiffusionGemma checkpoints released",
+      text: "Download the two-pass adapters and compare speedup and accepted length on each model card.",
+      links: [
+        { label: "Nemotron Lightning model card", href: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec" },
+        { label: "DiffusionGemma model card", href: "https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec" },
+        { label: "Hugging Face collection", href: "https://huggingface.co/collections/nvidia/solospec-releases" },
+      ],
+    },
+    {
+      date: "2026-12-12",
+      displayDate: "December 12, 2026",
       title: "Qwen3.8-27B checkpoint released",
       text: "Run the two-pass SoloSpec checkpoint in PyTorch or serve it with SGLang.",
       links: [
