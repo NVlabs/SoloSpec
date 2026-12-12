@@ -31,7 +31,9 @@ const byId = id => document.getElementById(id);
 const duration = Math.max(run.ar.at(-1)?.time || 0, run.blocks.at(-1)?.time || 0);
 byId('position').max = Math.ceil(duration * 1000) / 1000;
 byId('prompt').textContent = run.prompt;
-byId('summary').textContent = run.matches ? 'The two runs generated identical greedy token IDs.' : 'The greedy token sequences differ.';
+byId('summary').textContent = run.sampling
+  ? 'Both runs sample at temperature 1, top-k 20 and top-p 0.95.'
+  : (run.matches ? 'The two runs generated identical greedy token IDs.' : 'The greedy token sequences differ.');
 let active = false, lastFrame;
 function draw(t) {
   for (const [prefix, events, unit] of [['ar', run.ar, 'token steps'], ['spec', run.blocks, 'verifier calls']]) {
@@ -44,7 +46,7 @@ function draw(t) {
     added.textContent = text.slice(common);
     byId(prefix + '-text').replaceChildren(document.createTextNode(text.slice(0, common)), added);
     const count = elapsed.reduce((n, event) => n + event.ids.length, 0);
-    byId(prefix + '-count').textContent = count + ' tokens · ' + elapsed.length + ' ' + unit;
+    byId(prefix + '-count').textContent = count + ' tokens · ' + elapsed.filter(event => !event.prefill).length + ' ' + unit;
   }
   byId('clock').textContent = t.toFixed(2) + ' / ' + duration.toFixed(2) + ' s';
 }

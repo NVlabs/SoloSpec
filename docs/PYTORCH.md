@@ -1,8 +1,8 @@
 # Decode a prompt with Qwen3.8-27B
 
-This example runs a single copy of the BF16 Qwen3.8-27B model on one CUDA GPU. The SoloSpec adapter proposes a block, and the frozen base model verifies it. A second run generates ordinary greedy output from the same prompt. The example compares the token IDs and can replay both runs in a browser.
+This example runs a single copy of the BF16 Qwen3.8-27B model on one CUDA GPU. The SoloSpec adapter proposes a block, and the frozen base model verifies it. The Fibonacci demo compares sampled generation. The greedy example below checks token IDs against ordinary autoregressive decoding. Both can replay a recorded run in a browser.
 
-![The recorded greedy runs generate the same sequence with autoregressive decoding and two-pass SoloSpec](assets/qwen38-decode.gif)
+![The Fibonacci prompt answered by autoregressive decoding and SoloSpec, with verified blocks highlighted in alternating colors](assets/qwen38-fibonacci.gif)
 
 ## Install
 
@@ -12,6 +12,18 @@ Use a CUDA environment with a BF16-capable GPU and enough memory for the roughly
 python -m pip install 'transformers==5.8.1' 'peft==0.14.0' 'accelerate==1.15.0' 'safetensors==0.8.0'
 export PYTHONPATH="$PWD/pytorch"
 ```
+
+## Reproduce the Fibonacci demo
+
+The repository README shows Qwen3.8-27B generating a memoized Fibonacci function with a short docstring. The recorder warms up both paths, then runs AR and SoloSpec sequentially on the same GPU with temperature 1, top-k 20, top-p 0.95 and seed 1234. The samples can differ. The GIF replays token and block arrivals on the same clock and holds the final frame for five seconds.
+
+```bash
+python -m solospec.sampled_replay --trace fibonacci.html
+python -m pip install 'pillow>=10.1'
+python -m solospec.terminal_gif fibonacci.html fibonacci.gif
+```
+
+The prompt defaults to “Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring.” Pass `--prompt` to record another one. Open the HTML to inspect the recorded runs. If your machine has no discoverable monospace font, pass `--font /path/to/font.ttf` to the GIF renderer.
 
 ## Run and replay
 
@@ -27,7 +39,7 @@ The included replay was recorded on one NVIDIA GB300 with PyTorch 2.9.0, CUDA 13
 
 Omit `--prompt` and `--trace` to enter prompts interactively without reloading the model. An empty prompt exits. The default base and adapter IDs are `Qwen/Qwen3.8-27B` and `nvidia/Qwen3.8-27B-SoloSpec`. Use `--model` or `--adapter` for local snapshots, including an adapter saved by the training example.
 
-To turn your recorded HTML into a looping GIF like the example above, install Pillow. The GIF shows six seconds of playback followed by a pause, and its clock shows the original measured time.
+To export this greedy comparison as a compact GIF, install Pillow. The GIF shows six seconds of playback followed by a pause, and its clock shows the original measured time.
 
 ```bash
 python -m pip install 'pillow>=10.1'

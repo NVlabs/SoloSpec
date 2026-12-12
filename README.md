@@ -2,9 +2,9 @@
 
 SoloSpec lets a language model draft and verify with the same weights. A LoRA adapter proposes several tokens in parallel. With the adapter disabled, the target verifies the proposal and commits an accepted prefix.
 
-![Qwen3.8-27B counts from 1 to 12 using autoregressive decoding on the left and SoloSpec on the right](docs/assets/qwen38-decode.gif)
+![Qwen3.8-27B writes a memoized Fibonacci function. Autoregressive decoding streams one token at a time on the left. SoloSpec emits verified blocks in alternating green and blue on the right.](docs/assets/qwen38-fibonacci.gif)
 
-Both runs generated the same 37 tokens on one NVIDIA GB300. Autoregressive decoding emitted one token at a time. SoloSpec committed the sequence in two verifier calls. [Generate a replay with your own prompt](docs/PYTORCH.md#run-and-replay).
+Both columns replay Qwen3.8-27B answering the same prompt on one NVIDIA GB300, at their recorded speeds. Each color on the right marks one verified block. [Reproduce the Fibonacci demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
 
 ## PyTorch quick start for Qwen3.8-27B
 
