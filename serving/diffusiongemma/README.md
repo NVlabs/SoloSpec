@@ -1,8 +1,8 @@
 # DiffusionGemma 26B-A4B two-pass SoloSpec
 
-The rank-512 draft adapter was trained on the decoder weights of Google's DiffusionGemma-26B-A4B-it. The adapter proposes up to 32 tokens with bidirectional block attention. A second forward pass through the frozen causal decoder verifies the proposal. The verifier carries its top-eight token distributions into the next draft. This example uses a chain and loads 367,656,960 trained adapter parameters across 115 attention projections.
+The rank-512 draft adapter was trained on the decoder weights of Google's DiffusionGemma-26B-A4B-it. The adapter proposes up to 32 tokens with bidirectional block attention. A second forward pass through the frozen causal decoder verifies the proposal. The chain carries the verifier’s top eight candidates per position into the next draft. It loads 367,656,960 trained adapter parameters across 115 attention projections.
 
-Native DiffusionGemma generates a canvas by iterative denoising. The SoloSpec target uses the same decoder weights in the autoregressive Gemma 4 architecture. The Google Gemma 4 repository supplies the architecture configuration and tokenizer for the BF16 example. The language-model weights come from DiffusionGemma.
+Native DiffusionGemma generates a canvas by iterative denoising. The SoloSpec target uses the same decoder weights in the autoregressive Gemma 4 architecture. The Google Gemma 4 repository supplies the architecture configuration and tokenizer for both examples. The language-model weights come from DiffusionGemma.
 
 ## PyTorch
 
@@ -27,3 +27,45 @@ PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
 `--check` compares every generated token and the stop token with autoregressive decoding. Add `--temperature 1 --seed 1234 --check` to repeat a sampled request with top-k 20 and top-p 0.95. The JSON includes the text, token IDs and number of tokens committed per verifier call.
 
 On a GB300, the Fibonacci command above produced 96 tokens in 9 verifier calls. All 96 token IDs matched autoregressive decoding. At temperature 1 and seed 1234, the same prompt produced 96 tokens in 11 calls, with identical IDs on a repeat. The prompt “What is 2 + 2? Answer only with the digit.” produced `4` followed by turn-end token 106 in both modes.
+
+## SGLang on GB200
+
+The SGLang example serves NVIDIA’s NVFP4 DiffusionGemma checkpoint with the same rank-512 adapter. It uses ModelOpt NVFP4 experts, BF16 attention and BF16 KV cache. Each server uses one GPU and handles one request at a time. The launcher supports a linear chain and a 32-node verification tree built from the draft logits with branch top-k 8. The tree uses a top-10 verifier carry. The published weights here contain the rank-512 adapter. The paper’s 4.7M-parameter LiteTree additionally requires a separately trained scoring head.
+
+Open the [tested GB200 container](../sglang_qwen38/README.md#environment) and run these commands from the repository root inside it. The first launch compiles the FlashInfer MoE kernels.
+
+```bash
+hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4 \
+  --revision ec4ff3df205028f4e81c954c2227f9312b3ec2ea \
+  --include '*.safetensors' '*.json' '*.jinja' --local-dir weights/diffusiongemma-nvfp4
+hf download google/gemma-4-26B-A4B-it config.json generation_config.json tokenizer.json tokenizer_config.json chat_template.jinja \
+  --revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52 --local-dir weights/gemma4-config
+hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec adapter_model.safetensors adapter_config.json \
+  --revision ab18a69696f6a0a3f3a9e730a4be987872cc5db2 --local-dir weights/diffusiongemma-adapter
+bash serving/sglang_qwen38/setup.sh --diffusiongemma "$PWD/runtime-gemma"
+
+python3 serving/diffusiongemma/launch_sglang.py \
+  --model weights/diffusiongemma-nvfp4 --stock weights/gemma4-config --adapter weights/diffusiongemma-adapter \
+  --runtime "$PWD/runtime-gemma" --output "$PWD/run-gemma"
+```
+
+From a second shell in the same container, check a greedy request and repeat a sampled request at temperature 1, top-k 20, top-p 0.95 and seed 1234. The checker reads the generated token IDs and validates the two-forward-pass trace on the idle server.
+
+```bash
+python3 serving/diffusiongemma/check_sglang.py \
+  --tokenizer weights/gemma4-config --stats "$PWD/run-gemma/stats.jsonl"
+python3 serving/diffusiongemma/check_sglang.py \
+  --tokenizer weights/gemma4-config --stats "$PWD/run-gemma/stats.jsonl" --temperature 1
+```
+
+To use the verification tree, launch with `--tree --output "$PWD/run-gemma-tree"`, then use `--tree --stats "$PWD/run-gemma-tree/stats.jsonl"` on the checker. To compare greedy IDs with ordinary autoregressive generation, start a second launcher on another GPU using `CUDA_VISIBLE_DEVICES=1`, `--autoregressive --port 30001` and a separate `--output` directory. Add `--ar-url http://127.0.0.1:30001` to the greedy check. The container must have access to both GPUs for this comparison.
+
+The short prompt below checks how the server handles a turn-end token inside an accepted block.
+
+```bash
+python3 serving/diffusiongemma/check_sglang.py \
+  --tokenizer weights/gemma4-config --stats "$PWD/run-gemma/stats.jsonl" \
+  --prompt 'What is 2 + 2? Answer only with the digit.'
+```
+
+On GB200, both the chain and the headless tree matched all 32 greedy coding-prompt tokens from a separately launched autoregressive server. Each used three verifier rounds. At temperature 1, the chain used two rounds and the tree used three. Both repeated their own token IDs with seed 1234. Every recorded round used two forward passes. All three servers answered `4` and stopped at turn-end ID 106 on the arithmetic prompt, at both temperatures.

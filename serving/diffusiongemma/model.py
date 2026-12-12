@@ -5,6 +5,10 @@ import hashlib
 import json
 
 ADAPTER_SHA256 = "70b7b67d56767abd8dbed73bf9f1116c6e8f1f06df988135c96fa7a7cb5fe125"
+NVFP4_SHARDS = {
+    "model-00001-of-00002.safetensors": "24f1257810848d296cc42fd2f6186c8dd6c2a562482c4c1bc8463a087a2c6554",
+    "model-00002-of-00002.safetensors": "5015731988fbfc21042032ed9ea4c9af335bfe70bcd7529d09b8f2438d5fdd0e",
+}
 
 
 def verify_file(path, expected):
