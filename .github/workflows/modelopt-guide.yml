@@ -1,0 +1,95 @@
+name: SoloSpec Model Optimizer guide
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+concurrency: solospec-modelopt-guide
+
+jobs:
+  check-guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    outputs:
+      live: ${{ steps.publish.outputs.live }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the eight upstream PRs
+        id: stack
+        run: |
+          pending=()
+          for number in 3708 3709 3710 3711 3712 3713 3714 3722; do
+            merged=$(gh api "repos/NVIDIA/Model-Optimizer/pulls/$number" --jq .merged)
+            if [[ "$merged" != true ]]; then pending+=("$number"); fi
+          done
+          if (( ${#pending[@]} )); then
+            echo "Waiting for PRs: ${pending[*]}" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the website
+        if: steps.stack.outputs.merged == 'true'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: project-page
+
+      - name: Publish the upstream documentation link
+        id: publish
+        if: steps.stack.outputs.merged == 'true'
+        env:
+          STACK_URL: https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec
+        run: |
+          for path in examples/speculative_decoding/doc/solospec.md examples/speculative_decoding/README.md tools/launcher/README.md; do
+            if curl -fsSL --retry 2 "https://raw.githubusercontent.com/NVIDIA/Model-Optimizer/main/$path" -o "$RUNNER_TEMP/modelopt.md" &&
+               grep -iq solospec "$RUNNER_TEMP/modelopt.md"; then
+              export GUIDE_URL="https://github.com/NVIDIA/Model-Optimizer/blob/main/$path"
+              break
+            fi
+          done
+          : "${GUIDE_URL:?Waiting for SoloSpec documentation on upstream main}"
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          page = Path("index.html")
+          html = page.read_text()
+          old = f'href="{os.environ["STACK_URL"]}"'
+          new = f'href="{os.environ["GUIDE_URL"]}"'
+          if html.count(old) == 1:
+              page.write_text(html.replace(old, new))
+          elif new not in html:
+              raise SystemExit("The resource link changed. Check its current destination.")
+          PY
+
+          if ! git diff --quiet -- index.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add index.html
+            git commit -m 'Point Model Optimizer to the merged SoloSpec guide'
+            git push origin HEAD:project-page
+          fi
+          # A push using GITHUB_TOKEN does not trigger a branch-based Pages build.
+          curl -fsSL --retry 2 "https://nvlabs.github.io/SoloSpec/?revision=$(git rev-parse HEAD)" -o "$RUNNER_TEMP/solospec-live.html"
+          if grep -Fq "href=\"$GUIDE_URL\"" "$RUNNER_TEMP/solospec-live.html"; then
+            echo "live=true" >> "$GITHUB_OUTPUT"
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          fi
+          echo "Model Optimizer guide: $GUIDE_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  finish:
+    needs: check-guide
+    if: needs.check-guide.outputs.live == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Stop watching once the guide is live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable modelopt-guide.yml --repo "$GITHUB_REPOSITORY"
