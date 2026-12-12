@@ -4,7 +4,7 @@ Run a short greedy decode with the two-pass Lightning checkpoint or train a draf
 
 ## Install
 
-Use Python 3.12, a BF16-capable GPU with room for the expanded target (about 60 GB) and training activations, and a compatible CUDA driver. Run these commands from the repository root. The example was tested on a GB300.
+Use Python 3.12 and a BF16-capable CUDA GPU. Loading the target peaked at 64.2 GB on GB200. All 6,243 verifier tensors matched the training target bit for bit. Training needs additional memory for activations, LoRA gradients and optimizer state. We ran the training example on one GB300. Start in the repository root.
 
 ```bash
 python -m pip install torch==2.9.0 --index-url https://download.pytorch.org/whl/cu130
