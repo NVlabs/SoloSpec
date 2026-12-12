@@ -16,10 +16,9 @@ Compare reference and port on a short greedy prompt, first-position rejection, a
 
 ## Profile a Nemotron-H worker
 
-Use the HTTP completion ID to join a request to its worker trace. Count learned head forwards during proposal, learned callbacks during verification, and trees where two nodes share a parent. These counts distinguish scoring from branching. On the GB200 Lightning example, the 48-token creative-writing request exercises all three. [Run the request and inspect its parents](../serving/vllm/nemotron-lightning/README.md#trace-a-learned-tree-for-one-request)
+Use the HTTP completion ID to join a request to its worker trace. For each speculative decode, compare the scorer’s proposed parents with the active rows the verifier consumed and check that its learned callback ran. Count a branch only when two verified nodes share a parent. On the GB200 Lightning example, the 48-token creative-writing request exercises all three. [Run the request and inspect its parents](../serving/vllm/nemotron-lightning/README.md#trace-a-learned-tree-for-one-request)
 
 The Lightning walkthrough combines two pinned upstream PR revisions and verifies the adapter, head and routing configuration before launch. Check one greedy and one seeded request against the same NVFP4 target. For shared routing, record the chosen expert IDs in each retained MoE layer and confirm every row of a draft block reads the same six. When you change a tree kernel, compare the emitted parents and the committed path as well as the token stream. [Lightning setup and requests](../serving/vllm/nemotron-lightning/README.md)
-
 
 Start in the GPU worker’s `spec_decode/solospec` directory on the specific PR revision you are testing. The base worker (#71887) and optimized MoE path (#71888) are open PRs. The learned-tree branch (#71391) is a draft PR. Its published benchmark uses Nemotron Super. The Lightning measurements below come from #71888. Record which features are present before enabling them. [Base integration](https://github.com/vllm-project/vllm/pull/71887) · [Fast path](https://github.com/vllm-project/vllm/pull/71888) · [Learned tree](https://github.com/vllm-project/vllm/pull/71391)
 

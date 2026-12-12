@@ -15,7 +15,7 @@ Choose the engine and the exact model in the table. Each walkthrough identifies 
 | Model | Configuration | Run it |
 | --- | --- | --- |
 | DiffusionGemma 26B-A4B | NVFP4 target, rank-512 adapter, linear or 32-node tree verification | [Launch and compare with AR on GB200](diffusiongemma/README.md#sglang-on-gb200) · [Model card](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) |
-| Qwen3.8-27B | NVFP4 target, two-pass LoRA and learned LiteTree head | [Install, launch and verify a request](sglang_qwen38/README.md#serve-with-litetree) · [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/2e1c77c5e46b2553cb15bafde6ea8a33852eb879) |
+| Qwen3.8-27B | NVFP4 target, two-pass LoRA and learned LiteTree head | [Install, launch and verify a request](sglang_qwen38/README.md#serve-with-litetree) · [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
 | Qwen3.8-27B, earlier release | FP8 target, rank-512 LoRA and tree verification | [Original serving setup](sglang_qwen38/README.md#serve-with-the-rank-512-adapter) |
 
 ## vLLM
