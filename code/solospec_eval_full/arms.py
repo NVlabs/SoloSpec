@@ -356,7 +356,7 @@ def shift_drafter_carry(old_ids, old_probs, *, bonus, committed, mask_id):
 @torch.inference_mode()
 def run_two_pass_verifier_carry(
     base, tok, prefix_ids, width, max_new, mask_id, eos_id, out_k, router,
-    *, temperature=0.0, seed=1234,
+    *, temperature=0.0, seed=1234, suppress_target_mask=True,
 ):
     """SoloSpec two-pass decoding with the verifier carry (see the module docstring)."""
     _draft_native_bidi = (
@@ -372,15 +372,15 @@ def run_two_pass_verifier_carry(
         if sampling else None
     )
     committed_prefix = prefix_ids.clone()
+    stop_ids = {eos_id} if isinstance(eos_id, int) else set(eos_id)
+    terminal_id = None
 
     if sampling:
         cache, _, initial_logits = rebuild_prefix(
             base, committed_prefix, router=router,
             return_last_logits=True,
         )
-        initial_p = torch.softmax(
-            initial_logits[0].float() / float(temperature), dim=-1
-        )
+        initial_p = _full_q(initial_logits[0], temperature)
         pending = int(torch.multinomial(
             initial_p.cpu(), 1, generator=generator
         ).item())
@@ -463,7 +463,8 @@ def run_two_pass_verifier_carry(
                 use_cache=direct_state,
                 solospec_verify_lower_right_causal=_verify_flash_lower_right,
             ).logits[0]
-        target_logits[:, mask_id] = -1e4
+        if suppress_target_mask:
+            target_logits[:, mask_id] = -1e4
         verifier = target_logits.argmax(-1)
 
         # Acceptance: the longest correct prefix plus the verifier's bonus token.
@@ -480,13 +481,14 @@ def run_two_pass_verifier_carry(
             bonus = int(verifier[accepted_tail])
         committed = 1 + accepted_tail
         exact_tokens = proposal[:committed].tolist()
-        saw_eos = eos_id in exact_tokens
-        if saw_eos:
-            exact_tokens = exact_tokens[:exact_tokens.index(eos_id)]
         kept = exact_tokens[:max_new - len(generated)]
+        stop_at = next((i for i, token in enumerate(kept) if token in stop_ids), None)
+        if stop_at is not None:
+            terminal_id = kept[stop_at]
+            kept = kept[:stop_at]
         generated.extend(kept)
         accepts.append(len(kept))
-        if saw_eos or len(kept) < len(exact_tokens) or len(generated) >= max_new:
+        if terminal_id is not None or len(kept) < len(exact_tokens) or len(generated) >= max_new:
             break
         if exact_tokens:
             committed_prefix = torch.cat((
@@ -515,6 +517,7 @@ def run_two_pass_verifier_carry(
         'sample_seed': int(seed),
         'width': width,
         'generated_tokens': len(generated),
+        'terminal_id': terminal_id,
         'accepted_tokens': sum(accepts),
         'blocks': len(accepts),
         'acceptance_length': sum(accepts) / max(len(accepts), 1),
@@ -537,6 +540,7 @@ def run_arm_ar(
     """
     sampling = bool(temperature and temperature > 0.0)
     generator = torch.Generator(device="cpu").manual_seed(int(seed))
+    stop_ids = {eos_id} if isinstance(eos_id, int) else set(eos_id)
     if sampling:
         cache, nxt, initial_logits = rebuild_prefix(
             base, prefix_ids, router=router,
@@ -552,7 +556,7 @@ def run_arm_ar(
     generated, step_times = [], []
     while len(generated) < max_new:
         generated.append(cur)
-        if cur == eos_id:
+        if cur in stop_ids:
             break
         torch.cuda.synchronize()
         t0 = time.perf_counter()
