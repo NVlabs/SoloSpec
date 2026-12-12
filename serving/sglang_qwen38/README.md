@@ -1,6 +1,6 @@
 # Qwen3.8-27B SGLang guide
 
-[Serve the rank-128 adapter with LiteTree](https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#serve-with-litetree) · [LiteTree serving source](https://github.com/NVlabs/SoloSpec/tree/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38)
+[Serve the rank-128 adapter with LiteTree](https://github.com/NVlabs/SoloSpec/blob/00587be20057173fef664dbca2a4c138f0c5285e/serving/sglang_qwen38/README.md#serve-with-litetree) · [LiteTree serving source](https://github.com/NVlabs/SoloSpec/tree/00587be20057173fef664dbca2a4c138f0c5285e/serving/sglang_qwen38)
 
 ## Original rank-512 setup
 
