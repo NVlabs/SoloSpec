@@ -3,7 +3,7 @@
 
 """Differentiable SoloSpec tree head and probability-weighted loss.
 
-Adapted from Ali Taghibakhsh's TopHead4. Each row predicts a distribution over
+Adapted from the TopHead4 model by Ali Taghibakhshi (NVIDIA). Each row predicts a distribution over
 the K candidate children and an extra outcome for all other tokens.
 """
 import math

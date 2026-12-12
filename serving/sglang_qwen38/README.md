@@ -8,6 +8,8 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 |---|---|
 | `patches/sglang-solospec.patch` | Diff against upstream SGLang commit [`fec61318`](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) (2026-07-17). |
 | `patches/flashinfer-0.6.15-solospec.patch` | Diff to 3 Python files of `flashinfer_python==0.6.15`. |
+| `patches/sglang-litetree.patch` | Adds learned branch scoring to the SoloSpec verification tree. |
+| `litetree_provider.py` | Loads the matched head and frozen target embedding for SGLang’s CUDA graph. |
 | `setup.sh --litetree` | Builds SGLang with the SoloSpec and LiteTree patches and prepares FlashInfer. |
 | `launch_litetree.py` | Starts the NVFP4 target with the matched rank-128 adapter and learned head. |
 | `check_litetree.py` | Sends a generation request and counts its learned-head verification rounds. |
@@ -31,6 +33,8 @@ docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=
 
 Use the same rank-128 adapter and head as the [PyTorch Fibonacci demo](../../docs/PYTORCH.md#reproduce-the-fibonacci-demo). SGLang serves the NVFP4 target on one GB200. At startup, the launcher verifies the paired weight files and target shards. The scorer reads and checks the frozen embedding from the target’s safetensors.
 
+The launcher uses 32-token blocks, 20 candidates per draft position, branch top-k 8 and a hedge weight of 0.5.
+
 From the repository root inside the container, run
 
 ```bash
@@ -41,20 +45,23 @@ python3 launch_litetree.py --pair nvidia/Qwen3.8-27B-SoloSpec --revision 2e1c77c
 
 For a staged snapshot, pass its directory to `--pair`. A Hub ID can also take `--revision`. The launcher downloads `nvidia/Qwen3.8-27B-NVFP4` at revision `482ca0f3832238542f8f5295dde86b5f22711d80`. Use `--model-dir` for a local copy of that revision. The first launch compiles the kernels.
 
-Once the server is ready, open another shell in the same container and send a request
+Once the server is ready, run `docker exec -it solospec-qwen38 bash` from a second host terminal. In that shell, send a greedy request and a seeded sampling request.
 
 ```bash
 cd /work/serving/sglang_qwen38
 python3 check_litetree.py --stats "$PWD/run/stats.jsonl"
+python3 check_litetree.py --stats "$PWD/run/stats.jsonl" --temperature 1 --seed 1234
 ```
 
-Run this check against an idle server. It compares the token counts in the streamed output blocks with the learned-head route records for that request and prints the generated text. Coalesced stream events or missing route records make the check fail. Add `--temperature 1 --seed 1234` to check a sampled request.
+Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail.
 
 The short seeded request repeated token for token on one server. The same request produced different sampled text across fresh GB200 launches. The greedy output matched across those launches.
 
 ### GB200 coding benchmark
 
-We served 71 coding prompts with the same NVFP4 target using ordinary SGLang autoregressive decoding (AR) and the SoloSpec patch with the rank-128 adapter and matched LiteTree head. Each run used one GB200, batch size one, thinking off, temperature 1, top-k 20, top-p 0.95 and a 1,024-token limit. Request seeds ran from 1234 to 1304 in prompt order. The two sampling implementations produced different texts on all 71 prompts.
+We served 71 coding prompts from SPEED-Bench Qual with the same NVFP4 target using ordinary SGLang autoregressive decoding (AR) and the SoloSpec patch with the rank-128 adapter and matched LiteTree head. Ten entries in the public dataset are templates that require their upstream problem statement or starter code. The benchmark used the filled prompts. [SPEED-Bench](https://huggingface.co/datasets/nvidia/SPEED-Bench)
+
+Each run used one GB200, batch size one, thinking off, temperature 1, top-k 20, top-p 0.95 and a 1,024-token limit. Request seeds ran from 1234 to 1304 in prompt order. The two sampling implementations produced different texts on all 71 prompts.
 
 | Runtime | Completion tokens | Decode tokens/s | End-to-end tokens/s |
 | --- | ---: | ---: | ---: |
@@ -74,15 +81,15 @@ From the repository root, in the environment above, download the FP8 target and 
 ```bash
 cd serving/sglang_qwen38
 hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
-hf download nvidia/Qwen3.8-27B-SoloSpec --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 \
-  --include adapter_config.json adapter_model.safetensors --local-dir weights/adapter
+hf download nvidia/Qwen3.8-27B-SoloSpec adapter_config.json adapter_model.safetensors \
+  --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 --local-dir weights/adapter
 ```
 
-The setup script fetches the pinned SGLang source and FlashInfer Python wheel and applies both patches. Use a fresh runtime directory because the installer skips existing checkouts.
+Use a separate runtime directory for this FP8 example. The setup script fetches the pinned SGLang source and FlashInfer wheel and applies the original SoloSpec patches.
 
 ```bash
-bash setup.sh "$PWD/runtime"
-export SGLANG="$PWD/runtime/sglang" FLASHINFER_DIR="$PWD/runtime/flashinfer_0615"
+bash setup.sh "$PWD/runtime-fp8"
+export SGLANG="$PWD/runtime-fp8/sglang" FLASHINFER_DIR="$PWD/runtime-fp8/flashinfer_0615"
 MODEL="$PWD/weights/target" LORA="$PWD/weights/adapter" GPU=0 PORT=30000 OUT_DIR="$PWD/run" \
   bash launch_qwen38_solospec.sh
 ```

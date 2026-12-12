@@ -1,5 +1,7 @@
 # SoloSpec training and inference for Qwen3-8B
 
+For the released Qwen3.8-27B adapter, use the [on-policy training guide](../docs/TRAINING.md) and [LiteTree inference demo](../docs/PYTORCH.md#reproduce-the-fibonacci-demo).
+
 Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.
 
 Use the dense Qwen3-8B base for both commands. Its adapter targets the query, key, value and output projections in each attention layer. The separately published Qwen3.8-27B adapter uses a different architecture and requires its matching base. [Qwen3-8B base model](https://huggingface.co/Qwen/Qwen3-8B) · [Qwen3.8-27B serving guide](../serving/sglang_qwen38/README.md)
