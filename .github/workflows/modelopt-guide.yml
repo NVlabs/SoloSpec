@@ -43,6 +43,7 @@ jobs:
         if: steps.stack.outputs.merged == 'true'
         env:
           STACK_URL: https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec
+          TRAINING_PR_URL: https://github.com/NVIDIA/Model-Optimizer/pull/3714/files#diff-9f4ff100367b4d39b5650b232928aeba09bdac014ec545fb5a51cf7e41250c39
         run: |
           for path in examples/speculative_decoding/doc/solospec.md examples/speculative_decoding/README.md tools/launcher/README.md; do
             if curl -fsSL --retry 2 "https://raw.githubusercontent.com/NVIDIA/Model-Optimizer/main/$path" -o "$RUNNER_TEMP/modelopt.md" &&
@@ -58,10 +59,12 @@ jobs:
           from pathlib import Path
           page = Path("index.html")
           html = page.read_text()
-          old = f'href="{os.environ["STACK_URL"]}"'
+          pending = [f'href="{os.environ[key]}"' for key in ("TRAINING_PR_URL", "STACK_URL")]
           new = f'href="{os.environ["GUIDE_URL"]}"'
-          if html.count(old) == 1:
-              page.write_text(html.replace(old, new))
+          if sum(html.count(link) for link in pending) == 1:
+              for link in pending:
+                  html = html.replace(link, new)
+              page.write_text(html)
           elif new not in html:
               raise SystemExit("The resource link changed. Check its current destination.")
           PY

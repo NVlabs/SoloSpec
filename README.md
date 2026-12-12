@@ -31,7 +31,7 @@ python -m solospec.decode --adapter runs/qwen38-smoke --prompt "Tell me the next
 | Generate and replay Qwen3.8-27B outputs | [Interactive PyTorch inference](docs/PYTORCH.md) |
 | Serve Qwen3.8-27B on one GB200 GPU | [SGLang setup, launch, and first request](serving/sglang_qwen38/README.md) |
 | Download the two-pass draft adapter | [nvidia/Qwen3.8-27B-SoloSpec](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
-| Follow Model Optimizer integration | [ModelOpt launcher](https://github.com/NVIDIA/Model-Optimizer/tree/main/tools/launcher) · [Training and tree re-scoring PR](https://github.com/NVIDIA/Model-Optimizer/pull/3714) |
+| Follow Model Optimizer integration | [SoloSpec trainer in PR #3714](https://github.com/NVIDIA/Model-Optimizer/pull/3714/files#diff-9f4ff100367b4d39b5650b232928aeba09bdac014ec545fb5a51cf7e41250c39) · [Qwen3.8-27B recipe](https://github.com/NVIDIA/Model-Optimizer/blob/48ede4bf382168c04c813d2c851e05ba5de7dd4c/modelopt_recipes/models/Qwen/Qwen3.8-27B/speculative_decoding/solospec.yaml) |
 | Extend or profile an inference engine | [Best practices](docs/BEST_PRACTICES.md) · [SGLang tuning](docs/SGLANG.md) · [vLLM porting](docs/VLLM.md) |
 
 NVIDIA-original source is licensed under MIT. Upstream terms and attributions for the patch files are in [THIRD-PARTY.txt](THIRD-PARTY.txt). The [model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) contains the terms for the adapter weights.
