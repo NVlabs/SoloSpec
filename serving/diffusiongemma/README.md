@@ -73,14 +73,35 @@ python3 serving/diffusiongemma/check_sglang.py \
   --prompt 'What is 2 + 2? Answer only with the digit.'
 ```
 
-On GB200, both the chain and the headless tree matched all 32 greedy coding-prompt tokens from a separately launched autoregressive server. Each used three verifier rounds. At temperature 1, the chain used two rounds and the tree used three. Both repeated their own token IDs with seed 1234. Every recorded round used two forward passes. All three servers answered `4` and stopped at turn-end ID 106 on the arithmetic prompt, at both temperatures.
+On GB200, the chain and the headless tree matched all 32 greedy coding-prompt tokens from the independent AR server. Each took three verifier rounds. Both also matched AR’s IDs and finish reasons when the requested stop fell before, at or after the eight-token cap. With a 1,092-token arithmetic prompt, all three servers returned `4` followed by turn-end ID 106 at temperatures 0 and 1.
 
-The GPU regression test uses identifiable KV values at distances 1,022 through 1,025. It exercises the Triton kernels for draft, causal prefill, chain and tree verification, and one-token AR decode.
+At temperature 1, the coding request took two verifier rounds on the chain and three on the tree. Every recorded round used two forward passes. Each server reproduced its own sampled coding and histogram IDs with seed 1234. On the histogram prompt, an intervening request with seed 4321 changed the continuation, and returning to 1234 reproduced the original IDs and finish reason. Sampled coding and histogram outputs differed across servers.
+
+### Long-prompt greedy comparison
+
+On the 1,088-token histogram prompt below, all three servers produced the same first eight greedy IDs. At token nine, ordinary AR chose ID 7132 (“frequency”) and both block verifiers chose ID 15779 (“identical”). The chain and tree first differed from each other at token 24. Both stopped at turn-end after 29 tokens, while AR reached the 32-token cap. The command below compares the chain with AR and prints both ID lists when they differ.
+
+The frozen NVFP4 target also changed its greedy output when the prefill boundary moved on the AR server alone. For example, supplying the first generated ID as part of the prompt changed the eighth ID from 506 to 1091. Supplying all eight shared IDs as part of the prompt gave the same next token, 7132, on all three servers.
+
+With seven shared IDs supplied, both AR and the chain generated eighth ID 506. For that token, the first layer received identical query, key and value tensors for the current row. Its BF16 attention outputs differed in 80 of 4,096 elements, by at most 0.0078125. Substituting the AR attention result for this row at each verifier layer changed the chain’s ninth ID from 67144 to AR’s 7132.
+
+A separate ordinary AR control enabled upstream SGLang’s `--enable-deterministic-inference` with the same Triton attention and FlashInfer CUTLASS NVFP4 experts. It repeated all nine requested greedy IDs. Its eighth ID was 1091 with uninterrupted decoding and 506 when the same first three generated IDs were supplied in prefill. The seven preceding IDs matched in both cases. [Upstream deterministic-inference guide](https://github.com/sgl-project/sglang/blob/fec613184480bd6fc5bfc9967bfb24a6125f684c/docs_new/docs/advanced_features/deterministic_inference.mdx)
 
 ```bash
-SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1 \
-PYTHONPATH="$PWD/serving/sglang_qwen38/runtime_overrides:$PWD/runtime-gemma/flashinfer_0615:$PWD/runtime-gemma/sglang/python" \
-  python3 serving/diffusiongemma/test_sglang_window.py -v
+prompt=$(python3 -c 'print("Read these color labels." + " blue" * 1060 + " Explain in one sentence how a histogram represents them.")')
+python3 serving/diffusiongemma/check_sglang.py \
+  --url http://127.0.0.1:30000 --ar-url http://127.0.0.1:30001 \
+  --tokenizer weights/gemma4-config --stats "$PWD/run-gemma/stats.jsonl" \
+  --prompt "$prompt" --max-new-tokens 32
+```
+
+The GPU regressions use identifiable KV values at distances 1,022 through 1,025 in the Triton kernels for draft, causal prefill, chain and tree verification, and one-token AR decode. They also exercise the request-owned random generator on all host-tree sampling paths.
+
+```bash
+export SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1
+export PYTHONPATH="$PWD/serving/sglang_qwen38/runtime_overrides:$PWD/runtime-gemma/flashinfer_0615:$PWD/runtime-gemma/sglang/python"
+python3 serving/diffusiongemma/test_sglang_window.py -v
+python3 serving/diffusiongemma/test_tree_sampling.py -v
 ```
 
 ## Train a new adapter in PyTorch
@@ -105,4 +126,8 @@ PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
   --prompt 'Explain how prefix sums help answer range queries.' --max-new-tokens 32 --check
 ```
 
-On GB300, this three-step smoke run changed all 115 zero-initialized LoRA-B matrices. After reload, all 32 prefix-sum tokens matched frozen autoregressive decoding. The arithmetic prompt returned `4` and stopped at token 106. The run validates the training and reload procedure. Run the CPU regressions for the mixed window, the training loss at each Gemma stop ID and the adapter-effect check with `PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/test_pytorch.py -v`.
+On GB300, the three-step run above changed all 115 zero-initialized LoRA-B matrices. After reload, all 32 prefix-sum tokens matched frozen autoregressive decoding. The arithmetic prompt returned `4` and stopped at token 106.
+
+A separate GB300 run trained on a 1,091-token prompt and reloaded the fresh rank-8 adapter on a 1,086-token held-out prompt. All 115 LoRA-B matrices changed. Enabling the reloaded adapter changed first-block draft logits by up to 2.21875, and all 24 generated tokens matched the frozen BF16 AR control. The published rank-512 adapter changed first-block logits by up to 34.0 and matched the AR control for all 32 tokens in its check. The checker rejected a freshly rehashed adapter with every LoRA-B matrix zeroed.
+
+Run the CPU regressions for the mixed window, the training loss at each Gemma stop ID and the adapter-effect check with `PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/test_pytorch.py -v`.
