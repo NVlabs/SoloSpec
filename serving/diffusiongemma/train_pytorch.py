@@ -85,12 +85,16 @@ def main():
         empty = empty + 1 if step == previous else 0
         if empty == len(prompts):
             raise ValueError('No training positions were generated from the supplied prompts')
+    changed = torch.stack([param.detach().ne(0).any() for name, param in trainable.items() if '.lora_B.' in name])
+    nonzero_b = int(changed.sum())
+    if not nonzero_b:
+        raise RuntimeError('Training left every LoRA-B matrix at its zero initialization')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.output.parent) as tmp:
         staged = Path(tmp) / 'adapter'
         model.save_pretrained(staged, save_embedding_layers=False)
         receipt = {'rank': args.rank, 'steps': step, 'seed': args.seed, 'block_size': 32, 'carry_topk': 8,
-                   'trainable_parameters': sum(p.numel() for p in trainable.values()),
+                   'trainable_parameters': sum(p.numel() for p in trainable.values()), 'nonzero_lora_b': nonzero_b,
                    'diffusion_config_sha256': file_digest(args.model / 'config.json'),
                    'causal_config_sha256': file_digest(args.stock / 'config.json')}
         for name in ('adapter_model.safetensors', 'adapter_config.json'):

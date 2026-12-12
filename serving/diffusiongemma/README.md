@@ -2,7 +2,9 @@
 
 The rank-512 draft adapter was trained on the decoder weights of Google's DiffusionGemma-26B-A4B-it. The adapter proposes up to 32 tokens with bidirectional block attention. A second forward pass through the frozen causal decoder verifies the proposal. The chain carries the verifier’s top eight candidates per position into the next draft. It loads 367,656,960 trained adapter parameters across 115 attention projections.
 
-Native DiffusionGemma generates a canvas by iterative denoising. The SoloSpec target uses the same decoder weights in the autoregressive Gemma 4 architecture. The Google Gemma 4 repository supplies the architecture configuration and tokenizer for both examples. The language-model weights come from DiffusionGemma.
+The released 30,000-step adapter used an inclusive bidirectional radius of 1,024 on sliding-attention layers. A draft query sees the prefix key 1,024 positions back and every token in the 32-token draft block. Causal prefill, verification and AR decoding see at most 1,024 keys including the current token, so their maximum backward distance is 1,023. A tree verifier uses the depth of each node to locate that boundary. Full-attention layers see the entire eligible prefix.
+
+Native DiffusionGemma generates a canvas by iterative denoising. The SoloSpec target uses the same decoder weights in the autoregressive Gemma 4 architecture. The Google Gemma 4 repository supplies the architecture configuration and tokenizer for both examples. The PyTorch loader maps DiffusionGemma’s `model.decoder.layers`, `embed_tokens` and `norm` into `model.language_model`, where the PEFT target expression matches. In the five full-attention layers (5, 11, 17, 23 and 29), Gemma reuses the key projection for values. This gives 115 independent attention projections across the 30 decoder layers.
 
 ## PyTorch
 
@@ -18,21 +20,24 @@ hf download google/gemma-4-26B-A4B-it config.json tokenizer.json tokenizer_confi
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec adapter_model.safetensors adapter_config.json \
   --revision ab18a69696f6a0a3f3a9e730a4be987872cc5db2 --local-dir weights/diffusiongemma-adapter
 
+# Verify the downloaded BF16 shard bytes once.
+(cd weights/diffusiongemma-bf16 && sha256sum -c ../../serving/diffusiongemma/bf16-shards.sha256)
+
 PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
   --model weights/diffusiongemma-bf16 --stock weights/gemma4-config --adapter weights/diffusiongemma-adapter \
   --prompt 'Write a Python function that computes the n-th Fibonacci number and explain its time complexity.' \
   --max-new-tokens 96 --check
 ```
 
-`--check` compares every generated token and the stop token with autoregressive decoding. Add `--temperature 1 --seed 1234 --check` to repeat a sampled request with top-k 20 and top-p 0.95. The JSON includes the text, token IDs and number of tokens committed per verifier call.
+`--check` compares every generated token and the stop token with autoregressive decoding. It runs the first draft block with and without the loaded adapter and reports the largest absolute logit change over proposal positions. An identical or nonfinite result fails the check. Add `--temperature 1 --seed 1234 --check` to repeat a sampled request with top-k 20 and top-p 0.95. The JSON includes the text, token IDs and number of tokens committed per verifier call.
 
 On a GB300, the Fibonacci command above produced 96 tokens in 9 verifier calls. All 96 token IDs matched autoregressive decoding. At temperature 1 and seed 1234, the same prompt produced 96 tokens in 11 calls, with identical IDs on a repeat. The prompt “What is 2 + 2? Answer only with the digit.” produced `4` followed by turn-end token 106 in both modes.
 
 ## SGLang on GB200
 
-The SGLang example serves NVIDIA’s NVFP4 DiffusionGemma checkpoint with the same rank-512 adapter. It uses ModelOpt NVFP4 experts, BF16 attention and BF16 KV cache. Each server uses one GPU and handles one request at a time. The launcher supports a linear chain and a 32-node verification tree built from the draft logits with branch top-k 8. The tree uses a top-10 verifier carry. The published weights here contain the rank-512 adapter. The paper’s 4.7M-parameter LiteTree additionally requires a separately trained scoring head.
+The SGLang example serves NVIDIA’s NVFP4 DiffusionGemma checkpoint with the same rank-512 adapter. It uses ModelOpt NVFP4 experts, BF16 attention and BF16 KV cache. Each server uses one GPU and handles one request at a time. The launcher supports a linear chain and a 32-node verification tree built from the draft logits with branch top-k 8. The tree carries ten verifier candidates between rounds. Training, the PyTorch reader and the SGLang chain carry eight. The published weights here contain the rank-512 adapter. The paper’s 4.7M-parameter LiteTree additionally requires a separately trained scoring head.
 
-Open the [tested GB200 container](../sglang_qwen38/README.md#environment) and run these commands from the repository root inside it. The first launch compiles the FlashInfer MoE kernels.
+Open the [tested GB200 container](../sglang_qwen38/README.md#environment) and run these commands from the repository root inside it. The first launch compiles the FlashInfer MoE kernels. The launcher sets the algorithm options for the selected route and clears inherited `SGLANG_DLLM_*` and `SGLANG_TRITON_EXTEND_*` overrides.
 
 ```bash
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4 \
@@ -58,7 +63,7 @@ python3 serving/diffusiongemma/check_sglang.py \
   --tokenizer weights/gemma4-config --stats "$PWD/run-gemma/stats.jsonl" --temperature 1
 ```
 
-To use the verification tree, launch with `--tree --output "$PWD/run-gemma-tree"`, then use `--tree --stats "$PWD/run-gemma-tree/stats.jsonl"` on the checker. To compare greedy IDs with ordinary autoregressive generation, start a second launcher on another GPU using `CUDA_VISIBLE_DEVICES=1`, `--autoregressive --port 30001` and a separate `--output` directory. Add `--ar-url http://127.0.0.1:30001` to the greedy check. The container must have access to both GPUs for this comparison.
+To use the verification tree, launch with `--tree --output "$PWD/run-gemma-tree"`, then use `--tree --stats "$PWD/run-gemma-tree/stats.jsonl"` on the checker. To compare greedy IDs with ordinary autoregressive generation, start a second launcher on another GPU using `CUDA_VISIBLE_DEVICES=1`, `--autoregressive --port 30001` and a separate `--output` directory. Add `--ar-url http://127.0.0.1:30001 --check-stops` to the default greedy check. This compares output IDs and finish reasons for requested stops before, at and after an eight-token cap. The container must have access to both GPUs for this comparison.
 
 The short prompt below checks how the server handles a turn-end token inside an accepted block.
 
@@ -68,7 +73,36 @@ python3 serving/diffusiongemma/check_sglang.py \
   --prompt 'What is 2 + 2? Answer only with the digit.'
 ```
 
-On GB200, both the chain and the headless tree matched all 32 greedy coding-prompt tokens from a separately launched autoregressive server. Each used three verifier rounds. At temperature 1, the chain used two rounds and the tree used three. Both repeated their own token IDs with seed 1234. Every recorded round used two forward passes. All three servers answered `4` and stopped at turn-end ID 106 on the arithmetic prompt, at both temperatures.
+On GB200, the chain and the headless tree matched all 32 greedy coding-prompt tokens from the independent AR server. Each took three verifier rounds. Both also matched AR’s IDs and finish reasons when the requested stop fell before, at or after the eight-token cap. With a 1,092-token arithmetic prompt, all three servers returned `4` followed by turn-end ID 106 at temperatures 0 and 1.
+
+At temperature 1, the coding request took two verifier rounds on the chain and three on the tree. Every recorded round used two forward passes. Each server reproduced its own sampled coding and histogram IDs with seed 1234. On the histogram prompt, an intervening request with seed 4321 changed the continuation, and returning to 1234 reproduced the original IDs and finish reason. Sampled coding and histogram outputs differed across servers.
+
+### Long-prompt greedy comparison
+
+On the 1,088-token histogram prompt below, all three servers produced the same first eight greedy IDs. At token nine, ordinary AR chose ID 7132 (“frequency”) and both block verifiers chose ID 15779 (“identical”). The chain and tree first differed from each other at token 24. Both stopped at turn-end after 29 tokens, while AR reached the 32-token cap. The command below compares the chain with AR and prints both ID lists when they differ.
+
+The frozen NVFP4 target also changed its greedy output when the prefill boundary moved on the AR server alone. For example, supplying the first generated ID as part of the prompt changed the eighth ID from 506 to 1091. Supplying all eight shared IDs as part of the prompt gave the same next token, 7132, on all three servers.
+
+With seven shared IDs supplied, both AR and the chain generated eighth ID 506. For that token, the first layer received identical query, key and value tensors for the current row. Its BF16 attention outputs differed in 80 of 4,096 elements, by at most 0.0078125. Substituting the AR attention result for this row at each verifier layer changed the chain’s ninth ID from 67144 to AR’s 7132.
+
+A separate ordinary AR control enabled upstream SGLang’s `--enable-deterministic-inference` with the same Triton attention and FlashInfer CUTLASS NVFP4 experts. It repeated all nine requested greedy IDs. Its eighth ID was 1091 with uninterrupted decoding and 506 when the same first three generated IDs were supplied in prefill. The seven preceding IDs matched in both cases. [Upstream deterministic-inference guide](https://github.com/sgl-project/sglang/blob/fec613184480bd6fc5bfc9967bfb24a6125f684c/docs_new/docs/advanced_features/deterministic_inference.mdx)
+
+```bash
+prompt=$(python3 -c 'print("Read these color labels." + " blue" * 1060 + " Explain in one sentence how a histogram represents them.")')
+python3 serving/diffusiongemma/check_sglang.py \
+  --url http://127.0.0.1:30000 --ar-url http://127.0.0.1:30001 \
+  --tokenizer weights/gemma4-config --stats "$PWD/run-gemma/stats.jsonl" \
+  --prompt "$prompt" --max-new-tokens 32
+```
+
+The GPU regressions use identifiable KV values at distances 1,022 through 1,025 in the Triton kernels for draft, causal prefill, chain and tree verification, and one-token AR decode. They also exercise the request-owned random generator on all host-tree sampling paths.
+
+```bash
+export SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1
+export PYTHONPATH="$PWD/serving/sglang_qwen38/runtime_overrides:$PWD/runtime-gemma/flashinfer_0615:$PWD/runtime-gemma/sglang/python"
+python3 serving/diffusiongemma/test_sglang_window.py -v
+python3 serving/diffusiongemma/test_tree_sampling.py -v
+```
 
 ## Train a new adapter in PyTorch
 
@@ -82,7 +116,7 @@ PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/train_pytorch.
   --prompts gemma-prompts.txt --output runs/gemma-r8 --rank 8 --steps 3 --lr 3e-5 --max-new-tokens 64
 ```
 
-Each step drafts a 32-token block with LoRA enabled. Full-attention layers see the whole block, and sliding-window layers apply Gemma’s window. The frozen causal decoder verifies the proposal with LoRA disabled. Its greedy accepted tokens advance the prompt, and its top-eight token distributions carry into the next draft. AdamW updates only the LoRA matrices using `2.7 × expected-length loss + 0.3 × position-weighted cross-entropy` through the first rejection. The trainer logs both terms and the pre-clipping gradient norm.
+Each step drafts a 32-token block with LoRA enabled. Full-attention layers see the whole block, and sliding-window layers apply Gemma’s window. The frozen causal decoder verifies the proposal with LoRA disabled. Its greedy accepted tokens advance the prompt, and its top-eight token distributions carry into the next draft. AdamW uses weight decay 0.01 and updates only the LoRA matrices using `2.7 × expected-length loss + 0.3 × position-weighted cross-entropy` through the first rejection. The trainer logs both terms and the pre-clipping gradient norm. Its training receipt records how many zero-initialized LoRA-B matrices became nonzero.
 
 Load the saved PEFT weights in a fresh process and compare a held-out prompt against the frozen decoder. `--trained-adapter` validates the trainer’s file digests and model configurations. `--adapter` checks the published rank-512 weights against their fixed digest.
 
@@ -92,4 +126,8 @@ PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
   --prompt 'Explain how prefix sums help answer range queries.' --max-new-tokens 32 --check
 ```
 
-On GB300, this three-step smoke run changed all 115 zero-initialized LoRA-B matrices. After reload, all 32 prefix-sum tokens matched frozen autoregressive decoding. The arithmetic prompt returned `4` and stopped at token 106. The run validates the training and reload procedure. The released rank-512 adapter was trained for 30,000 steps.
+On GB300, the three-step run above changed all 115 zero-initialized LoRA-B matrices. After reload, all 32 prefix-sum tokens matched frozen autoregressive decoding. The arithmetic prompt returned `4` and stopped at token 106.
+
+A separate GB300 run trained on a 1,091-token prompt and reloaded the fresh rank-8 adapter on a 1,086-token held-out prompt. All 115 LoRA-B matrices changed. Enabling the reloaded adapter changed first-block draft logits by up to 2.21875, and all 24 generated tokens matched the frozen BF16 AR control. The published rank-512 adapter changed first-block logits by up to 34.0 and matched the AR control for all 32 tokens in its check. The checker rejected a freshly rehashed adapter with every LoRA-B matrix zeroed.
+
+Run the CPU regressions for the mixed window, the training loss at each Gemma stop ID and the adapter-effect check with `PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/test_pytorch.py -v`.

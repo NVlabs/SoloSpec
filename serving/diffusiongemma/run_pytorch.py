@@ -10,11 +10,11 @@ import torch
 from peft import PeftModel
 from transformers import AutoConfig, AutoTokenizer, Gemma4ForConditionalGeneration
 
-from model import causal_text_config, verify_adapter, verify_trained_adapter
+from model import BF16_CONFIG_SHA256, BF16_INDEX_SHA256, causal_text_config, verify_adapter, verify_trained_adapter
 
 
 def load_decoder(weights, stock):
-    causal_text_config(weights, stock)
+    causal_text_config(weights, stock, config_digest=BF16_CONFIG_SHA256, index_digest=BF16_INDEX_SHA256)
     conversion = {
         "model.decoder.layers.": "model.language_model.layers.",
         "model.decoder.embed_tokens.": "model.language_model.embed_tokens.",
@@ -33,6 +33,31 @@ def load_decoder(weights, stock):
     if info['missing_keys'] or info['mismatched_keys'] or unexpected or info.get('error_msgs'):
         raise RuntimeError(f"Causal decoder weights did not load completely: {info}")
     return base
+
+
+@torch.inference_mode()
+def check_draft_effect(base, router, prefix, mask_id):
+    """Compare the same first draft block with the loaded LoRA enabled and disabled."""
+    from solospec_eval_full.arms import draft_mask, gemma_swa_draft_mask, rebuild_prefix
+
+    width = 32
+    length = prefix.size(1)
+    cache, pending = rebuild_prefix(base, prefix, router=router)
+    ids = prefix.new_full((1, width), mask_id)
+    ids[:, 0] = pending
+    attention = gemma_swa_draft_mask(base, draft_mask(length, width, prefix.device), length, width)
+    positions = torch.arange(length, length + width, device=prefix.device).unsqueeze(0)
+    kwargs = dict(input_ids=ids, past_key_values=cache, attention_mask=attention, position_ids=positions,
+                  use_cache=True)
+    with router.use('base'):
+        frozen = base(**kwargs).logits[:, 1:].float()
+    cache.crop(length)
+    with router.use('draft'):
+        adapted = base(**kwargs).logits[:, 1:].float()
+    delta = (adapted - frozen).abs().amax()
+    if not torch.isfinite(delta) or delta == 0:
+        raise ValueError('The loaded adapter produced no finite change in the draft logits')
+    return delta.item()
 
 
 def main():
@@ -90,6 +115,7 @@ def main():
     result.update(draft_lora_modules=modules, top_k=20 if args.temperature else 0,
                   top_p=0.95 if args.temperature else 1.0)
     if args.check:
+        result['draft_logit_max_abs_change'] = check_draft_effect(base, router, prefix, mask)
         if args.temperature == 0:
             other = run_arm_ar(base, tok, prefix, args.max_new_tokens, stop_ids, router)['generated_ids']
             terminal = other.pop() if other and other[-1] in stop_ids else None
