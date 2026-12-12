@@ -37,6 +37,8 @@ FlashInfer
   Upstream NOTICE: LICENSES/FlashInfer-NOTICE.txt (https://raw.githubusercontent.com/flashinfer-ai/flashinfer/v0.6.15/NOTICE)
 
 vLLM
+  The eager Lightning scorer in serving/nemotron_lightning/head.py adapts the PyTorch reference and best-first tree selection from vLLM. Modified for greedy, standalone inference with the public Lightning head.
+  Sources: https://github.com/askliar/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/tests/models/nemotron_h/utils.py and https://github.com/askliar/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/tests/v1/spec_decode/test_litetree_head.py
   Use: SGLang patch adaptations in linear.py, fp8.py, modelopt_quant.py, compressed_tensors, Mamba, model and configuration code. Copyright contributors to the vLLM project; original source links remain in the patch.
   The supplemental SGLang patch adapts vLLM's float32 Gumbel sampler in layers/hedge_noise.py.
   Source: https://github.com/vllm-project/vllm/blob/3f1bcfd82bb2e93fcd364fc7a5491718453a77e2/vllm/v1/worker/gpu/sample/gumbel.py
