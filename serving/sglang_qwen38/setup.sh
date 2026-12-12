@@ -14,7 +14,11 @@ case ${1:-} in
   --litetree) PROFILE=LiteTree; EXTRA_PATCHES=("$HERE/patches/sglang-litetree.patch"); shift ;;
   --diffusiongemma)
     PROFILE=DiffusionGemma
-    EXTRA_PATCHES=("$HERE/../diffusiongemma/sglang-block-stop.patch" "$HERE/../diffusiongemma/sglang-gemma-window.patch")
+    EXTRA_PATCHES=(
+      "$HERE/../diffusiongemma/sglang-block-stop.patch"
+      "$HERE/../diffusiongemma/sglang-gemma-window.patch"
+      "$HERE/../diffusiongemma/sglang-tree-sampling.patch"
+    )
     shift ;;
 esac
 if [[ $# -gt 1 || ${1:-} == -* ]]; then

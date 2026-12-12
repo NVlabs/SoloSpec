@@ -56,6 +56,7 @@ def main():
     runtime = args.runtime.resolve(strict=True)
     runtime_files = {
         'srt/dllm/mixin/scheduler.py': 'd3e3e8b1028e23e8ce71fe0d7b2caef60eafd30060ed0fd5f4c60f556e036042',
+        'srt/dllm/algorithm/linear_spec.py': 'ceccbf758cd991fd56ea532a014add12f51b5d8cf25e4ac746930ce2618e585c',
         'srt/models/gemma_dllm.py': '5a6d24d5fcc20f4dbf2ae6c6b9cbb9e8739b48a52eccd12e6b3fb228f7dd8a75',
         'srt/layers/attention/triton_backend.py': '08be6f422561d28f3cce1d6e07f585ea4ecfcd11c3c986818a598edb08eac1d5',
         'kernels/ops/attention/extend_attention.py': 'b9eb50c7d072cac92bd0738e3c129c8211ea7aab98097de4893e0595879591e5',
