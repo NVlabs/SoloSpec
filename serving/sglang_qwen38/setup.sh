@@ -2,19 +2,20 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-# Build the SoloSpec SGLang runtime for Qwen3.8-27B:
+# Build the SoloSpec SGLang runtime for SoloSpec:
 #   upstream SGLang at commit fec613184480bd6fc5bfc9967bfb24a6125f684c + patches/sglang-solospec.patch
 #   FlashInfer 0.6.15 (python package from PyPI) + patches/flashinfer-0.6.15-solospec.patch
-# usage: bash setup.sh [--litetree] [DEST]
+# usage: bash setup.sh [--litetree|--diffusiongemma] [DEST]
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-LITETREE=0
-if [[ ${1:-} == --litetree ]]; then
-  LITETREE=1
-  shift
-fi
+PROFILE=
+EXTRA_PATCH=
+case ${1:-} in
+  --litetree) PROFILE=LiteTree; EXTRA_PATCH="$HERE/patches/sglang-litetree.patch"; shift ;;
+  --diffusiongemma) PROFILE=DiffusionGemma; EXTRA_PATCH="$HERE/../diffusiongemma/sglang-block-stop.patch"; shift ;;
+esac
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
-  echo "Usage: bash setup.sh [--litetree] [DEST]" >&2
+  echo "Usage: bash setup.sh [--litetree|--diffusiongemma] [DEST]" >&2
   exit 2
 fi
 DEST=$(mkdir -p "${1:-solospec_sglang}" && cd "${1:-solospec_sglang}" && pwd)
@@ -22,7 +23,6 @@ BASE=fec613184480bd6fc5bfc9967bfb24a6125f684c
 PYTHON=${PYTHON:-python3}
 SGLANG_SRC="$DEST/sglang"
 BASE_PATCH="$HERE/patches/sglang-solospec.patch"
-TREE_PATCH="$HERE/patches/sglang-litetree.patch"
 
 # Serialize setup against other installers using this destination. The shell holds the descriptor.
 exec 9>>"$DEST/.solospec-setup.lock"
@@ -41,8 +41,8 @@ if [[ ! -e "$SGLANG_SRC" && ! -L "$SGLANG_SRC" ]] ||
     trap 'rm -rf "$stage"' EXIT
     git init -q "$stage/checkout"
     checkout_sglang "$stage/checkout"
-    if [[ $LITETREE == 1 ]]; then
-      git -C "$stage/checkout" apply --whitespace=nowarn "$TREE_PATCH"
+    if [[ -n $EXTRA_PATCH ]]; then
+      git -C "$stage/checkout" apply --whitespace=nowarn "$EXTRA_PATCH"
     fi
     "$PYTHON" -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$stage/checkout" "$SGLANG_SRC"
   )
@@ -61,9 +61,9 @@ elif ! git -C "$SGLANG_SRC" rev-parse --verify --quiet HEAD >/dev/null; then
   checkout_sglang "$SGLANG_SRC"
 fi
 
-if [[ $LITETREE == 1 ]]; then
+if [[ -n $EXTRA_PATCH ]]; then
   if [[ $(git -C "$SGLANG_SRC" rev-parse HEAD) != "$BASE" ]]; then
-    echo "LiteTree requires SGLang at $BASE. Use a fresh destination." >&2
+    echo "$PROFILE requires SGLang at $BASE. Use a fresh destination." >&2
     exit 1
   fi
   # Upgrade only a recognized start tree. Leave existing edits and the user's index intact.
@@ -80,21 +80,21 @@ if [[ $LITETREE == 1 ]]; then
     if matches_index; then start=upstream; fi
     git apply --cached --whitespace=nowarn "$BASE_PATCH"
     if matches_index; then start=solospec; fi
-    git apply --cached --whitespace=nowarn "$TREE_PATCH"
+    git apply --cached --whitespace=nowarn "$EXTRA_PATCH"
     if ! matches_index; then
       case "$start" in
         upstream)
           git diff --cached --binary "$BASE" > "$CHECK_DIR/combined.patch"
           git apply --whitespace=nowarn "$CHECK_DIR/combined.patch" ;;
-        solospec) git apply --whitespace=nowarn "$TREE_PATCH" ;;
+        solospec) git apply --whitespace=nowarn "$EXTRA_PATCH" ;;
         *) echo "SGLang contains local changes. Use a fresh destination." >&2; exit 1 ;;
       esac
     fi
     if ! matches_index; then
-      echo "SGLang differs from the documented LiteTree build. Use a fresh destination." >&2
+      echo "SGLang differs from the documented $PROFILE build. Use a fresh destination." >&2
       exit 1
     fi
-    echo "Verified SoloSpec LiteTree SGLang tree $(git write-tree)"
+    echo "Verified SoloSpec $PROFILE SGLang tree $(git write-tree)"
   )
 fi
 
