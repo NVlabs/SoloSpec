@@ -59,17 +59,20 @@ def main():
     for sampling in [{"temperature": 0}, {"temperature": 1, "sampling_seed": args.seed, "top_k": 20, "top_p": 0.95}]:
         reference, _, blocks = generate(args, sampling, 48)
         positions = interior_stops(reference, blocks)
+        stop_rounds = 0
         for position in positions:
             stop = reference[position - 1]
             for limit in [position - 1, position, position + 1]:
-                ids, reason, _ = generate(args, sampling, limit, stop)
+                ids, reason, checked_blocks = generate(args, sampling, limit, stop)
+                stop_rounds += len(checked_blocks)
                 expected = "stop" if position < limit else "length"
                 if ids != reference[:min(position, limit)] or reason != expected:
                     raise ValueError(f"At temperature {sampling['temperature']}, token {stop} first appears "
                                      f"at position {position} with limit {limit}. Expected {expected} at "
                                      f"{min(position, limit)} tokens, received {reason} at {len(ids)} tokens.")
         results.append({"temperature": sampling["temperature"], "stop_positions": positions,
-                        "passed_cases": 3 * len(positions)})
+                        "passed_cases": 3 * len(positions), "reference_verification_rounds": len(blocks),
+                        "stop_request_verification_rounds": stop_rounds})
     print(json.dumps(results, indent=2))
 
 
