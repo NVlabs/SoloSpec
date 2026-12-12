@@ -31,7 +31,6 @@ python -m solospec.decode --adapter runs/qwen38-smoke --prompt "Tell me the next
 | Generate and replay Qwen3.8-27B outputs | [Interactive PyTorch inference](docs/PYTORCH.md) |
 | Serve Qwen3.8-27B on one GB200 GPU | [SGLang setup, launch, and first request](serving/sglang_qwen38/README.md) |
 | Download the two-pass draft adapter | [nvidia/Qwen3.8-27B-SoloSpec](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
-| Train or run the dense Qwen3-8B reference | [Qwen3-8B PyTorch walkthrough](train/README.md) |
 | Follow Model Optimizer integration | [ModelOpt launcher](https://github.com/NVIDIA/Model-Optimizer/tree/main/tools/launcher) · [Training and tree re-scoring PR](https://github.com/NVIDIA/Model-Optimizer/pull/3714) |
 | Extend or profile an inference engine | [Best practices](docs/BEST_PRACTICES.md) · [SGLang tuning](docs/SGLANG.md) · [vLLM porting](docs/VLLM.md) |
 
