@@ -2,6 +2,10 @@
 
 SoloSpec lets a language model draft and verify with the same weights. A LoRA adapter proposes several tokens in parallel. With the adapter disabled, the target verifies the proposal and commits an accepted prefix.
 
+![Qwen3.8-27B counts from 1 to 12 using autoregressive decoding on the left and SoloSpec on the right](docs/assets/qwen38-decode.gif)
+
+Both runs generated the same 37 tokens on one NVIDIA GB300. Autoregressive decoding emitted one token at a time. SoloSpec committed the sequence in two verifier calls. [Generate a replay with your own prompt](docs/PYTORCH.md#run-and-replay).
+
 ## PyTorch quick start for Qwen3.8-27B
 
 The trainer and decoder default to `Qwen/Qwen3.8-27B`. The decoder loads the published `nvidia/Qwen3.8-27B-SoloSpec` adapter. Install the [PyTorch example dependencies](docs/PYTORCH.md#install), then run these commands from the repository root.
