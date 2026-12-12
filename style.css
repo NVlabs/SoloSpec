@@ -449,21 +449,12 @@ footer {
   stroke: none;
   fill: currentColor;
 }
-.resource-words {
-  display: grid;
-  gap: 0.17rem;
-}
 .resource-name {
   color: #262e23;
   font-weight: 620;
   font-size: 0.94rem;
   letter-spacing: -0.025em;
   line-height: 1.22;
-}
-.resource-note {
-  color: #596253;
-  font-size: 0.78rem;
-  line-height: 1.25;
 }
 a.resource-chip {
   background: #edf4e2;
