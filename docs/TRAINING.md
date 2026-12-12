@@ -28,7 +28,7 @@ python -m solospec.decode --adapter runs/qwen38-continued \
   --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
 ```
 
-Pass a local adapter directory or use `--init-adapter-revision` to select a Hub commit. Use the chain decoder above to validate the continued LoRA.
+Pass a local adapter directory or use `--init-adapter-revision` to select a Hub commit. Use the chain decoder above to validate the continued LoRA. In a clean GB300 run, one on-policy step updated all 128 LoRA tensors. A fresh SoloSpec process and a standard PEFT reload each reproduced the seven held-out greedy token IDs.
 
 The rank-128 reference checkpoint started from an SVD compression of the rank-512 adapter. Its distributed training run used a dequantized FP8 base, mixed thinking-on and thinking-off prompts, and a learning-rate schedule over 120,000 steps. The final weights are a weighted merge of 17 checkpoints from steps 112,000–120,000. The command above continues the merged LoRA on the BF16 base, one thinking-off prompt at a time, with a fresh optimizer.
 

@@ -1,19 +1,16 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-"""GB200 (HSG, lmsysorg/sglang arm64 image + overlay venv) startup hooks for the RTX Qwen runtime trees.
-Replaces dllm-selfspeculation/scripts/runtime_overrides/sitecustomize.py in the GB200 path mirror (same role as the GB300
-box-2 qwen_ws/gb300_overrides/sitecustomize.py, which this file follows):
-1. RTX hook kept verbatim: SGLANG_FLASHINFER_LOAD_EXISTING_JIT=1 loads a built FlashInfer JIT library without a Ninja
-   freshness rebuild.
-2. Hide the prebuilt FlashInfer packages (flashinfer-jit-cache / flashinfer-cubin of the overlay venv or the image) from
-   the trees' bundled flashinfer_0615 (version 0.6.15): its env.py picks AOT / cubin dirs with importlib.util.find_spec
-   and would load 0.6.17 / 0.6.15.post1 binaries into 0.6.15 code. Hidden, it JIT-compiles every kernel for sm_100a
-   from its own (patched mamba / GDN) sources into the per-runtime cache dirs the launchers set (first start slow, cached).
-3. sgl_kernel API gap: the trees were written against sglang-kernel 0.4.4 (RTX venv); the image has 0.4.6.post1, which no
-   longer exports the QoQ / QServe W4A8 GEMMs (imported at module level by layers/quantization/qoq.py) nor bmm_fp8 /
-   flash_mla_* (DeepSeek MLA modules imported during MTP draft graph setup). Those names get stubs that raise if called
-   (no Qwen path uses them) - the GB300 import-probe list."""
+"""Compatibility hooks for the Linux arm64 SGLang image on GB200.
+
+The patched FlashInfer 0.6.15 package builds its own sm_100a kernels. Hide the
+image's prebuilt FlashInfer packages to avoid loading incompatible binaries.
+SGLANG_FLASHINFER_LOAD_EXISTING_JIT=1 enables reuse of a compiled JIT library.
+
+SGLang imports optional QoQ and DeepSeek MLA kernels during startup. Register
+stubs for names absent from sglang-kernel 0.4.6.post1. Qwen does not use these
+kernels and calling a stub raises an error.
+"""
 import importlib.util
 import os
 import sys

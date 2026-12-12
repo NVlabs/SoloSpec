@@ -31,7 +31,7 @@ python -m solospec.litetree_replay --revision 2e1c77c5e46b2553cb15bafde6ea8a3385
 
 Open `fibonacci.html` to replay the measured token arrivals. Omit `--gif` to skip Pillow and font rendering. If needed, pass a monospace TrueType font with `--font`.
 
-On one GB300, both decoders produced the same 101 output tokens and the same EOS. Greedy AR took 10.33 s and SoloSpec took 9.29 s across 8 tree-verification calls. The block average excludes the first token, which comes from prefill. The replay starts each draft with the verifier’s next token and masks the other 31 positions. It recomputes each verified prefix. The SGLang implementation reuses state and carries verifier predictions into the next draft.
+On one GB300, both decoders produced the same 101 output tokens and the same EOS. Greedy AR took 8.98 s and SoloSpec took 7.83 s across 8 tree-verification calls. The block average excludes the first token, which comes from prefill. The replay starts each draft with the verifier’s next token and masks the other 31 positions. It recomputes each verified prefix. The SGLang implementation reuses state and carries verifier predictions into the next draft.
 
 ![Greedy Qwen3.8-27B Fibonacci generation. Each color on the right shows one verified block.](assets/qwen38-fibonacci.gif)
 

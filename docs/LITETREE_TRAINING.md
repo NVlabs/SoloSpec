@@ -30,6 +30,8 @@ python -m solospec.litetree_train step \
 
 The command starts from the supplied head weights, creates a fresh AdamW optimizer and takes one warmup step. It selects up to three blocks marked `TRAIN` in the manifest. Use `--batch` to change that limit. It saves a separate `head.safetensors` and `config.json`, reloads them, and checks that every score matches the updated in-memory model. The accompanying `result.json` records the loss on the selected batch, the gradient norm, the number of changed tensors and both weight hashes.
 
+On one GB300, a 32-node capture from the released pair updated all 17 head tensors. The saved head reproduced the updated scores exactly after reload.
+
 ## How the reference head was trained
 
 The Qwen3.8-27B two-pass head used short- and long-context captures with 105,089 training blocks. Each block supplied up to 31 draft rows. The trainer used batches of 128, AdamW, gradient clipping at 1.0, and a 500-step warmup followed by cosine decay.

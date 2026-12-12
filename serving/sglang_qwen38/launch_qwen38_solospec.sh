@@ -159,7 +159,7 @@ d SGLANG_DLLM_TREE_T1_DEVICE_STATE 0
 d SGLANG_DLLM_FULL_Q_ASSUME_FINITE_LOGITS 1
 d SGLANG_DLLM_EAGER_BAKE 1
 d SGLANG_GDN_CHUNK_SIZE 64
-# --- fixed exports of the 27B port launcher (src/sglang-q36-v17/port_artifacts/launch_qwen35_27b_linear_eager_gpu1.sh) ---
+# Draft precision, carry and logit-buffer settings for the 27B target.
 d SGLANG_DLLM_DRAFT_NVFP4_STANDALONE 1
 d SGLANG_DLLM_DRAFT_W4A4_FROM_W4A16 0
 d SGLANG_DLLM_DRAFT_NVFP4_AMAX_LMHEAD 2048
@@ -173,7 +173,7 @@ d SGLANG_DLLM_FORCE_EAGER_DRAFT 0
 d SGLANG_DLLM_PREP_PROF 0
 d SGLANG_DLLM_SCHED_PROF 0
 d SGLANG_DLLM_TREE_PROF 0
-# --- Qwen3.6-MoE final (2026-10-06) additions, runtime v17 ---
+# Hybrid attention and Gated DeltaNet kernel settings.
 d SGLANG_Q36_SS_MROPE_FROM_POSITIONS 1
 d SGLANG_DLLM_SOLOSPEC_DEVICE_PIPELINE_HYBRID 1
 d SGLANG_DLLM_TREE_T1_FUSED_TARGET_SAMPLE 1
