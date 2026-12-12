@@ -2,9 +2,7 @@
 
 SoloSpec lets a language model draft and verify with the same weights. A LoRA adapter proposes several tokens in parallel. With the adapter disabled, the target verifies the proposal and commits an accepted prefix.
 
-![Qwen3.8-27B writes a memoized Fibonacci function. Autoregressive decoding streams one token at a time on the left. SoloSpec emits verified blocks in alternating green and blue on the right.](docs/assets/qwen38-fibonacci.gif)
-
-Both columns replay Qwen3.8-27B answering the same prompt on one NVIDIA GB300, at their recorded speeds. Each color on the right marks one verified block. [Reproduce the Fibonacci demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
+[![How SoloSpec works. A draft adapter proposes four tokens in parallel, then the base model verifies the block.](docs/assets/how-solospec-works.gif)](https://nvlabs.github.io/SoloSpec/#demo)
 
 ## PyTorch quick start for Qwen3.8-27B
 
@@ -12,8 +10,12 @@ The trainer and decoder default to `Qwen/Qwen3.8-27B`. The decoder loads the pub
 
 ```bash
 export PYTHONPATH="$PWD/pytorch"
-python -m solospec.decode --prompt "List the integers from one through twelve in ascending order, separated by commas." --max-new-tokens 48 --check
+python -m solospec.sampled_replay --greedy --trace fibonacci.html
 ```
+
+![Qwen3.8-27B generates the same Fibonacci function in both columns. AR emits one token at a time on the left. Each colored block on the right is one SoloSpec verification step.](docs/assets/qwen38-fibonacci.gif)
+
+Both runs generated the same 101 greedy tokens on one GB300. SoloSpec took **9.15 s** and AR took **10.59 s** (1.16× speedup). This eager PyTorch demo is for visualization. Optimized inference engines can run faster. [Reproduce the demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
 
 To train your own adapter, put one prompt per line in `prompts.txt`. These commands run two on-policy updates and reload the saved adapter for a held-out comparison.
 

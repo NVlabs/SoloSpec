@@ -19,7 +19,7 @@ BACKGROUND = (24, 24, 27)
 FOREGROUND = (211, 211, 215)
 STYLES = [(BACKGROUND, FOREGROUND), ((134, 174, 0), (0, 0, 0)),
           ((0, 95, 175), (255, 255, 255))]
-COLUMNS, LANE_WIDTH, BODY_ROWS = 120, 58, 14
+COLUMNS, LANE_WIDTH, BODY_ROWS = 120, 58, 16
 CELL, ROW, MARGIN = 11, 24, 12
 
 
@@ -65,16 +65,22 @@ def palette():
 
 
 def render(run, destination, font):
-    settings = run.get("sampling", {})
-    if (settings.get("temperature"), settings.get("top_k"), settings.get("top_p")) != (1, 20, 0.95):
-        raise ValueError("Use a trace from solospec.sampled_replay for this demo.")
     lanes = [run["ar"], run["blocks"]]
+    if "sampling" in run:
+        settings = run["sampling"]
+        if (settings["temperature"], settings["top_k"], settings["top_p"]) != (1, 20, 0.95):
+            raise ValueError("Unsupported sampling settings.")
+        mode = "Sampling at T=1, top-k 20, top-p 0.95. Each column is an independent sample."
+    else:
+        ar_ids, spec_ids = ([token for event in lane for token in event["ids"]] for lane in lanes)
+        if not run.get("matches") or ar_ids != spec_ids:
+            raise ValueError("A greedy replay requires identical token IDs.")
+        mode = f"Greedy decoding. All {len(ar_ids)} output token IDs match."
     ends = [run["ar_end"], run["spec_end"]]
     times = [[event["time"] for event in events] for events in lanes]
     # Browsers slow down GIF frames shorter than 20 ms. Coalesce nearby arrivals.
     ticks = sorted({0, *(2 * math.ceil(t * 50) for seq in [*times, ends] for t in seq)})
-    notes = ["Same model, same GPU, run one after the other and replayed at their measured speed. Plain PyTorch on Qwen3.8-27B; both eager.",
-             "Sampling (T=1, top-k 20, top-p 0.95): the two answers are different samples of the same distribution. SoloSpec uses the base model's probabilities to verify each block."]
+    notes = [mode, "Qwen3.8-27B, eager PyTorch. Both runs use the same GPU and replay at their measured speeds."]
     swatch = palette()
     frames = []
     for tick in ticks:
