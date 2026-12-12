@@ -53,9 +53,10 @@ def shared_moe(mixer, hidden, cfg):
     bonus = torch.zeros_like(score)
     for priority in reversed(range(len(reserved))):
         row, count = reserved[priority]
-        own = (probs[row] + bias).topk(count).indices
+        own = (probs[row] + bias).argsort(descending=True, stable=True)[:count]
         bonus[own] = 100.0 * (len(reserved) - priority)
-    ids = (score + bonus).topk(cfg["moe_top_k"]).indices.expand(hidden.size(1), -1)
+    selected = (score + bonus).argsort(descending=True, stable=True)[:cfg["moe_top_k"]]
+    ids = selected.expand(hidden.size(1), -1)
     weights = (F.logsigmoid(logits.gather(1, ids)) * cfg["moe_shared_weight_power"]).softmax(-1)
     routed = mixer.experts(mixer.fc1_latent_proj(hidden[0]), ids, weights * mixer.routed_scaling_factor)
     return mixer.fc2_latent_proj(routed).unsqueeze(0) + mixer.shared_experts(hidden)
@@ -110,6 +111,7 @@ class DraftAdapter(nn.Module):
         save_file(weights, str(directory / "adapter_model.safetensors"), metadata={"format": "pt"})
         (directory / "adapter_config.json").write_text(json.dumps(self.peft_config, indent=2) + "\n")
         config = {k: v for k, v in self.settings.items() if not k.startswith("litetree_")}
+        config["block_size"] = WIDTH
         (directory / "solospec_config.json").write_text(json.dumps(config, indent=2) + "\n")
 
     def forward(self, base, prefix_states, pending, carry):
