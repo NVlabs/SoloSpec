@@ -54,6 +54,19 @@ def save_replay(run, destination):
     destination.write_text(template.replace("SOLOSPEC_TRACE_JSON", data), encoding="utf-8")
 
 
+def load_model(model_id, adapter_id):
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    base = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=torch.bfloat16,
+                                                attn_implementation="sdpa", device_map="cuda")
+    model = PeftModel.from_pretrained(base, adapter_id).eval()
+    # Only cast LoRA. Transformers keeps selected base parameters and rotary buffers in FP32.
+    for module in model.modules():
+        if hasattr(module, "lora_A") and hasattr(module, "lora_B"):
+            module.lora_A.to(dtype=torch.bfloat16)
+            module.lora_B.to(dtype=torch.bfloat16)
+    return model, tokenizer
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="Qwen/Qwen3.8-27B")
@@ -67,15 +80,7 @@ def main():
         parser.error("--max-new-tokens must be positive")
     if args.trace and args.prompt is None:
         parser.error("--trace requires --prompt")
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
-    base = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16,
-                                                attn_implementation="sdpa", device_map="cuda")
-    model = PeftModel.from_pretrained(base, args.adapter).eval()
-    # Only cast LoRA. Transformers keeps selected base parameters and rotary buffers in FP32.
-    for module in model.modules():
-        if hasattr(module, "lora_A") and hasattr(module, "lora_B"):
-            module.lora_A.to(dtype=torch.bfloat16)
-            module.lora_B.to(dtype=torch.bfloat16)
+    model, tokenizer = load_model(args.model, args.adapter)
     while True:
         try:
             prompt = args.prompt if args.prompt is not None else input("Qwen3.8 prompt (empty to quit)> ")

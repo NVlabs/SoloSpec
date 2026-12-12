@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-"""A single-slot greedy two-pass rollout, shared by training and inference."""
+"""A single-slot two-pass rollout, shared by training and inference."""
 
 from dataclasses import dataclass
 
@@ -25,10 +25,11 @@ class Block:
     emitted: list[int]
 
 
-def blocks(model, tokenizer, prefix, width, max_new_tokens):
+def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_first=None):
     """Yield one proposal, its verifier logits, and the verified output token IDs per round.
 
-    Only the draft forward has a gradient in training. Each new prefix is built from
+    The default is greedy. The sampled replay supplies its proposal and acceptance rules
+    and records the prefill token through on_first. Only the draft forward has a gradient in training. Each new prefix is built from
     committed token IDs. Recomputing its base state keeps speculative Gated DeltaNet
     recurrence and KV entries separate from the next round's verified prefix.
     """
@@ -48,7 +49,10 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens):
         with torch.no_grad(), model.disable_adapter():
             prefill = model(input_ids=prefix, use_cache=True, logits_to_keep=1)
             if pending is None:
-                pending = int(prefill.logits[0, -1].argmax())
+                logits = prefill.logits[0, -1]
+                pending = int(logits.argmax()) if sampler is None else sampler.first(logits)
+                if on_first is not None and pending != eos:
+                    on_first(pending)
             if pending == eos:
                 return
             ids[:, 0, 0] = pending
@@ -60,17 +64,24 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens):
         draft = model(inputs_embeds=inputs, past_key_values=prefill.past_key_values,
                       attention_mask=mask, use_cache=True).logits
         draft[..., mask_id] = -1e4
-        proposal = draft.detach().argmax(-1)
-        proposal[:, 0] = pending
+        if sampler is None:
+            proposal = draft.detach().argmax(-1)
+            proposal[:, 0] = pending
+        else:
+            tail, q = sampler.propose(draft)
+            proposal = torch.cat([tail.new_tensor([pending]), tail]).unsqueeze(0)
 
         with torch.no_grad(), model.disable_adapter():
             verifier = model(input_ids=torch.cat([prefix, proposal], dim=1),
                              logits_to_keep=width, use_cache=False).logits
         # Verifier row j predicts the next position j+1. Row zero of the proposal
         # was already produced by the base model (either prefill or the last bonus).
-        greedy = verifier.argmax(-1)
-        accepted = int((proposal[:, 1:] == greedy[:, :-1]).int().cumprod(1).sum())
-        pending = int(greedy[0, accepted])
+        if sampler is None:
+            greedy = verifier.argmax(-1)
+            accepted = int((proposal[:, 1:] == greedy[:, :-1]).int().cumprod(1).sum())
+            pending = int(greedy[0, accepted])
+        else:
+            accepted, pending = sampler.verify(verifier, tail, q)
         count = 1 + accepted
         emitted = proposal[0, :min(count, max_new_tokens - generated)].tolist()
         ended = eos in emitted
