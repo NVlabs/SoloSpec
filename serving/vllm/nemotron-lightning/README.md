@@ -64,4 +64,6 @@ Each completion below returned 28 token IDs. We repeated every request with the 
 | Linear | Greedy | 4 | 24 / 28 | 28 of 28 |
 | Linear | Sampled | 5 | 23 / 35 | 27 of 28 |
 
-An instrumented run loaded the released 19-tensor head, observed the selected expert IDs on all eight draft rows in each of the 15 MoE layers, and counted execution of every retained draft layer and every verifier layer. Across five requests the worker used the learned path in 38 verification calls. In 26 calls at least two nodes shared a parent, including all 18 calls on a separate 48-token creative-writing prompt.
+A separate run loaded the released 19-tensor head after an anonymous Hub download. Across five requests, the worker used the learned head in all 37 verification calls. In 25 calls at least two nodes shared a parent, including all 17 calls on a 48-token creative-writing prompt.
+
+GPU counters recorded every one of the 40 draft and 52 verifier layers. All 615 observations of draft MoE routing showed the same six experts across the eight rows in that block. All 23 verifier MoE layers selected different expert sets for different token rows.
