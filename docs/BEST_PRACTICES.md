@@ -15,7 +15,7 @@ Exercise a rejection at the first and middle positions, full acceptance, EOS ins
 
 ## Replay a branch before optimizing it
 
-Use one verified prefix and a five-node tree. Use the pending root A and give it two children, B and C. D follows B and E follows C. Check D’s verifier logits against a fresh forward pass on `prefix + A B D` and E’s on `prefix + A C E`. Mutate the token at B and rerun E. E’s logits should agree within the reference precision. This exercises the path mask, position IDs, and branch-local state together.
+Construct this test in the engine you are porting. Use one verified prefix and a five-node tree. Use the pending root A and give it two children, B and C. D follows B and E follows C. Check D’s verifier logits against a fresh forward pass on `prefix + A B D` and E’s on `prefix + A C E`. Mutate the token at B and rerun E. E’s logits should agree within the reference precision. This exercises the path mask, position IDs, and branch-local state together.
 
 | Force this event | Inspect on the next step |
 | --- | --- |
@@ -24,7 +24,7 @@ Use one verified prefix and a five-node tree. Use the pending root A and give it
 | A full block followed by EOS, then a one-token budget | Record the terminal ID separately if the text API strips it. Count each emitted ID once and enforce the budget before returning the final block. |
 | Two same-shaped requests with different branch parents | Swap batch order and repeat in eager and captured execution. Each request should see its own tree mask, positions, carry and sampling state. |
 
-Log a stable request ID, round number, parent indices, proposed IDs, accepted path, emitted IDs, stop reason and verification backend. For a learned tree, include which scorer supplied the tree and the loaded head digest. Reject a trace with a missing round or an unexpected fallback. An adapter loading successfully only proves its tensors can be read. [PyTorch per-path verifier](../pytorch/solospec/litetree_replay.py) · [Serving trace check](../serving/sglang_qwen38/check_litetree.py)
+Log a stable request ID, round number, parent indices, proposed IDs, accepted path, emitted IDs, stop reason and verification backend. Record the loaded head digest at startup. For every verification round, record which scorer produced the tree and which parent indices reached the verifier. Treat a missing round or fallback as a failed learned-tree check. In the Qwen reference, the launcher verifies the weights and the live checker validates the configured provider path for each streamed block at concurrency one. [PyTorch per-path verifier](../pytorch/solospec/litetree_replay.py) · [Serving trace check](../serving/sglang_qwen38/check_litetree.py)
 
 ## Changing models
 

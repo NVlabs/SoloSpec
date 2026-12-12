@@ -23,8 +23,8 @@ For long contexts, profile cache reads and writes as well as compute. Sparse att
    python3 check_litetree.py --stats run/stats.jsonl --max-new-tokens 32 --temperature 1 --seed 1234
    ```
 
-2. Join the route records to the streaming response by request ID. For each round, compare the source of the verified tree and the number of committed tokens with the emitted block. The last block may be clipped by EOS or the token limit. If the native response exposes `spec_verify_ct`, compare it to the round count. With a coalescing proxy, collect the native scheduler iterations or run the checker directly against the server.
-3. On a copy of the trace, drop one route entry or replace its learned source with the fallback. Your validator should fail both cases. Keep this fixture when introducing a graph replay path or a new attention backend. [Checker](../serving/sglang_qwen38/check_litetree.py) · [Qwen provider and graph warmup](../serving/sglang_qwen38/litetree_provider.py)
+2. Run this check at concurrency one. The Qwen patch records the first request ID in a batch. Join the route records to the streaming response by request ID. For each round, compare the source of the verified tree and the number of committed tokens with the emitted block. The last block may be clipped by EOS or the token limit. If the native response exposes `spec_verify_ct`, compare it to the round count. With a coalescing proxy, collect the native scheduler iterations or run the checker directly against the server.
+3. Run `python3 test_check_litetree.py` from the same directory. This CPU fixture calls the route validator with a missing record and a stock fallback. The live checker validates the configured provider path for each observed block. The launcher checks the model file hashes before starting the worker. [Checker](../serving/sglang_qwen38/check_litetree.py) · [Qwen provider and graph warmup](../serving/sglang_qwen38/litetree_provider.py)
 
 ## Read the profile
 
