@@ -43,6 +43,8 @@ bash setup.sh --litetree "$PWD/runtime"
 python3 launch_litetree.py --pair nvidia/Qwen3.8-27B-SoloSpec --revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --runtime "$PWD/runtime" --output "$PWD/run"
 ```
 
+To upgrade an existing LiteTree runtime, rerun the same `setup.sh --litetree` command before restarting the server. The scheduler now honors a stop token inside a verified block when a later token reaches the request limit.
+
 For a staged snapshot, pass its directory to `--pair`. A Hub ID can also take `--revision`. The launcher downloads `nvidia/Qwen3.8-27B-NVFP4` at revision `482ca0f3832238542f8f5295dde86b5f22711d80`. Use `--model-dir` for a local copy of that revision. The first launch compiles the kernels.
 
 Once the server is ready, run `docker exec -it solospec-qwen38 bash` from a second host terminal. In that shell, send a greedy request and a seeded sampling request.
@@ -54,6 +56,8 @@ python3 check_litetree.py --stats "$PWD/run/stats.jsonl" --temperature 1 --seed 
 ```
 
 Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail.
+
+To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. For greedy and seeded generation, it chooses tokens inside verified blocks and compares shorter requests with the longer reference. A stop before the cap returns `stop`. A stop at the cap or after it returns `length`.
 
 The short seeded request repeated token for token on one server. The same request produced different sampled text across fresh GB200 launches. The greedy output matched across those launches.
 

@@ -11,7 +11,10 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PROFILE=
 EXTRA_PATCHES=()
 case ${1:-} in
-  --litetree) PROFILE=LiteTree; EXTRA_PATCHES=("$HERE/patches/sglang-litetree.patch"); shift ;;
+  --litetree)
+    PROFILE=LiteTree
+    EXTRA_PATCHES=("$HERE/patches/sglang-litetree.patch" "$HERE/../diffusiongemma/sglang-block-stop.patch")
+    shift ;;
   --diffusiongemma)
     PROFILE=DiffusionGemma
     EXTRA_PATCHES=("$HERE/../diffusiongemma/sglang-block-stop.patch" "$HERE/../diffusiongemma/sglang-gemma-window.patch")
