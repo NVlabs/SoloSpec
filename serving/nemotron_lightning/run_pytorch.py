@@ -18,7 +18,7 @@ from drafter import DraftAdapter, WIDTH, verify_pair, PAIR_HASHES
 from head import TreeHead
 
 PAIR_ID = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec"
-PAIR_REVISION = "litetree-v2"
+PAIR_REVISION = "f9c7def3ab037179d21803b6bc9315cfd827008f"
 
 
 @torch.no_grad()
