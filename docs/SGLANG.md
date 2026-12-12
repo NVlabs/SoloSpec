@@ -16,4 +16,4 @@ For long contexts, profile cache reads and writes as well as compute. Sparse att
 
 ## Qwen3.8-27B reference
 
-The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm how many of that request’s verification rounds used the learned scores. The earlier FP8 recipe and its 12-prompt comparison use the rank-512 adapter. [Serve with LiteTree](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree) · [FP8 comparison](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#rank-512-validation)
+The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm how many of that request’s verification rounds used the learned scores. The earlier FP8 recipe and its 12-prompt comparison use the rank-512 adapter. [Serve with LiteTree](https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#serve-with-litetree) · [FP8 comparison](https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#rank-512-validation)

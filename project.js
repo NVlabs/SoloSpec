@@ -8,8 +8,8 @@ window.soloSpecProject = {
       text: "The rank-128 LoRA and its learned head run together in the BF16 PyTorch demo and the NVFP4 SGLang server.",
       links: [
         { label: "Checkpoint files", href: "https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/2e1c77c5e46b2553cb15bafde6ea8a33852eb879" },
-        { label: "Fibonacci demo", href: "https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo" },
-        { label: "SGLang quick start", href: "https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree" },
+        { label: "Fibonacci demo", href: "https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/PYTORCH.md#reproduce-the-fibonacci-demo" },
+        { label: "SGLang quick start", href: "https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#serve-with-litetree" },
       ],
     },
     {
@@ -18,8 +18,8 @@ window.soloSpecProject = {
       title: "Qwen3.8-27B PyTorch training and inference",
       text: "Train a draft adapter on-policy, reload it, and compare its verified tokens with greedy decoding.",
       links: [
-        { label: "Training walkthrough", href: "https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md" },
-        { label: "Inference and replay", href: "https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md" },
+        { label: "Training walkthrough", href: "https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/TRAINING.md" },
+        { label: "Inference and replay", href: "https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/PYTORCH.md" },
       ],
     },
     {

@@ -1,6 +1,6 @@
 # Qwen3.8-27B SGLang guide
 
-[Serve the rank-128 adapter with LiteTree](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree).
+[Serve the rank-128 adapter with LiteTree](https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#serve-with-litetree) · [LiteTree serving source](https://github.com/NVlabs/SoloSpec/tree/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38)
 
 ## Original rank-512 setup
 
@@ -38,8 +38,8 @@ From the repository root, in the environment above, download the FP8 target and 
 ```bash
 cd serving/sglang_qwen38
 hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
-hf download nvidia/Qwen3.8-27B-SoloSpec --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 \
-  --include adapter_config.json adapter_model.safetensors --local-dir weights/adapter
+hf download nvidia/Qwen3.8-27B-SoloSpec adapter_config.json adapter_model.safetensors \
+  --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 --local-dir weights/adapter
 ```
 
 The setup script fetches the pinned SGLang source and FlashInfer Python wheel and applies both patches. Use a fresh runtime directory because the installer skips existing checkouts.

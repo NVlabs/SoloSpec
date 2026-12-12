@@ -135,15 +135,15 @@
     <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
     <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank. Training at a higher rank and then compressing the learned update with singular value decomposition (SVD) gave better acceptance than training directly at the serving rank.</p>
   </div>
-  <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md">Train or continue a Qwen3.8-27B LoRA</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/LITETREE_TRAINING.md#capture-one-draft-tree">Capture a draft tree and train its head</a></p>
+  <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/TRAINING.md">Train or continue a Qwen3.8-27B LoRA</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/LITETREE_TRAINING.md#capture-one-draft-tree">Capture a draft tree and train its head</a></p>
 </section>
 
     <section id="results" class="results-band section" aria-labelledby="results-title">
       <div class="wrap">
         <h2 id="results-title" class="benchmark-heading">Benchmark</h2>
         <div class="section-prose">
-          <p>The chart compares the paper’s optimized SGLang runs with tuned autoregressive decoding (AR) at temperature 1 and batch size one on the same model, GPU and workload. Speedup excludes prefill. Accepted length counts tokens committed per verifier call. The BF16 PyTorch demo uses greedy decoding.</p>
-          <p>On one GB200, ordinary SGLang AR reached 168.29 decode tokens/s (155.65 end to end) on 71 coding prompts at batch size one. With the same NVFP4 target, rank-128 LoRA and LiteTree head, SoloSpec reached 541.88 and 540.00 decode tokens/s across two runs (3.22× and 3.21× AR), with 2.59× end-to-end throughput in both. With matching request seeds, the two samplers generated 27,133 AR tokens and 28,005 SoloSpec tokens. <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#gb200-coding-benchmark">GB200 benchmark</a></p>
+          <p>The chart compares the paper’s SGLang research runtime with tuned autoregressive decoding (AR) at temperature 1 and batch size one on the same model, GPU and workload. The 3.07× two-pass mean for Qwen3.8-27B on RTX covers Qual, 16K, 32K and 128K with thinking off. Speedup excludes prefill. Accepted length counts tokens committed per verifier call. The BF16 PyTorch demo uses greedy decoding.</p>
+          <p>We tested the released SGLang patch on 71 coding prompts drawn from SPEED-Bench Qual at temperature 1 and batch size one, with thinking off. On one GB200, ordinary SGLang AR reached 168.29 decode tokens/s (155.65 end to end). SoloSpec used the same NVFP4 target with the rank-128 LoRA and LiteTree head and reached 541.88 and 540.00 decode tokens/s across two runs (3.22× and 3.21× AR), with 2.59× end-to-end throughput in both. With matching request seeds, the two samplers generated 27,133 AR tokens and 28,005 SoloSpec tokens. <a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#gb200-coding-benchmark">GB200 benchmark</a></p>
         </div>
         <div class="ss-results" data-ss-results>
   <div class="ss-results-controls">
@@ -173,7 +173,7 @@
     <div class="ss-results-heading">
       <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
       <span class="ss-results-unit" data-ss-unit></span>
-      <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these thinking-on results. The exact two-pass checkpoint used for them is unconfirmed.</span>
+      <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these thinking-on results. The exact two-pass checkpoint used for GPQA-Diamond and LiveCodeBench is unconfirmed.</span>
       <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark one-pass result uses an earlier adapter.</span>
     </div>
     <div class="ss-results-plot" data-ss-plot></div>
@@ -189,7 +189,7 @@
     </section>
     <section id="zoo" class="wrap section ss-zoo" aria-labelledby="zoo-title">
   <h2 id="zoo-title">Model zoo</h2>
-  <p class="section-prose" id="zoo-guide">The table lists LoRA parameters for each schedule evaluated in the paper. The downloadable Qwen3.8-27B checkpoint pairs the two-pass rank-128 LoRA (92.3M parameters) with its LiteTree head (8.3M). <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo">Run the Fibonacci demo</a> or <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree">serve with SGLang</a>.</p>
+  <p class="section-prose" id="zoo-guide">The table lists LoRA parameters for each schedule evaluated in the paper. The downloadable Qwen3.8-27B checkpoint pairs the two-pass rank-128 LoRA (92.3M parameters) with its LiteTree head (8.3M). <a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/PYTORCH.md#reproduce-the-fibonacci-demo">Run the Fibonacci demo</a> or <a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#serve-with-litetree">serve with SGLang</a>.</p>
   <table class="ss-zoo-targets" role="table" aria-labelledby="zoo-title" aria-describedby="zoo-guide">
     <thead>
       <tr><th scope="col">Base model</th><th scope="col">Two-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">One-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">Checkpoint</th></tr>
@@ -198,8 +198,8 @@
       <tr>
         <th scope="row">Qwen3.8-27B<span class="zoo-arch">Dense hybrid with attention and gated delta layers</span></th>
         <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>92M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>402M</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><a class="zoo-soon" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/blob/2e1c77c5e46b2553cb15bafde6ea8a33852eb879/README.md">Two-pass model card</a></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>402M</span><a class="zoo-arch" href="downloads/SoloSpec.pdf#page=24">Paper, rank 336</a></span></td>
+        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><a class="zoo-soon" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/blob/0cd33a9c660c82df17cc7842917843f6d1c1f39f/README.md">Two-pass model card</a></td>
       </tr>
       <tr>
         <th scope="row">Qwen3.6-35B-A3B<span class="zoo-arch">Hybrid mixture of experts</span></th>
@@ -271,7 +271,7 @@
         <div class="source-clone" id="source">
           <h3>SoloSpec source code</h3>
           <pre tabindex="0"><code>git clone https://github.com/NVlabs/SoloSpec.git</code></pre>
-          <p class="news-links"><a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md">Train Qwen3.8-27B in PyTorch</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md">Run Qwen3.8-27B inference</a> · <a href="https://github.com/NVlabs/SoloSpec/archive/refs/heads/main.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
+          <p class="news-links"><a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/TRAINING.md">Train Qwen3.8-27B in PyTorch</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/docs/PYTORCH.md">Run Qwen3.8-27B inference</a> · <a href="https://github.com/NVlabs/SoloSpec/archive/baee614a813117fc24701cdeca544913b941e9fc.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
         </div>
       </div>
     </section>
@@ -281,7 +281,7 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=8e7035f63561"></script>
+  <script src="project.js?v=6acf40db9f59"></script>
   <script src="site.js?v=3f8cdd111bc4"></script>
   <script src="results.js?v=840262305612"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>

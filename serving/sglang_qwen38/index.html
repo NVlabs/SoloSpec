@@ -27,7 +27,7 @@
   <main class="guide">
     <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="README.md">Read Markdown</a></nav>
     <h1>Qwen3.8-27B SGLang guide</h1>
-    <p><a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md#serve-with-litetree">Serve the rank-128 adapter with LiteTree</a>.</p>
+    <p><a href="https://github.com/NVlabs/SoloSpec/blob/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38/README.md#serve-with-litetree">Serve the rank-128 adapter with LiteTree</a> · <a href="https://github.com/NVlabs/SoloSpec/tree/baee614a813117fc24701cdeca544913b941e9fc/serving/sglang_qwen38">LiteTree serving source</a></p>
     <h2 id="original-rank-512-setup">Original rank-512 setup</h2>
 <p>This directory makes SGLang run SoloSpec self-speculative decoding (tree verify, LinearSpec) for
 Qwen3.8-27B. It contains diffs (including upstream source excerpts) and scripts, rather than full
@@ -73,8 +73,8 @@ docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=
 <p>From the repository root, in the environment above, download the FP8 target and the two-pass LoRA weights. The launcher reads local files and starts SGLang in offline mode.</p>
 <pre><code class="language-bash">cd serving/sglang_qwen38
 hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
-hf download nvidia/Qwen3.8-27B-SoloSpec --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 \
-  --include adapter_config.json adapter_model.safetensors --local-dir weights/adapter
+hf download nvidia/Qwen3.8-27B-SoloSpec adapter_config.json adapter_model.safetensors \
+  --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 --local-dir weights/adapter
 </code></pre>
 <p>The setup script fetches the pinned SGLang source and FlashInfer Python wheel and applies both patches. Use a fresh runtime directory because the installer skips existing checkouts.</p>
 <pre><code class="language-bash">bash setup.sh &quot;$PWD/runtime&quot;
