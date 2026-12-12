@@ -5,11 +5,12 @@ window.soloSpecProject = {
       date: "2026-12-12",
       displayDate: "December 12, 2026",
       title: "Nemotron 3.5 Lightning and DiffusionGemma checkpoints released",
-      text: "Download the two-pass adapters and compare speedup and accepted length on each model card.",
+      text: "Run DiffusionGemma with SGLang or Nemotron Lightning with vLLM. Both include PyTorch training and inference examples.",
       links: [
         { label: "Nemotron Lightning model card", href: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec" },
         { label: "DiffusionGemma model card", href: "https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec" },
-        { label: "Hugging Face collection", href: "https://huggingface.co/collections/nvidia/solospec-releases" },
+        { label: "Serving guides", href: "https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md" },
+        { label: "PyTorch training", href: "https://github.com/NVlabs/SoloSpec/blob/main/train/README.md" },
       ],
     },
     {
