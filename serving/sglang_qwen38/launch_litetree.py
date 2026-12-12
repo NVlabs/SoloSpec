@@ -4,11 +4,14 @@
 """Serve the matched rank-128 Qwen3.8-27B adapter and LiteTree head on a single GB200."""
 
 import argparse
+import hashlib
 import os
+import shlex
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+SCHEDULER_SHA256 = "d3e3e8b1028e23e8ce71fe0d7b2caef60eafd30060ed0fd5f4c60f556e036042"
 TARGET = "nvidia/Qwen3.8-27B-NVFP4"
 TARGET_REVISION = "482ca0f3832238542f8f5295dde86b5f22711d80"
 TARGET_SHA256 = {
@@ -39,16 +42,21 @@ def main():
     if args.gpu < 0 or not 1 <= args.port <= 65525:
         parser.error("Use a nonnegative GPU index and a port between 1 and 65525.")
 
+    runtime = args.runtime.expanduser().resolve()
+    sglang = runtime / "sglang"
+    flashinfer = runtime / "flashinfer_0615"
+    setup = shlex.join(["bash", str(HERE / "setup.sh"), "--litetree", str(runtime)])
+    if not (sglang / "python/sglang/srt/dllm/tree_lattice.py").is_file() or not (flashinfer / "flashinfer").is_dir():
+        parser.error(f"Incomplete LiteTree runtime at {runtime}. Run {setup} before starting this server.")
+    scheduler = sglang / "python/sglang/srt/dllm/mixin/scheduler.py"
+    if not scheduler.is_file() or hashlib.sha256(scheduler.read_bytes()).hexdigest() != SCHEDULER_SHA256:
+        parser.error(f"Expected the corrected LiteTree block-stop scheduler at {scheduler}. Run {setup} and relaunch.")
+
     sys.path.insert(0, str(HERE.parents[1] / "pytorch"))
     from huggingface_hub import constants, snapshot_download
     from solospec.litetree_head import file_sha256, resolve_pair
 
     pair = resolve_pair(args.pair, args.revision).resolve()
-    runtime = args.runtime.expanduser().resolve()
-    sglang = runtime / "sglang"
-    flashinfer = runtime / "flashinfer_0615"
-    if not (sglang / "python/sglang/srt/dllm/tree_lattice.py").is_file() or not (flashinfer / "flashinfer").is_dir():
-        parser.error(f"Build {runtime} with setup.sh --litetree before starting this server.")
     model = args.model_dir or Path(
         snapshot_download(TARGET, revision=TARGET_REVISION, local_files_only=constants.HF_HUB_OFFLINE)
     )

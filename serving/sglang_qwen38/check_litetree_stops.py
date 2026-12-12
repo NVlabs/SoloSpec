@@ -26,11 +26,15 @@ def generate(args, sampling, limit, stop=None):
     offset = args.stats.stat().st_size if args.stats.is_file() else 0
     with urlopen(request, timeout=300) as response:
         reply, blocks = read_generation(response, rid, limit)
-    check_rounds(args.stats, offset, rid, reply, blocks)
-    return reply["output_ids"], reply["meta_info"]["finish_reason"]["type"], blocks
+    reason = reply["meta_info"]["finish_reason"]
+    stopped = stop is not None and reason["type"] == "stop"
+    if stopped and reason.get("matched") != stop:
+        raise ValueError(f"Expected stop token {stop}, received {reason}.")
+    check_rounds(args.stats, offset, rid, reply, blocks, require_interior_stop=stopped)
+    return reply["output_ids"], reason["type"], blocks
 
 
-def interior_stops(ids, blocks):
+def interior_stops(ids, blocks, *, minimum=1):
     """Choose a token whose first occurrence has neighbors in the same emitted block."""
     start = 1
     positions = []
@@ -43,8 +47,9 @@ def interior_stops(ids, blocks):
         if len(positions) == 3:
             break
         start = end + 1
-    if not positions:
-        raise ValueError("No first-occurrence token inside a multi-token block. Try a longer coding prompt.")
+    if len(positions) < minimum:
+        raise ValueError(f"Found {len(positions)} eligible blocks, need {minimum}. "
+                         "Each must contain a first-occurrence token with a neighbor on both sides.")
     return positions
 
 
@@ -58,7 +63,7 @@ def main():
     results = []
     for sampling in [{"temperature": 0}, {"temperature": 1, "sampling_seed": args.seed, "top_k": 20, "top_p": 0.95}]:
         reference, _, blocks = generate(args, sampling, 48)
-        positions = interior_stops(reference, blocks)
+        positions = interior_stops(reference, blocks, minimum=3 if args.prompt == PROMPT else 1)
         stop_rounds = 0
         for position in positions:
             stop = reference[position - 1]

@@ -52,7 +52,7 @@ def read_generation(stream, rid, limit):
     return final, block_lengths
 
 
-def check_rounds(stats, offset, rid, reply, block_lengths):
+def check_rounds(stats, offset, rid, reply, block_lengths, *, require_interior_stop=False):
     records = []
     with stats.open("rb") as stream:
         if offset:
@@ -79,6 +79,8 @@ def check_rounds(stats, offset, rid, reply, block_lengths):
         if (type(committed) is not int or committed < emitted
                 or (index < len(records) - 1 and committed != emitted)):
             raise ValueError(f"The token count in route record {index + 1} disagrees with the emitted block.")
+    if require_interior_stop and (not block_lengths or not 1 < block_lengths[-1] < records[-1]["tokens"]):
+        raise ValueError("The stop token needs a predecessor and a verified successor in its own final block.")
     return len(records)
 
 
