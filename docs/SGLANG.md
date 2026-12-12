@@ -39,3 +39,7 @@ Use the Qwen provider as an example of loading a head once and warming it before
 ## Qwen3.8-27B reference
 
 The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm how many of that request’s verification rounds used the learned scores. The earlier FP8 recipe and its 12-prompt comparison use the rank-512 adapter. [Serve with LiteTree](../serving/sglang_qwen38/README.md#serve-with-litetree) · [FP8 comparison](../serving/sglang_qwen38/README.md#rank-512-validation)
+
+## DiffusionGemma reference
+
+Use the public chain or 32-node headless tree and start a second process in AR mode. Compare the raw IDs and stop reasons with a stop token placed before, exactly at, and just after the output cap. For a sliding-window layer, test the oldest visible key in both draft and verify. In a tree, compare the window on each root-to-node path. [Serving checks](../serving/diffusiongemma/README.md#sglang-on-gb200) · [PyTorch training and reload](../serving/diffusiongemma/README.md#train-a-new-adapter-in-pytorch)
