@@ -18,6 +18,18 @@ from .loss import ce_loss, el_loss
 from .rollout import blocks, encode_prompt, eos_token_ids
 
 
+def block_losses(block, stop_ids, remaining):
+    """CE and expected-length loss through the first rejected token, EOS or output cap."""
+    positions = torch.arange(block.proposal.size(1), device=block.proposal.device)
+    active = (positions >= 1) & (positions <= block.accepted + 1) & (positions < remaining)
+    eos_here = torch.isin(block.proposal, stop_ids)
+    active = active.unsqueeze(0) & ((eos_here.cumsum(1) - eos_here.int()) == 0)
+    if not active.any():
+        return None
+    teacher = torch.cat([block.verifier[:, :1], block.verifier[:, :-1]], dim=1)
+    return el_loss(block.draft, teacher, active), ce_loss(block.draft, teacher.argmax(-1), active, position_decay=0.043)
+
+
 def train_cycle(model, tok, prompt, optimizer, args, steps_left):
     prefix = encode_prompt(model, tok, prompt)
     if prefix.size(1) > args.max_prompt_tokens:
@@ -25,17 +37,10 @@ def train_cycle(model, tok, prompt, optimizer, args, steps_left):
     generated = 0
     stop_ids = prefix.new_tensor(sorted(eos_token_ids(model, tok)))
     for step, block in enumerate(blocks(model, tok, prefix, args.block_size, args.max_new_tokens), start=1):
-        positions = torch.arange(args.block_size, device=prefix.device)
-        active = (positions >= 1) & (positions <= block.accepted + 1)
-        active &= positions < args.max_new_tokens - generated
-        # Position j is trainable up through the first rejected token or accepted EOS.
-        eos_here = torch.isin(block.proposal, stop_ids)
-        active = active.unsqueeze(0) & ((eos_here.cumsum(1) - eos_here.int()) == 0)
-        if not active.any():
+        losses = block_losses(block, stop_ids, args.max_new_tokens - generated)
+        if losses is None:
             return
-        teacher = torch.cat([block.verifier[:, :1], block.verifier[:, :-1]], dim=1)
-        el = el_loss(block.draft, teacher, active)
-        ce = ce_loss(block.draft, teacher.argmax(-1), active, position_decay=0.043)
+        el, ce = losses
         loss = 2.7 * el + 0.3 * ce
         optimizer.zero_grad(set_to_none=True)
         loss.backward()

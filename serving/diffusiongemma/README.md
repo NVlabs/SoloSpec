@@ -69,3 +69,27 @@ python3 serving/diffusiongemma/check_sglang.py \
 ```
 
 On GB200, both the chain and the headless tree matched all 32 greedy coding-prompt tokens from a separately launched autoregressive server. Each used three verifier rounds. At temperature 1, the chain used two rounds and the tree used three. Both repeated their own token IDs with seed 1234. Every recorded round used two forward passes. All three servers answered `4` and stopped at turn-end ID 106 on the arithmetic prompt, at both temperatures.
+
+## Train a new adapter in PyTorch
+
+Use the BF16 DiffusionGemma weights, Google Gemma 4 tokenizer and PyTorch environment from the PyTorch section. Supply a UTF-8 text file with one user prompt on each line. The trainer initializes a fresh attention LoRA and generates its targets as it trains. Rank 8 trains 5,744,640 parameters across the same 115 projections as the released rank-512 adapter.
+
+```bash
+printf '%s\n' 'Write a short Python function that reverses a list and explain how it works.' \
+  'Describe why autumn leaves change color.' > gemma-prompts.txt
+PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/train_pytorch.py \
+  --model weights/diffusiongemma-bf16 --stock weights/gemma4-config \
+  --prompts gemma-prompts.txt --output runs/gemma-r8 --rank 8 --steps 3 --lr 3e-5 --max-new-tokens 64
+```
+
+Each step drafts a 32-token block with LoRA enabled. Full-attention layers see the whole block, and sliding-window layers apply Gemma’s window. The frozen causal decoder verifies the proposal with LoRA disabled. Its greedy accepted tokens advance the prompt, and its top-eight token distributions carry into the next draft. AdamW updates only the LoRA matrices using `2.7 × expected-length loss + 0.3 × position-weighted cross-entropy` through the first rejection. The trainer logs both terms and the pre-clipping gradient norm.
+
+Load the saved PEFT weights in a fresh process and compare a held-out prompt against the frozen decoder. `--trained-adapter` validates the trainer’s file digests and model configurations. `--adapter` checks the published rank-512 weights against their fixed digest.
+
+```bash
+PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
+  --model weights/diffusiongemma-bf16 --stock weights/gemma4-config --trained-adapter runs/gemma-r8 \
+  --prompt 'Explain how prefix sums help answer range queries.' --max-new-tokens 32 --check
+```
+
+On GB300, this three-step smoke run changed all 115 zero-initialized LoRA-B matrices. After reload, all 32 prefix-sum tokens matched frozen autoregressive decoding. The arithmetic prompt returned `4` and stopped at token 106. The run validates the training and reload procedure. The released rank-512 adapter was trained for 30,000 steps.
