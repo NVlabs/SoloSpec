@@ -1,6 +1,17 @@
-# SoloSpec training and inference for Qwen3-8B
+# Training
 
-For the released Qwen3.8-27B adapter, use the [on-policy training guide](../docs/TRAINING.md) and [LiteTree inference demo](../docs/PYTORCH.md#reproduce-the-fibonacci-demo).
+SoloSpec trains a draft adapter against a frozen verifier. In the on-policy examples below, the current model generates the continuations while it trains. Use the trainer for the target architecture and the matching tokenizer and projections.
+
+| Model | Training entry point | Saved output and validation |
+| --- | --- | --- |
+| Qwen3.8-27B | [Train a fresh LoRA or continue the released LoRA](../docs/TRAINING.md) | A PEFT adapter. Reload it and compare held-out greedy tokens with the base. Continuation starts a fresh optimizer. |
+| Qwen3.8-27B tree head | [Capture verifier targets and fit the head](../docs/LITETREE_TRAINING.md) | A separate head and config. Reload the head and compare its scores on the captured batch. |
+| Nemotron 3.5 Lightning | [Proposed Model Optimizer trainer, open PR #3838](https://github.com/NVIDIA/Model-Optimizer/pull/3838) | The upstream BF16 training recipe specifies the base and adapter settings. [Recipe at the PR revision](https://github.com/NVIDIA/Model-Optimizer/blob/ee9a276b3caa264ec515781982a2903d4bbe76a5/modelopt_recipes/models/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/speculative_decoding/solospec.yaml) |
+| Qwen3-8B | [Dense PyTorch example](#qwen3-8b) | A PEFT adapter. The example below compares it with greedy AR. |
+
+The Qwen3.8-27B guide documents the distributed rollouts and checkpoint averaging used for the paper. For Model Optimizer’s training launcher and family-specific recipes, see its [SoloSpec integration](https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec).
+
+## Qwen3-8B
 
 Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.
 
