@@ -17,17 +17,29 @@ jobs:
       live: ${{ steps.publish.outputs.live }}
     env:
       GH_TOKEN: ${{ github.token }}
+      STACK_FILTER: is:pr author:h-guo18 head:haoguo/solospec
     steps:
-      - name: Check the eight upstream PRs
+      - name: Check the upstream SoloSpec PR stack
         id: stack
         run: |
+          gh api --method GET --paginate --slurp search/issues \
+            -f q="repo:NVIDIA/Model-Optimizer $STACK_FILTER" -F per_page=100 > "$RUNNER_TEMP/stack.json"
+
+          # Include the original PRs even if their branches disappear from search after merge.
+          numbers=$(jq -er '
+            (map(.items[].number) | unique) as $found
+            | if ($found | length) > 0 and all(.[]; .incomplete_results == false and .total_count == ($found | length))
+              then ($found + [3708, 3835, 3836, 3837, 3838, 3709, 3710, 3711, 3712, 3713, 3714, 3722] | unique[])
+              else error("Empty or incomplete SoloSpec PR search")
+              end' "$RUNNER_TEMP/stack.json")
+
           pending=()
-          for number in 3708 3709 3710 3711 3712 3713 3714 3722; do
+          while read -r number; do
             merged=$(gh api "repos/NVIDIA/Model-Optimizer/pulls/$number" --jq .merged)
             if [[ "$merged" != true ]]; then pending+=("$number"); fi
-          done
+          done <<< "$numbers"
           if (( ${#pending[@]} )); then
-            echo "Waiting for PRs: ${pending[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo "Waiting for upstream PRs to merge: ${pending[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "merged=true" >> "$GITHUB_OUTPUT"
@@ -42,30 +54,36 @@ jobs:
         id: publish
         if: steps.stack.outputs.merged == 'true'
         env:
-          STACK_URL: https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec
-          TRAINING_PR_URL: https://github.com/NVIDIA/Model-Optimizer/pull/3714/files#diff-9f4ff100367b4d39b5650b232928aeba09bdac014ec545fb5a51cf7e41250c39
+          GUIDE_PATH: examples/speculative_decoding/doc/solospec.md
         run: |
-          for path in examples/speculative_decoding/doc/solospec.md examples/speculative_decoding/README.md tools/launcher/README.md; do
-            if curl -fsSL --retry 2 "https://raw.githubusercontent.com/NVIDIA/Model-Optimizer/main/$path" -o "$RUNNER_TEMP/modelopt.md" &&
-               grep -iq solospec "$RUNNER_TEMP/modelopt.md"; then
-              export GUIDE_URL="https://github.com/NVIDIA/Model-Optimizer/blob/main/$path"
-              break
-            fi
-          done
-          : "${GUIDE_URL:?Waiting for SoloSpec documentation on upstream main}"
+          raw="https://raw.githubusercontent.com/NVIDIA/Model-Optimizer/main/$GUIDE_PATH"
+          status=$(curl -sSL --retry 2 -w '%{http_code}' -o "$RUNNER_TEMP/modelopt.md" "$raw")
+          if [[ "$status" == 404 ]]; then
+            echo "Waiting for $GUIDE_PATH on upstream main." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          elif [[ "$status" != 200 ]]; then
+            echo "Could not read $GUIDE_PATH (HTTP $status)." >&2
+            exit 1
+          fi
+          if ! grep -Eiq '^#{1,6}[[:space:]]+.*solospec' "$RUNNER_TEMP/modelopt.md"; then
+            echo "Waiting for SoloSpec instructions in $GUIDE_PATH." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          export GUIDE_URL="https://github.com/NVIDIA/Model-Optimizer/blob/main/$GUIDE_PATH"
 
           python3 - <<'PY'
           import os
           from pathlib import Path
+          from urllib.parse import quote_plus
+
           page = Path("index.html")
           html = page.read_text()
-          pending = [f'href="{os.environ[key]}"' for key in ("TRAINING_PR_URL", "STACK_URL")]
-          new = f'href="{os.environ["GUIDE_URL"]}"'
-          if sum(html.count(link) for link in pending) == 1:
-              for link in pending:
-                  html = html.replace(link, new)
-              page.write_text(html)
-          elif new not in html:
+          stack_url = "https://github.com/NVIDIA/Model-Optimizer/pulls?q=" + quote_plus(os.environ["STACK_FILTER"])
+          old = f'id="modelopt-resource" href="{stack_url}"'
+          new = f'id="modelopt-resource" href="{os.environ["GUIDE_URL"]}"'
+          if html.count(old) == 1:
+              page.write_text(html.replace(old, new))
+          elif html.count(new) != 1:
               raise SystemExit("The resource link changed. Check its current destination.")
           PY
 
@@ -78,7 +96,7 @@ jobs:
           fi
           # A push using GITHUB_TOKEN does not trigger a branch-based Pages build.
           curl -fsSL --retry 2 "https://nvlabs.github.io/SoloSpec/?revision=$(git rev-parse HEAD)" -o "$RUNNER_TEMP/solospec-live.html"
-          if grep -Fq "href=\"$GUIDE_URL\"" "$RUNNER_TEMP/solospec-live.html"; then
+          if grep -Fq "id=\"modelopt-resource\" href=\"$GUIDE_URL\"" "$RUNNER_TEMP/solospec-live.html"; then
             echo "live=true" >> "$GITHUB_OUTPUT"
           else
             gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
