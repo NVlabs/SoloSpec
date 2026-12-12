@@ -7,11 +7,12 @@ import os
 import sys
 from pathlib import Path
 
-from model import NVFP4_SHARDS, causal_text_config, verify_adapter, verify_file
+from model import NVFP4_CONFIG_SHA256, NVFP4_INDEX_SHA256, NVFP4_SHARDS, causal_text_config, verify_adapter, verify_file
 
 
 def prepare_view(source, stock, output):
-    config = causal_text_config(source, stock).copy()
+    config = causal_text_config(source, stock, config_digest=NVFP4_CONFIG_SHA256,
+                                index_digest=NVFP4_INDEX_SHA256).copy()
     quant = json.loads((source / 'config.json').read_text())['quantization_config']
     if quant['quant_method'] != 'modelopt' or quant['quant_algo'] != 'NVFP4':
         raise ValueError('Expected the NVIDIA ModelOpt NVFP4 checkpoint')
@@ -53,9 +54,17 @@ def main():
     mode.add_argument('--tree', action='store_true', help='Verify a 32-node, top-8 candidate tree')
     args = parser.parse_args()
     runtime = args.runtime.resolve(strict=True)
-    verify_file(runtime / 'sglang/python/sglang/srt/dllm/mixin/scheduler.py',
-                'd3e3e8b1028e23e8ce71fe0d7b2caef60eafd30060ed0fd5f4c60f556e036042')
-    env = os.environ.copy()
+    runtime_files = {
+        'srt/dllm/mixin/scheduler.py': 'd3e3e8b1028e23e8ce71fe0d7b2caef60eafd30060ed0fd5f4c60f556e036042',
+        'srt/models/gemma_dllm.py': '5a6d24d5fcc20f4dbf2ae6c6b9cbb9e8739b48a52eccd12e6b3fb228f7dd8a75',
+        'srt/layers/attention/triton_backend.py': '08be6f422561d28f3cce1d6e07f585ea4ecfcd11c3c986818a598edb08eac1d5',
+        'kernels/ops/attention/extend_attention.py': 'b9eb50c7d072cac92bd0738e3c129c8211ea7aab98097de4893e0595879591e5',
+    }
+    for name, digest in runtime_files.items():
+        verify_file(runtime / 'sglang/python/sglang' / name, digest)
+    # Build the documented chain/tree profile even when invoked from another SGLang launcher.
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith(('SGLANG_DLLM_', 'SGLANG_TRITON_EXTEND_'))}
     # The first FlashInfer build compiles the GB200 MoE kernels during warmup.
     env.setdefault('SGLANG_WARMUP_TIMEOUT', '1800')
     public_serving = Path(__file__).resolve().parents[1] / 'sglang_qwen38'
