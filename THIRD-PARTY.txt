@@ -146,3 +146,21 @@ HuggingFaceHub
   License: Apache-2.0
   License copy (including any copyright notices): LICENSES/HuggingFaceHub.txt
   License source: https://raw.githubusercontent.com/huggingface/huggingface_hub/092dc1e0538bd03abc3b649bb07f658a5085605d/LICENSE
+
+Accelerate
+  Project: https://github.com/huggingface/accelerate
+  License: Apache-2.0
+  License copy: LICENSES/Accelerate.txt
+  License source: https://raw.githubusercontent.com/huggingface/accelerate/v1.15.0/LICENSE
+
+Safetensors
+  Project: https://github.com/huggingface/safetensors
+  License: Apache-2.0
+  License copy: LICENSES/Safetensors.txt
+  License source: https://raw.githubusercontent.com/huggingface/safetensors/v0.8.0/LICENSE
+
+Pillow
+  Project: https://github.com/python-pillow/Pillow
+  License: MIT-CMU
+  License copy: LICENSES/Pillow.txt
+  License source: https://raw.githubusercontent.com/python-pillow/Pillow/13.0.0/LICENSE
