@@ -135,7 +135,7 @@
     <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
     <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank. Training at a higher rank and then compressing the learned update with singular value decomposition (SVD) gave better acceptance than training directly at the serving rank.</p>
   </div>
-  <p class="training-walkthrough"><a href="training/qwen3-8b/">Train and run Qwen3-8B in PyTorch <span aria-hidden="true">→</span></a></p>
+  <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md">Train a Qwen3.8-27B draft adapter in PyTorch <span aria-hidden="true">→</span></a></p>
   <div class="modelopt-prs">
     <h3>Open Model Optimizer pull requests</h3>
     <ul>
@@ -274,7 +274,7 @@
         <div class="source-clone" id="source">
           <h3>SoloSpec source code</h3>
           <pre tabindex="0"><code>git clone https://github.com/NVlabs/SoloSpec.git</code></pre>
-          <p class="news-links"><a href="training/qwen3-8b/">PyTorch walkthrough</a> · <a href="downloads/SoloSpec.zip">Download all source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
+          <p class="news-links"><a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md">PyTorch inference walkthrough</a> · <a href="https://github.com/NVlabs/SoloSpec/archive/refs/heads/main.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
         </div>
       </div>
     </section>
@@ -284,7 +284,7 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=ec4542fe2f89"></script>
+  <script src="project.js?v=35ba723e3eca"></script>
   <script src="site.js?v=eb13e36b9abc"></script>
   <script src="results.js?v=24a0fe8fd8e0"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>
