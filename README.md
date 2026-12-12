@@ -15,7 +15,7 @@ python -m solospec.sampled_replay --greedy --trace fibonacci.html
 
 ![Qwen3.8-27B generates the same Fibonacci function in both columns. AR emits one token at a time on the left. Each colored block on the right is one SoloSpec verification step.](docs/assets/qwen38-fibonacci.gif)
 
-Both runs generated the same 101 greedy tokens on one GB300. SoloSpec took **9.15 s** and AR took **10.59 s** (1.16× speedup). This eager PyTorch demo is for visualization. Optimized inference engines can run faster. [Reproduce the demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
+Eager PyTorch demo is for visualization. Optimized inference engines run faster. [Reproduce the demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
 
 To train your own adapter, put one prompt per line in `prompts.txt`. These commands run two on-policy updates and reload the saved adapter for a held-out comparison.
 
