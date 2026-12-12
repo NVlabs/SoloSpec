@@ -60,7 +60,7 @@ Run these checks against an idle server. Each one prints the generated text and 
 
 To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The default prompt requires three first-occurrence tokens in three different verified blocks for each temperature. Each token is tested with the cap just before, at and just after it, for 18 cases total. A stop before the cap must return `stop` with the requested token ID and a trace showing that the verifier accepted another token after it in the same block. A stop at or after the cap returns `length`. With a custom `--prompt`, the checker tests one to three eligible blocks per temperature and reports the number of cases.
 
-The short seeded request repeated token for token on one server. The same request produced different sampled text across fresh GB200 launches. The greedy output matched across those launches.
+The 32-token sequence prompt repeated token for token on one server. Earlier fresh GB200 launches produced different sampled text for that prompt, while the greedy output matched. In a separate 256-token coding test, two fresh GB200 servers reproduced every output ID for seed 1234, including after an unrelated request. Changing the seed to 4321 changed the output. All 366 sampled rounds in that test used the learned head and the device sampler.
 
 ### GB200 coding benchmark
 
