@@ -9,8 +9,9 @@ import time
 
 import torch
 
+from . import ADAPTER_ID, BASE_ID
 from .decode import load_model, save_replay
-from .rollout import blocks, encode_prompt
+from .rollout import blocks, encode_prompt, eos_token_ids
 
 
 PROMPT = "Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring."
@@ -55,7 +56,9 @@ class Sampler:
 @torch.inference_mode()
 def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
     prefix = encode_prompt(model, tokenizer, prompt)
-    eos = tokenizer.eos_token_id
+    stop_ids = eos_token_ids(model, tokenizer)
+    ar_terminal = None
+    spec_stops = []
     ar, spec = [], []
 
     def start_clock():
@@ -70,7 +73,8 @@ def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
             out = model(input_ids=inputs, past_key_values=cache, use_cache=True, logits_to_keep=1)
             logits = out.logits[0, -1]
             token = int(logits.argmax()) if greedy else sampler.first(logits)
-            if token == eos:
+            if token in stop_ids:
+                ar_terminal = token
                 break
             ar.append({"time": time.perf_counter() - start, "ids": [token]})
             cache = out.past_key_values
@@ -85,11 +89,12 @@ def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
     sampler = None if greedy else Sampler(prefix.device, seed)
     start = start_clock()
     shown = 0
-    for block in blocks(model, tokenizer, prefix, 32, limit, sampler=sampler, on_first=first_token):
+    for block in blocks(model, tokenizer, prefix, 32, limit, sampler=sampler,
+                        on_first=first_token, on_eos=spec_stops.append):
         # The first token of this block was visible at prefill or as the preceding bonus.
         tail = block.emitted[1:]
         shown += len(block.emitted)
-        if len(block.emitted) == 1 + block.accepted and shown < limit and block.bonus != eos:
+        if len(block.emitted) == 1 + block.accepted and shown < limit and block.bonus not in stop_ids:
             tail = [*tail, block.bonus]
         spec.append({"time": time.perf_counter() - start, "ids": tail})
     torch.cuda.synchronize(prefix.device)
@@ -100,7 +105,9 @@ def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
         for event in events:
             tokens.extend(event["ids"])
             event["text"] = tokenizer.decode(tokens, skip_special_tokens=True)
-    run = {"prompt": prompt, "ar": ar, "blocks": spec, "ar_end": ar_end, "spec_end": spec_end}
+    spec_terminal = next(iter(spec_stops), None)
+    run = {"prompt": prompt, "ar": ar, "blocks": spec, "ar_end": ar_end, "spec_end": spec_end,
+           "ar_terminal_id": ar_terminal, "verifier_terminal_id": spec_terminal}
     if greedy:
         ar_ids = [token for event in ar for token in event["ids"]]
         spec_ids = [token for event in spec for token in event["ids"]]
@@ -109,6 +116,8 @@ def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
                          min(len(ar_ids), len(spec_ids)))
             raise ValueError(f"Greedy outputs differ at output token {first + 1} "
                              f"(AR: {ar_ids[first:first + 1]}, SoloSpec: {spec_ids[first:first + 1]}).")
+        if ar_terminal != spec_terminal:
+            raise ValueError(f"Greedy stopping IDs differ (AR {ar_terminal}, SoloSpec {spec_terminal}).")
         run["matches"] = True
     else:
         run["sampling"] = {"temperature": 1, "top_k": 20, "top_p": 0.95, "seed": seed}
@@ -117,8 +126,10 @@ def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="Qwen/Qwen3.8-27B")
-    parser.add_argument("--adapter", default="nvidia/Qwen3.8-27B-SoloSpec")
+    parser.add_argument("--model", default=BASE_ID)
+    parser.add_argument("--model-revision", help="Hub revision for the base model.")
+    parser.add_argument("--adapter", default=ADAPTER_ID)
+    parser.add_argument("--adapter-revision", help="Hub revision for the chain adapter.")
     parser.add_argument("--prompt", default=PROMPT)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument("--greedy", action="store_true", help="Use argmax and require identical token IDs.")
@@ -128,7 +139,8 @@ def main():
     args = parser.parse_args()
     if args.max_new_tokens < 1:
         parser.error("--max-new-tokens must be positive")
-    model, tokenizer = load_model(args.model, args.adapter, dtype=getattr(torch, args.dtype))
+    model, tokenizer = load_model(args.model, args.adapter, dtype=getattr(torch, args.dtype),
+                                  revision=args.model_revision, adapter_revision=args.adapter_revision)
     record(model, tokenizer, "Hello!", 16, args.seed, greedy=args.greedy)
     run = record(model, tokenizer, args.prompt, args.max_new_tokens, args.seed, greedy=args.greedy)
     run["dtype"] = args.dtype

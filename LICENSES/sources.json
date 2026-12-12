@@ -175,6 +175,14 @@
       "source": "https://raw.githubusercontent.com/python-pillow/Pillow/13.0.0/LICENSE",
       "file": "LICENSES/Pillow.txt",
       "sha256": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b"
+    },
+    {
+      "component": "NumPy",
+      "repository": "numpy/numpy",
+      "ref": "v2.5.3",
+      "source": "https://raw.githubusercontent.com/numpy/numpy/v2.5.3/LICENSE.txt",
+      "file": "LICENSES/NumPy.txt",
+      "sha256": "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491"
     }
   ],
   "upstream_notice_copies": [

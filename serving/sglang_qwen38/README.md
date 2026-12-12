@@ -8,7 +8,9 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 |---|---|
 | `patches/sglang-solospec.patch` | Diff against upstream SGLang commit [`fec61318`](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) (2026-07-17). |
 | `patches/flashinfer-0.6.15-solospec.patch` | Diff to 3 Python files of `flashinfer_python==0.6.15`. |
-| `setup.sh` | Fetches the base SGLang commit and the FlashInfer wheel, then applies both patches. |
+| `setup.sh --litetree` | Builds SGLang with the SoloSpec and LiteTree patches and prepares FlashInfer. |
+| `launch_litetree.py` | Starts the NVFP4 target with the matched rank-128 adapter and learned head. |
+| `check_litetree.py` | Sends a generation request and counts its learned-head verification rounds. |
 | `launch_qwen38_solospec.sh` | Starts the validated FP8, rank-512, two-pass tree-verification configuration. |
 | `runtime_overrides/sitecustomize.py` | Import shims for the container (hides the prebuilt FlashInfer JIT/cubin packages; stubs `sgl_kernel` names missing in 0.4.6.post1). |
 
@@ -25,7 +27,47 @@ docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=
   --shm-size=16g --mount "type=bind,source=$PWD,target=/work" --workdir /work "$IMAGE" bash
 ```
 
-## Run one request
+## Serve with LiteTree
+
+Use the same rank-128 adapter and head as the [PyTorch Fibonacci demo](../../docs/PYTORCH.md#reproduce-the-fibonacci-demo). SGLang serves the NVFP4 target on one GB200. At startup, the launcher verifies the paired weight files and target shards. The scorer reads and checks the frozen embedding from the target’s safetensors.
+
+From the repository root inside the container, run
+
+```bash
+cd serving/sglang_qwen38
+bash setup.sh --litetree "$PWD/runtime"
+python3 launch_litetree.py --pair nvidia/Qwen3.8-27B-SoloSpec --revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --runtime "$PWD/runtime" --output "$PWD/run"
+```
+
+For a staged snapshot, pass its directory to `--pair`. A Hub ID can also take `--revision`. The launcher downloads `nvidia/Qwen3.8-27B-NVFP4` at revision `482ca0f3832238542f8f5295dde86b5f22711d80`. Use `--model-dir` for a local copy of that revision. The first launch compiles the kernels.
+
+Once the server is ready, open another shell in the same container and send a request
+
+```bash
+cd /work/serving/sglang_qwen38
+python3 check_litetree.py --stats "$PWD/run/stats.jsonl"
+```
+
+Run this check against an idle server. It compares the token counts in the streamed output blocks with the learned-head route records for that request and prints the generated text. Coalesced stream events or missing route records make the check fail. Add `--temperature 1 --seed 1234` to check a sampled request.
+
+The short seeded request repeated token for token on one server. The same request produced different sampled text across fresh GB200 launches. The greedy output matched across those launches.
+
+### GB200 coding benchmark
+
+We served 71 coding prompts with the same NVFP4 target using ordinary SGLang autoregressive decoding (AR) and the SoloSpec patch with the rank-128 adapter and matched LiteTree head. Each run used one GB200, batch size one, thinking off, temperature 1, top-k 20, top-p 0.95 and a 1,024-token limit. Request seeds ran from 1234 to 1304 in prompt order. The two sampling implementations produced different texts on all 71 prompts.
+
+| Runtime | Completion tokens | Decode tokens/s | End-to-end tokens/s |
+| --- | ---: | ---: | ---: |
+| Ordinary SGLang AR | 27,133 | 168.29 (1.00×) | 155.65 (1.00×) |
+| SoloSpec patch, first GB200 | 28,005 | 541.88 (3.22×) | 403.55 (2.59×) |
+| SoloSpec patch, second GB200 | 28,005 | 540.00 (3.21×) | 402.51 (2.59×) |
+| Our GB200 reference run, research runtime | 28,005 | 546.78 | — |
+
+Decode throughput divides API completion tokens by the summed time after the first returned content. End-to-end throughput includes time to first content. The multiples compare each patch run with ordinary AR on these 71 prompts. The paper’s charts use a tuned AR baseline for each hardware and workload combination.
+
+Both patch runs matched all 71 completion texts from our GB200 reference run. Each used the learned head for all 2,735 verifier rounds, averaging 10.24 API completion tokens per round. The original RTX PRO 6000 research run on the same prompts and seed sequence returned 29,589 tokens. Its 3,087 rounds averaged 9.59 API completion tokens or 9.652 server-counted block tokens.
+
+## Serve with the rank-512 adapter
 
 From the repository root, in the environment above, download the FP8 target and the two-pass LoRA weights. The launcher reads local files and starts SGLang in offline mode.
 
@@ -55,7 +97,7 @@ curl --fail-with-body http://127.0.0.1:30000/generate \
 
 The response contains generated text in the `text` field. The launcher writes per-block acceptance statistics under `OUT_DIR`. This configuration uses tree verification without a learned LiteTree scoring head.
 
-## Validation
+## Rank-512 validation
 
 **Startup and generation, December 11, 2026.** We pulled the image by its public digest on a GB200, compiled from empty caches and sent two greedy generation requests. The server-info endpoint and both requests returned HTTP 200. Each request produced the same 16 tokens as a separate run using the archived image. The sequence prompt above continued with `four, five, six, seven, eight, nine, ten, eleven,`. The server logged the SoloSpec device pipeline and wrote six per-block records.
 
