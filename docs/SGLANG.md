@@ -26,6 +26,8 @@ For long contexts, profile cache reads and writes as well as compute. Sparse att
 2. Run this check at concurrency one. The Qwen patch records the first request ID in a batch. Join the route records to the streaming response by request ID. For each round, compare the source of the verified tree and the number of committed tokens with the emitted block. The last block may be clipped by EOS or the token limit. If the native response exposes `spec_verify_ct`, compare it to the round count. With a coalescing proxy, collect the native scheduler iterations or run the checker directly against the server.
 3. Run `python3 test_check_litetree.py` from the same directory. This CPU fixture calls the route validator with a missing record and a stock fallback. The live checker validates the configured provider path for each observed block. The launcher checks the model file hashes before starting the worker. [Checker](../serving/sglang_qwen38/check_litetree.py) · [Qwen provider and graph warmup](../serving/sglang_qwen38/litetree_provider.py)
 
+Choose a token whose first occurrence falls inside a multi-token accepted block. Set it as a stop token and request lengths one below, equal to and one above its position. Compare the raw output IDs and finish reason at each limit. This catches a scheduler that clips the block at the token budget after it has already passed a stop. [Qwen block-stop check](../serving/sglang_qwen38/check_litetree_stops.py)
+
 ## Read the profile
 
 | Trace symptom | Experiment | Correctness check |

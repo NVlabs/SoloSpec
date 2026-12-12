@@ -16,6 +16,8 @@ Compare reference and port on a short greedy prompt, first-position rejection, a
 
 ## Profile a Nemotron-H worker
 
+Use the HTTP completion ID to join a request to its worker trace. Count learned head forwards during proposal, learned callbacks during verification, and trees where two nodes share a parent. These counts distinguish scoring from branching. On the GB200 Lightning example, the 48-token creative-writing request exercises all three. [Run the request and inspect its parents](../serving/vllm/nemotron-lightning/README.md#trace-a-learned-tree-for-one-request)
+
 The Lightning walkthrough combines two pinned upstream PR revisions and verifies the adapter, head and routing configuration before launch. Check one greedy and one seeded request against the same NVFP4 target. For shared routing, record the chosen expert IDs in each retained MoE layer and confirm every row of a draft block reads the same six. When you change a tree kernel, compare the emitted parents and the committed path as well as the token stream. [Lightning setup and requests](../serving/vllm/nemotron-lightning/README.md)
 
 

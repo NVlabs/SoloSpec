@@ -13,6 +13,8 @@ Start with one adapter, one supported target revision and one short text prompt.
 
 Exercise a rejection at the first and middle positions, full acceptance, EOS inside the proposal, and a token budget shorter than a block. Record proposal IDs, parent indices for trees, target decisions, emitted IDs and the verified prefix length. Replay the next block. Under sampling, compare distributions over multiple seeds; equal seeds alone do not establish exactness. For a greedy mismatch, inspect the logit margin before attributing a near tie to a cache bug.
 
+When greedy IDs first differ, save the common prefix and the top two verifier logits from each engine path. Force that prefix through a fresh prefill, a one-token decode and a block verify. A change in token ranking on the frozen target narrows the investigation to how that target was executed. For sampled decoding, rerun the same seed before and after an unrelated request to detect reliance on process-wide random state.
+
 ## Replay a branch before optimizing it
 
 Construct this test in the engine you are porting. Use one verified prefix and a five-node tree. Use the pending root A and give it two children, B and C. D follows B and E follows C. Check D’s verifier logits against a fresh forward pass on `prefix + A B D` and E’s on `prefix + A C E`. Mutate the token at B and rerun E. E’s logits should agree within the reference precision. This exercises the path mask, position IDs, and branch-local state together.
