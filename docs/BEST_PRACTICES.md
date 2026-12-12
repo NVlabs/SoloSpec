@@ -30,6 +30,8 @@ Log a stable request ID, round number, parent indices, proposed IDs, accepted pa
 
 Read the draft-only projection names and carry source from the export. Match the tokenizer, vocabulary, mask token, block width, and stopping set to the base revision. For a diffusion-trained target, establish whether the reference verifies causally or performs native denoising before selecting your baseline. For a hybrid target, include all recurrent states in the equality check. If a draft pass uses shared experts, compare its expert indices and accepted length with the adapter’s trained routing rule while keeping the verifier’s ordinary routing intact.
 
+For DiffusionGemma, include a held-out prompt longer than the sliding attention window and check the tokens at its boundary. The Lightning example rebuilds each candidate path with the frozen verifier, so a port can compare its accepted tokens and tree parents with a short, inspectable reference. [DiffusionGemma PyTorch](../serving/diffusiongemma/README.md#pytorch) · [Lightning PyTorch](../serving/nemotron_lightning/README.md#run-the-released-pair)
+
 ## Measure the deployment configuration
 
 Use a tuned autoregressive baseline on the same hardware and target precision. Warm up both paths, fix prompt and output limits, and keep prefill separate. Record target and adapter hashes, tree head if used, engine version, batch/concurrency, and temperature. For each arm report:

@@ -20,6 +20,8 @@ Choose the engine and the exact model in the table. Each walkthrough identifies 
 
 ## vLLM
 
-Nemotron 3.5 Lightning's released 125K adapter and learned head have a model-specific [vLLM walkthrough](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec/blob/a645ce8a10ec1381eca57e21640af289b31e68b2/USAGE.md). It uses a pinned build from open draft PR #71391. The base worker and draft kernels are developed in separate open PRs. [Base worker](https://github.com/vllm-project/vllm/pull/71887) · [Draft kernels](https://github.com/vllm-project/vllm/pull/71888) · [Tree head](https://github.com/vllm-project/vllm/pull/71391)
+| Model | Configuration | Run it |
+| --- | --- | --- |
+| Nemotron 3.5 Lightning 30B-A3B | NVFP4 target, rank-512 adapter, block-shared expert routing and its matched learned head | [Install, launch and check a request](vllm/nemotron-lightning/README.md) · [Model card](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec) |
 
 For a new model, capture a reference block before tuning its kernels. [Best practices](../docs/BEST_PRACTICES.md) · [SGLang tuning](../docs/SGLANG.md) · [vLLM tuning](../docs/VLLM.md)
