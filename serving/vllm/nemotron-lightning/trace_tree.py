@@ -46,8 +46,10 @@ class TraceTreeWorker:
             before = score_calls.item()
             result = propose(speculator, input_batch, *args, **kwargs)
             forwards = score_calls.item() - before
-            if forwards:
-                record("score", input_batch, forwards=forwards)
+            parents = []
+            if forwards and len(input_batch.req_ids) == 1 and speculator.tree is not None:
+                parents = speculator.tree.parent[0].tolist()
+            record("score", input_batch, forwards=forwards, proposed_parents=parents)
             return result
 
         @wraps(verify)
@@ -71,8 +73,15 @@ class TraceTreeWorker:
             finally:
                 if attached:
                     tree.on_accept = callback
-            parents = tree.parent[0].tolist() if learned else []
-            record("verify", input_batch, prefill=bool(input_batch.has_prefill), learned=learned, parents=parents)
+            active_nodes = None
+            parents = []
+            if not input_batch.has_prefill and len(input_batch.req_ids) == 1:
+                offsets = input_batch.cu_num_logits
+                active_nodes = int((offsets[1] - offsets[0]).item())
+                if learned:
+                    parents = tree.parent[0, :active_nodes].tolist()
+            record("verify", input_batch, prefill=bool(input_batch.has_prefill), learned=learned,
+                   active_nodes=active_nodes, parents=parents)
             return result
 
         with ExitStack() as hooks:
@@ -85,38 +94,93 @@ class TraceTreeWorker:
         self._solospec_tree_trace.close()
 
 
+def valid_tree(parents):
+    return bool(parents) and parents[0] == -1 and all(
+        0 <= parent < child for child, parent in enumerate(parents[1:], start=1)
+    )
+
+
 def summarize(trace, request_id):
-    decode = []
-    prefill = 0
-    forwards = 0
+    forwards = prefill = decode = learned = proven = branched = 0
+    pending = []
+    worker_ids = set()
+    first_branch = None
     with trace.open(encoding="utf-8") as stream:
         for line in stream:
             event = json.loads(line)
-            if not any(name == request_id or name.startswith(request_id + "-") for name in event["requests"]):
-                continue
+            names = event["requests"]
+            matches = {name for name in names if name == request_id or name.startswith(request_id + "-")}
+            if not matches or len(names) != 1:
+                # Another request can overwrite the worker's shared tree buffer.
+                pending.clear()
+                if not matches:
+                    continue
+            worker_ids.update(matches)
             if event["event"] == "score":
                 forwards += event["forwards"]
-            elif event["prefill"]:
+                pending.append(event)
+                continue
+            if event["event"] != "verify":
+                raise ValueError(f"Unexpected trace event {event['event']!r}.")
+            score = pending[0] if len(pending) == 1 else {}
+            pending.clear()
+            if event["prefill"]:
                 prefill += 1
-            else:
-                decode.append(event)
+                continue
+            decode += 1
+            learned += int(event["learned"])
+            parents = event["parents"]
+            active = event.get("active_nodes")
+            proposed = score.get("proposed_parents", [])
+            # The pinned worker replaces an invalid proposal with a chain.
+            # Check the original full proposal, then compare only verified rows.
+            if (len(names) == 1 and score.get("requests") == names and score.get("forwards") == 1
+                    and event["learned"] and active == len(parents) and valid_tree(proposed)
+                    and valid_tree(parents) and parents == proposed[:active]):
+                proven += 1
+                if len(set(parents[1:])) < len(parents) - 1:
+                    branched += 1
+                    if first_branch is None:
+                        first_branch = parents
     if not decode:
         raise ValueError(f"No speculative decode steps recorded for {request_id} in {trace}.")
-    learned = [event["parents"] for event in decode if event["learned"]]
-    branches = [parents for parents in learned if len(set(parents[1:])) < len(parents) - 1]
-    return {"request_id": request_id, "head_forwards": forwards, "prefill_calls_with_drafts": prefill, "decode_calls": len(decode),
-            "learned_calls": len(learned), "branched_calls": len(branches),
-            "first_branched_parents": branches[0] if branches else None}
+    return {
+        "request_id": request_id,
+        "worker_request_ids": sorted(worker_ids),
+        "head_forwards": forwards,
+        "prefill_calls_with_drafts": prefill,
+        "decode_calls": decode,
+        "learned_calls": learned,
+        "proven_learned_calls": proven,
+        "branched_calls": branched,
+        "first_branched_parents": first_branch,
+    }
+
+
+def require_learned(summary, require_branch=False):
+    if len(summary["worker_request_ids"]) != 1:
+        raise ValueError("Run one completion at a time to trace a single worker request.")
+    if summary["proven_learned_calls"] != summary["decode_calls"]:
+        raise ValueError(
+            "Each decode needs one preceding learned forward, its unchanged active parents, "
+            "and the learned acceptance callback. Re-record older traces with this extension."
+        )
+    if require_branch and not summary["branched_calls"]:
+        raise ValueError("No verified learned tree contained two children with the same parent.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace", type=Path, required=True, help="Worker JSONL trace.")
     parser.add_argument("--response", type=Path, required=True, help="Saved /v1/completions JSON response.")
-    parser.add_argument("--require-branch", action="store_true", help="Fail unless the verifier used a branched learned tree.")
+    parser.add_argument("--require-all-learned", action="store_true", help="Check the learned route on every traced decode.")
+    parser.add_argument("--require-branch", action="store_true", help="Also require a branch among the verified nodes.")
     args = parser.parse_args()
     response = json.loads(args.response.read_text())
     summary = summarize(args.trace, response["id"])
     print(json.dumps(summary, indent=2))
-    if args.require_branch and not (summary["head_forwards"] and summary["branched_calls"]):
-        raise SystemExit("The trace must contain both a learned scoring pass and a verified branch for this request.")
+    if args.require_all_learned or args.require_branch:
+        try:
+            require_learned(summary, args.require_branch)
+        except ValueError as error:
+            raise SystemExit(str(error))

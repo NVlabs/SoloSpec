@@ -57,7 +57,7 @@ Read the counters before and after each request to measure draft rounds, propose
 
 ## Trace a learned tree for one request
 
-For a diagnostic run, restart the tree server inside the container with the worker extension enabled. Keep the same prepared adapter and runtime. The extension counts calls to the learned scoring network on the GPU, including CUDA graph replay. It records which request received those scores and which node parents the verifier checked. The trace synchronizes the GPU, so use the ordinary server command above for timing.
+For a diagnostic run, restart the tree server inside the container with the worker extension enabled. Keep the same prepared adapter and runtime. The extension counts calls to the learned scoring network on the GPU, including CUDA graph replay. It records the proposed parents and the active verifier rows for the same worker request. The trace synchronizes the GPU, so use the ordinary server command above for timing.
 
 ```bash
 export PYTHONPATH="/data/runtime:/recipe${PYTHONPATH:+:$PYTHONPATH}"
@@ -70,7 +70,7 @@ vllm serve /data/base --served-model-name lightning \
   --speculative-config '{"method":"solospec","num_speculative_tokens":7,"speculator_options":{"adapter_path":"/data/adapter"}}'
 ```
 
-In a second terminal on the host, send the 48-token train-station prompt. The report selects trace events for the returned completion ID. `head_forwards` counts completed scoring passes while that request was proposing a block. `learned_calls` counts the verifier invoking the scorer’s acceptance callback. A branched call has two or more children with the same parent. Node 0 is the root and has parent `-1`.
+In a second terminal on the host, send the 48-token train-station prompt. The report uses the returned completion ID. For every recorded speculative decode, `--require-all-learned` checks that a single scoring forward produced a valid parent tree, the verifier used its active rows unchanged, and the learned acceptance callback ran. Prefill steps with placeholder drafts are counted separately. `--require-branch` also checks that at least one verified tree had two children with the same parent. Node 0 is the root and has parent `-1`.
 
 ```bash
 DATA="${SOLOSPEC_DATA:?Set SOLOSPEC_DATA to the same absolute directory}"
@@ -94,7 +94,7 @@ Each completion below returned 28 token IDs. We repeated every request with the 
 
 Only the 28th sampled linear token differed, with ID 1045 from the chain and ID 1784 from the autoregressive server. The linear reader uses vLLM rejection sampling. The tree reader draws the target token for each position and matches it along the tree. These procedures can produce different individual tokens at the same seed. [Linear sampler](https://github.com/vllm-project/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/vllm/v1/worker/gpu/spec_decode/rejection_sampler.py) · [Tree sampler](https://github.com/vllm-project/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/vllm/v1/worker/gpu/spec_decode/tree_utils/acceptor.py)
 
-For the 48-token train-station prompt, the paired GB200 servers reported the following changes in their Prometheus scheduler counters. A second cold start of the tree server reproduced the branched path and gave a different acceptance count.
+For the 48-token train-station prompt, the paired GB200 servers reported the following changes in their Prometheus scheduler counters. A second start of the tree server gave a different acceptance count.
 
 | 48-token run | Draft rounds | Accepted / proposed |
 | --- | ---: | ---: |
@@ -102,7 +102,11 @@ For the 48-token train-station prompt, the paired GB200 servers reported the fol
 | Linear chain on the same allocation | 23 | 25 / 161 |
 | Learned tree on a second server start | 16 | 34 / 112 |
 
-The worker trace on that second start recorded 17 scoring forwards and 17 learned verification calls for the completion ID. All 17 trees branched. The first parent array was `[-1, 0, 1, 1, 1, 0, 1, 2]`. The worker trace counts executed calls for the request. Prometheus reports the scheduler’s draft counters.
+The original trace on that second start recorded 17 scoring forwards and 17 learned verification callbacks for the completion ID. Those 17 worker calls and the 16 Prometheus rounds describe the same 48-token completion. The scheduler counts accepted draft tokens before applying the output limit and can discard an in-flight result for a finished request. Use the response token IDs for the returned length and the worker trace for executed verifications. [Pinned vLLM scheduler](https://github.com/vllm-project/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/vllm/v1/core/sched/scheduler.py#L2582-L2666)
+
+In a fresh run with the trace command above, the learned head supplied all 17 verified trees for the 48-token response. Sixteen had a branch among the verified rows. The worker ran the scoring network 18 times, including one final proposal that never reached verification. On a four-token greedy request, the verifier used both learned proposals and each selected tree was a chain.
+
+A fixed seed did not always reproduce the 48-token text on an ordinary worker. With prefix caching disabled and one request in flight, one server reproduced all 48 IDs on four runs. A second server, warmed with seed 2718, reproduced seed 1246 on an immediate repeat. After intervening requests its third token changed from 1256 to 1065. The next repeat recovered the original 48 IDs.
 
 A separate run loaded the released 19-tensor head after an anonymous Hub download. Across five requests, the worker used the learned head in all 37 verification calls. In 25 calls at least two nodes shared a parent.
 
