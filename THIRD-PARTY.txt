@@ -102,6 +102,13 @@ the serving projects above. Transitive packages, container contents, CUDA and
 model/data downloads remain subject to the licenses supplied with those artifacts.
 These references are not a complete inventory of an installed container.
 
+vLLM (Nemotron Lightning serving recipe)
+  Use: The reader downloads and combines the public SoloSpec tree and shared-routing revisions on the user's machine. It uses the compiled libraries in the documented vLLM image.
+  Tree revision: https://github.com/askliar/vllm/commit/40bf9672f46dc485bb08519dd16d1e6876934500
+  Routing revision: https://github.com/askliar/vllm/commit/f49c23c6d0d1f20a8776bbb2f7e09f2a7fecb5d8
+  License: Apache-2.0, with the notices in each upstream file.
+  License copy: LICENSES/vLLM.txt
+
 NumPy
   Use: Separately installed Python dependency for constructing LiteTree training targets and checking tensor bytes. The training example was tested with NumPy 2.5.3.
   Project: https://github.com/numpy/numpy
