@@ -43,17 +43,21 @@ class Block:
     emitted: list[int]
 
 
-def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_first=None, on_eos=None):
+def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_first=None, on_eos=None,
+           mask_token='<|fim_pad|>', draft_mask=None, prefix_cache=None):
     """Yield one proposal, its verifier logits, and the verified output token IDs per round.
 
     The default is greedy. The sampled replay supplies its proposal and acceptance rules
     and records the prefill token through on_first. Only the draft forward has a gradient in training. Each new prefix is built from
     committed token IDs. Recomputing its base state keeps speculative Gated DeltaNet
     recurrence and KV entries separate from the next round's verified prefix.
+
+    Families can supply their mask token, a function that builds per-layer draft masks,
+    and a factory for a fresh prefix cache. The default uses the Qwen mask and cache.
     """
-    mask_id = tokenizer.convert_tokens_to_ids("<|fim_pad|>")
-    if tokenizer.convert_ids_to_tokens(mask_id) != "<|fim_pad|>":
-        raise ValueError("the tokenizer must provide <|fim_pad|>")
+    mask_id = tokenizer.convert_tokens_to_ids(mask_token)
+    if tokenizer.convert_ids_to_tokens(mask_id) != mask_token:
+        raise ValueError(f'the tokenizer must provide {mask_token}')
     stop_ids = eos_token_ids(model, tokenizer)
     device = prefix.device
     topk = 8
@@ -65,7 +69,8 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
 
     while generated < max_new_tokens:
         with torch.no_grad(), model.disable_adapter():
-            prefill = model(input_ids=prefix, use_cache=True, logits_to_keep=1)
+            cache_args = {'past_key_values': prefix_cache()} if prefix_cache else {}
+            prefill = model(input_ids=prefix, use_cache=True, logits_to_keep=1, **cache_args)
             if pending is None:
                 logits = prefill.logits[0, -1]
                 pending = int(logits.argmax()) if sampler is None else sampler.first(logits)
@@ -81,6 +86,8 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
 
         # An all-visible additive mask lets every draft query attend to the entire block.
         mask = inputs.new_zeros((1, 1, width, prefix.size(1) + width))
+        if draft_mask is not None:
+            mask = draft_mask(model, mask, prefix.size(1), width)
         draft = model(inputs_embeds=inputs, past_key_values=prefill.past_key_values,
                       attention_mask=mask, use_cache=True).logits
         draft[..., mask_id] = -1e4

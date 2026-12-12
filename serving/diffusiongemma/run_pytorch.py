@@ -10,7 +10,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoConfig, AutoTokenizer, Gemma4ForConditionalGeneration
 
-from model import causal_text_config, verify_adapter
+from model import causal_text_config, verify_adapter, verify_trained_adapter
 
 
 def load_decoder(weights, stock):
@@ -39,7 +39,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, required=True, help='Google BF16 DiffusionGemma snapshot')
     parser.add_argument('--stock', type=Path, required=True, help='Gemma 4 26B configuration and tokenizer')
-    parser.add_argument('--adapter', type=Path, required=True)
+    adapter = parser.add_mutually_exclusive_group(required=True)
+    adapter.add_argument('--adapter', type=Path, help='Public rank-512 adapter, checked against its published digest')
+    adapter.add_argument('--trained-adapter', type=Path, help='Local adapter and receipt saved by train_pytorch.py')
     parser.add_argument('--prompt', required=True)
     parser.add_argument('--max-new-tokens', type=int, default=64)
     parser.add_argument('--temperature', type=float, default=0)
@@ -53,9 +55,12 @@ def main():
                       SAMPLING_TOP_K='20', SAMPLING_TOP_P='0.95')
     from solospec_eval_full.arms import LaneRouter, run_arm_ar, run_two_pass_verifier_carry
 
-    verify_adapter(args.adapter)
+    if args.trained_adapter:
+        verify_trained_adapter(args.trained_adapter, args.model, args.stock)
+    else:
+        verify_adapter(args.adapter)
     base = load_decoder(args.model, args.stock)
-    model = PeftModel.from_pretrained(base, args.adapter).eval()
+    model = PeftModel.from_pretrained(base, args.trained_adapter or args.adapter).eval()
     for module in model.modules():
         if hasattr(module, 'lora_A') and hasattr(module, 'lora_B'):
             module.lora_A.to(dtype=torch.bfloat16)
