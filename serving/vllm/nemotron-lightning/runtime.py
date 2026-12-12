@@ -15,11 +15,11 @@ import tarfile
 import tempfile
 from urllib.request import urlopen
 
-# The tree and routing branches were both based on the same Nemotron-H implementation.
+# Each pin identifies a Git commit and the SHA-256 of the extracted vllm/ files.
 PINS = {
-    "common": ("272c94a30c62cfcc9ba6a2ec23a3f283853cebf8", "f56d98024eb45c8ca3c17cd61b27345eff25082881f4fda640ddbe2dfacb2ea3"),
-    "tree": ("40bf9672f46dc485bb08519dd16d1e6876934500", "f3e4418b350a58270bcece309f692c2eec509321463ea07f993479464506a145"),
-    "routing": ("f49c23c6d0d1f20a8776bbb2f7e09f2a7fecb5d8", "e46a817b3ba6b0e0cdc6e872839ccd049749486e0338a93f22baa7ae97f8a02e"),
+    "common": ("272c94a30c62cfcc9ba6a2ec23a3f283853cebf8", "d6e1eaa8164a2949c59322c7bf22a1af1aebbd944aa43a984fe1104a7a2f0c20"),
+    "tree": ("40bf9672f46dc485bb08519dd16d1e6876934500", "fb0d9d587b5a555dd2196a1ceb52104b907a74c8d93aecf7bb0045c977a0c213"),
+    "routing": ("f49c23c6d0d1f20a8776bbb2f7e09f2a7fecb5d8", "8814519120ace28639226b34c5678ffbef3642399ba092d6ec6441c7dbe54b0b"),
 }
 WHEEL_VERSION = "0.35.0rc1.dev376+g899943466"
 SOURCE_DIGEST = "bfa69fc124d42706a0dd8180fa13fec640fd68c264753761eaaaa4425710cfe0"
@@ -32,32 +32,37 @@ UNION_FILES = {
 }
 
 
-def read_package(cache, role):
-    commit, expected = PINS[role]
-    archive = cache / f"vllm-{commit}.tar.gz"
-    if not archive.is_file():
-        url = f"https://codeload.github.com/askliar/vllm/tar.gz/{commit}"
-        with tempfile.TemporaryDirectory(dir=cache) as tmp:
-            download = Path(tmp) / "source.tar.gz"
-            with urlopen(url, timeout=90) as response, download.open("wb") as output:
-                shutil.copyfileobj(response, output)
-            if hashlib.sha256(download.read_bytes()).hexdigest() != expected:
-                raise ValueError(f"The {role} download does not match the published archive.")
-            os.replace(download, archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
-        raise ValueError(f"SHA-256 mismatch for {archive}.")
+def extract_package(archive, role, commit, expected):
     package = {}
     with tarfile.open(archive, "r:gz") as source:
         for member in source:
             parts = PurePosixPath(member.name).parts
             if parts[:2] != (f"vllm-{commit}", "vllm") or not member.isfile():
                 continue
-            if ".." in parts:
+            name = "/".join(parts[1:])
+            if ".." in parts or name in package:
                 raise ValueError(f"Unexpected archive path {member.name}.")
             with source.extractfile(member) as contents:
-                package["/".join(parts[1:])] = contents.read()
+                package[name] = contents.read()
+    actual = package_hash(package.items())
+    if actual != expected:
+        raise ValueError(f"The {role} vllm/ source tree has SHA-256 {actual}. Expected {expected}.")
     return package
 
+
+def read_package(cache, role):
+    commit, expected = PINS[role]
+    archive = cache / f"vllm-{commit}.tar.gz"
+    if archive.is_file():
+        return extract_package(archive, role, commit, expected)
+    url = f"https://codeload.github.com/askliar/vllm/tar.gz/{commit}"
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        download = Path(tmp) / "source.tar.gz"
+        with urlopen(url, timeout=90) as response, download.open("wb") as output:
+            shutil.copyfileobj(response, output)
+        package = extract_package(download, role, commit, expected)
+        os.replace(download, archive)
+    return package
 
 def merge_file(name, common, tree, routing, tmp):
     if routing == common or routing == tree:
