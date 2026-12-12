@@ -4,7 +4,7 @@ The released rank-512 Lightning adapter at training step 5,000 drafts seven posi
 
 This recipe combines the public vLLM tree implementation and the shared-routing implementation at their tested commits. It serves one request at a time on a Linux arm64 host with a GB200 GPU. Install Docker with NVIDIA GPU access, Git, Python 3 and the Hugging Face CLI (`hf`) on that host. [Tree implementation](https://github.com/vllm-project/vllm/pull/71391) · [Shared routing](https://github.com/vllm-project/vllm/pull/71888) · [Common Nemotron worker](https://github.com/vllm-project/vllm/pull/71887)
 
-The Docker image supplies the Linux arm64 wheel `0.35.0rc1.dev376+g899943466`, built from vLLM `899943466`. Its compiled extensions and files present only in the wheel stay in the installed runtime. The Python source overlays the shared Nemotron worker at `272c94a3` with the LiteTree branch at `40bf9672` and the shared expert-routing branch at `f49c23c6`. The two source branches and the binary wheel come from different commits. The GB200 runs below exercise this exact combination with Lightning, its LoRA and prefix caching disabled. The upstream LiteTree PR reports separate validation for Nemotron 3.5 Super on GB300. [Source pins and package digests](runtime.py) · [Upstream validation scope](https://github.com/askliar/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/docs/features/speculative_decoding/litetree.md#limitations)
+The Docker image supplies the Linux arm64 wheel `0.35.0rc1.dev376+g899943466`, built from vLLM `899943466`. The installer links the wheel’s compiled extensions and files available only in that wheel. The Python source overlays the shared Nemotron worker at `272c94a3` with the LiteTree branch at `40bf9672` and the shared expert-routing branch at `f49c23c6`. The two source branches and the binary wheel come from different commits. The GB200 runs below exercise this exact combination with Lightning, its LoRA and prefix caching disabled. The upstream LiteTree PR reports separate validation for Nemotron 3.5 Super on GB300. [Source pins and package digests](runtime.py) · [Upstream validation scope](https://github.com/askliar/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/docs/features/speculative_decoding/litetree.md#limitations)
 
 ## Download and prepare
 
@@ -57,7 +57,7 @@ Read the counters before and after each request to measure draft rounds, propose
 
 ## Trace a learned tree for one request
 
-For a diagnostic run, restart the tree server inside the container with the worker extension enabled. Keep the same prepared adapter and runtime. The extension records a completion ID and the node parents after each speculative verification. Reading the parents synchronizes the GPU, so use the ordinary server command above for timing.
+For a diagnostic run, restart the tree server inside the container with the worker extension enabled. Keep the same prepared adapter and runtime. The extension counts calls to the learned scoring network on the GPU, including CUDA graph replay. It records which request received those scores and which node parents the verifier checked. The trace synchronizes the GPU, so use the ordinary server command above for timing.
 
 ```bash
 export PYTHONPATH="/data/runtime:/recipe${PYTHONPATH:+:$PYTHONPATH}"
@@ -70,7 +70,7 @@ vllm serve /data/base --served-model-name lightning \
   --speculative-config '{"method":"solospec","num_speculative_tokens":7,"speculator_options":{"adapter_path":"/data/adapter"}}'
 ```
 
-In a second terminal on the host, send the 48-token train-station prompt. The report selects trace events for the returned completion ID. A learned call records the scorer's acceptance callback running. A branched call has two or more children with the same parent. Node 0 is the root and has parent `-1`.
+In a second terminal on the host, send the 48-token train-station prompt. The report selects trace events for the returned completion ID. `head_forwards` counts completed scoring passes while that request was proposing a block. `learned_calls` counts the verifier invoking the scorer’s acceptance callback. A branched call has two or more children with the same parent. Node 0 is the root and has parent `-1`.
 
 ```bash
 DATA="${SOLOSPEC_DATA:?Set SOLOSPEC_DATA to the same absolute directory}"
