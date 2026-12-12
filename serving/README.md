@@ -7,6 +7,7 @@ Choose the engine and the exact model in the table. Each walkthrough identifies 
 | Model | Configuration | Run it |
 | --- | --- | --- |
 | DiffusionGemma 26B-A4B | BF16 diffusion-trained decoder, causal verification, rank-512 draft adapter | [Install and check greedy and sampled generation](diffusiongemma/README.md#pytorch) · [Model card](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) |
+| Nemotron 3.5 Lightning 30B-A3B | BF16-expanded target, rank-512 draft adapter and matched learned tree | [Run the public pair and check greedy token IDs](nemotron_lightning/README.md#run-the-released-pair) |
 | Qwen3.8-27B | BF16 target, rank-128 adapter and learned tree | [Fibonacci replay](../docs/PYTORCH.md#reproduce-the-fibonacci-demo) |
 
 ## SGLang
