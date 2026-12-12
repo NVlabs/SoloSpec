@@ -22,10 +22,14 @@ PROJECTIONS = {"attention": ("q_proj", "k_proj", "v_proj", "o_proj"), "mamba": (
 WIDTH = 8
 
 
-def verify_pair(directory):
-    for name, expected in PAIR_HASHES.items():
-        with (Path(directory) / name).open("rb") as source:
-            if hashlib.file_digest(source, "sha256").hexdigest() != expected:
+def verify_pair(directory, names=PAIR_HASHES):
+    directory = Path(directory)
+    for name in names:
+        if not (directory / name).is_file():
+            raise FileNotFoundError(f"Missing Lightning release file: {directory / name}")
+    for name in names:
+        with (directory / name).open("rb") as source:
+            if hashlib.file_digest(source, "sha256").hexdigest() != PAIR_HASHES[name]:
                 raise ValueError(f"{name} differs from the released Lightning pair.")
 
 
