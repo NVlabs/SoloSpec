@@ -1,8 +1,6 @@
 # Decode a prompt with Qwen3.8-27B
 
-This example runs a single copy of the BF16 Qwen3.8-27B model on one CUDA GPU. The SoloSpec adapter proposes a block, and the frozen base model verifies it. The Fibonacci demo compares sampled generation. The greedy example below checks token IDs against ordinary autoregressive decoding. Both can replay a recorded run in a browser.
-
-![The Fibonacci prompt answered by autoregressive decoding and SoloSpec, with verified blocks highlighted in alternating colors](assets/qwen38-fibonacci.gif)
+Run Qwen3.8-27B on one CUDA GPU. Its SoloSpec adapter drafts a block and the base model verifies it. The Fibonacci demo records both greedy runs and checks their output token IDs before saving the replay.
 
 ## Install
 
@@ -15,15 +13,17 @@ export PYTHONPATH="$PWD/pytorch"
 
 ## Reproduce the Fibonacci demo
 
-The repository README shows Qwen3.8-27B generating a memoized Fibonacci function with a short docstring. The recorder warms up both paths, then runs AR and SoloSpec sequentially on the same GPU with temperature 1, top-k 20, top-p 0.95 and seed 1234. The samples can differ. The GIF replays token and block arrivals on the same clock and holds the final frame for five seconds.
+The prompt is “Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring.” After warming up both paths, the recorder runs AR and SoloSpec sequentially on the same GPU. Open `fibonacci.html` to replay their measured token arrivals, or render the terminal GIF.
 
 ```bash
-python -m solospec.sampled_replay --trace fibonacci.html
+python -m solospec.sampled_replay --greedy --trace fibonacci.html
 python -m pip install 'pillow>=10.1'
 python -m solospec.terminal_gif fibonacci.html fibonacci.gif
 ```
 
-The prompt defaults to “Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring.” Pass `--prompt` to record another one. Open the HTML to inspect the recorded runs. If your machine has no discoverable monospace font, pass `--font /path/to/font.ttf` to the GIF renderer.
+The GIF shows the median speedup from three BF16 runs on one GB300. All three produced the complete 101-token answer.
+
+![Greedy Qwen3.8-27B Fibonacci generation. Each color on the right shows one verified block.](assets/qwen38-fibonacci.gif)
 
 ## Run and replay
 
@@ -33,9 +33,9 @@ python -m solospec.decode \
   --max-new-tokens 48 --trace decode.html --check
 ```
 
-Open `decode.html` in a browser and press **Play**. Each highlight shows the text added by one autoregressive step or one verifier call. The two runs execute sequentially on the same GPU. The replay places them on a common clock using their recorded arrival times, including prefill and any first-run kernel overhead. The HTML contains the prompt and output, with no model or network dependency.
+Open `decode.html` in a browser and press **Play**. Each highlight shows the text added by one autoregressive step or one verifier call. The clock includes prefill and any first-run kernel overhead. The HTML contains the prompt and output, with no model or network dependency.
 
-The included replay was recorded on one NVIDIA GB300 with PyTorch 2.9.0, CUDA 13.0, Transformers 5.8.1 and PEFT 0.14.0. The published rank-512 adapter produced the same 37 greedy token IDs as the base model in two verifier calls for this prompt. This is a single-prompt correctness check.
+The integer-list example was tested on one NVIDIA GB300 with PyTorch 2.9.0, CUDA 13.0, Transformers 5.8.1 and PEFT 0.14.0. The published rank-512 adapter produced the same 37 greedy token IDs as the base model in two verifier calls for this prompt.
 
 Omit `--prompt` and `--trace` to enter prompts interactively without reloading the model. An empty prompt exits. The default base and adapter IDs are `Qwen/Qwen3.8-27B` and `nvidia/Qwen3.8-27B-SoloSpec`. Use `--model` or `--adapter` for local snapshots, including an adapter saved by the training example.
 

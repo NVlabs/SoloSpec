@@ -54,16 +54,16 @@ def save_replay(run, destination):
     destination.write_text(template.replace("SOLOSPEC_TRACE_JSON", data), encoding="utf-8")
 
 
-def load_model(model_id, adapter_id):
+def load_model(model_id, adapter_id, dtype=torch.bfloat16):
     tokenizer = AutoTokenizer.from_pretrained(model_id)
-    base = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=torch.bfloat16,
+    base = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=dtype,
                                                 attn_implementation="sdpa", device_map="cuda")
     model = PeftModel.from_pretrained(base, adapter_id).eval()
     # Only cast LoRA. Transformers keeps selected base parameters and rotary buffers in FP32.
     for module in model.modules():
         if hasattr(module, "lora_A") and hasattr(module, "lora_B"):
-            module.lora_A.to(dtype=torch.bfloat16)
-            module.lora_B.to(dtype=torch.bfloat16)
+            module.lora_A.to(dtype=dtype)
+            module.lora_B.to(dtype=dtype)
     return model, tokenizer
 
 

@@ -3,7 +3,7 @@
      SPDX-License-Identifier: MIT
 -->
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SoloSpec · Qwen3.8 decode replay</title>
+<title>SoloSpec · Qwen3.8-27B decode replay</title>
 <style>
 :root {color-scheme:light dark;font:16px/1.55 system-ui,sans-serif;}
 body {max-width:66rem;margin:5vh auto;padding:0 1.25rem;}
@@ -17,7 +17,7 @@ button,select,input {font:inherit;} button {padding:.25rem .8rem;} input {min-wi
 time,.count {font:normal .875rem ui-monospace,monospace;}
 @media(max-width:600px){.columns{grid-template-columns:1fr;gap:.25rem;}.output{min-height:3rem;}}
 </style>
-<main><header><h1>Qwen3.8 decode replay</h1><p id="prompt"></p></header>
+<main><header><h1>Qwen3.8-27B decode replay</h1><p id="prompt"></p></header>
 <div class="controls"><button id="play" type="button">Play</button>
 <input id="position" type="range" min="0" value="0" step="0.001" aria-label="Playback position in seconds">
 <time id="clock"></time><label>Speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>×</label></div>
@@ -28,7 +28,7 @@ time,.count {font:normal .875rem ui-monospace,monospace;}
 <script>
 const run = JSON.parse(document.getElementById('run').textContent);
 const byId = id => document.getElementById(id);
-const duration = Math.max(run.ar.at(-1)?.time || 0, run.blocks.at(-1)?.time || 0);
+const duration = Math.max(run.ar_end ?? run.ar.at(-1)?.time ?? 0, run.spec_end ?? run.blocks.at(-1)?.time ?? 0);
 byId('position').max = Math.ceil(duration * 1000) / 1000;
 byId('prompt').textContent = run.prompt;
 byId('summary').textContent = run.sampling

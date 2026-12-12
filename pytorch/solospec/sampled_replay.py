@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-"""Record the Qwen3.8-27B terminal demo with top-k / nucleus sampling."""
+"""Record the Qwen3.8-27B Fibonacci terminal replay, either sampled or greedy."""
 
 import argparse
 from pathlib import Path
@@ -53,7 +53,7 @@ class Sampler:
 
 
 @torch.inference_mode()
-def record(model, tokenizer, prompt, limit, seed):
+def record(model, tokenizer, prompt, limit, seed, *, greedy=False):
     prefix = encode_prompt(model, tokenizer, prompt)
     eos = tokenizer.eos_token_id
     ar, spec = [], []
@@ -62,25 +62,27 @@ def record(model, tokenizer, prompt, limit, seed):
         torch.cuda.synchronize(prefix.device)
         return time.perf_counter()
 
-    sampler = Sampler(prefix.device, seed)
+    sampler = None if greedy else Sampler(prefix.device, seed)
     start = start_clock()
     with model.disable_adapter():
         inputs, cache = prefix, None
         for _ in range(limit):
             out = model(input_ids=inputs, past_key_values=cache, use_cache=True, logits_to_keep=1)
-            token = sampler.first(out.logits[0, -1])
+            logits = out.logits[0, -1]
+            token = int(logits.argmax()) if greedy else sampler.first(logits)
             if token == eos:
                 break
             ar.append({"time": time.perf_counter() - start, "ids": [token]})
             cache = out.past_key_values
             inputs = prefix.new_tensor([[token]])
+    torch.cuda.synchronize(prefix.device)
     ar_end = time.perf_counter() - start
     del out, cache
 
     def first_token(token):
         spec.append({"time": time.perf_counter() - start, "ids": [token], "prefill": True})
 
-    sampler = Sampler(prefix.device, seed)
+    sampler = None if greedy else Sampler(prefix.device, seed)
     start = start_clock()
     shown = 0
     for block in blocks(model, tokenizer, prefix, 32, limit, sampler=sampler, on_first=first_token):
@@ -90,6 +92,7 @@ def record(model, tokenizer, prompt, limit, seed):
         if len(block.emitted) == 1 + block.accepted and shown < limit and block.bonus != eos:
             tail = [*tail, block.bonus]
         spec.append({"time": time.perf_counter() - start, "ids": tail})
+    torch.cuda.synchronize(prefix.device)
     spec_end = time.perf_counter() - start
 
     for events in (ar, spec):
@@ -97,8 +100,19 @@ def record(model, tokenizer, prompt, limit, seed):
         for event in events:
             tokens.extend(event["ids"])
             event["text"] = tokenizer.decode(tokens, skip_special_tokens=True)
-    return {"prompt": prompt, "ar": ar, "blocks": spec, "ar_end": ar_end, "spec_end": spec_end,
-            "sampling": {"temperature": 1, "top_k": 20, "top_p": 0.95, "seed": seed}}
+    run = {"prompt": prompt, "ar": ar, "blocks": spec, "ar_end": ar_end, "spec_end": spec_end}
+    if greedy:
+        ar_ids = [token for event in ar for token in event["ids"]]
+        spec_ids = [token for event in spec for token in event["ids"]]
+        if ar_ids != spec_ids:
+            first = next((i for i, (a, b) in enumerate(zip(ar_ids, spec_ids)) if a != b),
+                         min(len(ar_ids), len(spec_ids)))
+            raise ValueError(f"Greedy outputs differ at output token {first + 1} "
+                             f"(AR: {ar_ids[first:first + 1]}, SoloSpec: {spec_ids[first:first + 1]}).")
+        run["matches"] = True
+    else:
+        run["sampling"] = {"temperature": 1, "top_k": 20, "top_p": 0.95, "seed": seed}
+    return run
 
 
 def main():
@@ -107,15 +121,22 @@ def main():
     parser.add_argument("--adapter", default="nvidia/Qwen3.8-27B-SoloSpec")
     parser.add_argument("--prompt", default=PROMPT)
     parser.add_argument("--max-new-tokens", type=int, default=256)
+    parser.add_argument("--greedy", action="store_true", help="Use argmax and require identical token IDs.")
+    parser.add_argument("--dtype", choices=["bfloat16", "float32"], default="bfloat16")
     parser.add_argument("--seed", type=int, default=1234)
     parser.add_argument("--trace", type=Path, required=True)
     args = parser.parse_args()
     if args.max_new_tokens < 1:
         parser.error("--max-new-tokens must be positive")
-    model, tokenizer = load_model(args.model, args.adapter)
-    record(model, tokenizer, "Hello!", 16, args.seed)
-    run = record(model, tokenizer, args.prompt, args.max_new_tokens, args.seed)
+    model, tokenizer = load_model(args.model, args.adapter, dtype=getattr(torch, args.dtype))
+    record(model, tokenizer, "Hello!", 16, args.seed, greedy=args.greedy)
+    run = record(model, tokenizer, args.prompt, args.max_new_tokens, args.seed, greedy=args.greedy)
+    run["dtype"] = args.dtype
     save_replay(run, args.trace)
+    if args.greedy:
+        count = sum(len(event["ids"]) for event in run["ar"])
+        print(f'{count} identical greedy tokens. AR {run["ar_end"]:.2f}s, '
+              f'SoloSpec {run["spec_end"]:.2f}s. Replay: {args.trace}')
 
 
 if __name__ == "__main__":
