@@ -8,6 +8,24 @@ from dataclasses import dataclass
 import torch
 
 
+def eos_token_ids(model, tokenizer):
+    """Use the generation policy of the active base, including all configured EOS IDs."""
+    ids = getattr(getattr(model, "generation_config", None), "eos_token_id", None)
+    if ids is None:
+        ids = tokenizer.eos_token_id
+    if isinstance(ids, int):
+        return frozenset([ids])
+    return frozenset(ids or ())
+
+
+def split_at_eos(ids, stop_ids):
+    """Return the visible prefix and the first terminal ID inside this token budget."""
+    for index, token in enumerate(ids):
+        if token in stop_ids:
+            return ids[:index], token
+    return ids, None
+
+
 def encode_prompt(model, tokenizer, prompt):
     text = tokenizer.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
                                          add_generation_prompt=True, enable_thinking=False)
@@ -25,7 +43,7 @@ class Block:
     emitted: list[int]
 
 
-def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_first=None):
+def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_first=None, on_eos=None):
     """Yield one proposal, its verifier logits, and the verified output token IDs per round.
 
     The default is greedy. The sampled replay supplies its proposal and acceptance rules
@@ -36,7 +54,7 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
     mask_id = tokenizer.convert_tokens_to_ids("<|fim_pad|>")
     if tokenizer.convert_ids_to_tokens(mask_id) != "<|fim_pad|>":
         raise ValueError("the tokenizer must provide <|fim_pad|>")
-    eos = tokenizer.eos_token_id
+    stop_ids = eos_token_ids(model, tokenizer)
     device = prefix.device
     topk = 8
     ids = torch.full((1, width, topk), mask_id, device=device)
@@ -51,9 +69,11 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
             if pending is None:
                 logits = prefill.logits[0, -1]
                 pending = int(logits.argmax()) if sampler is None else sampler.first(logits)
-                if on_first is not None and pending != eos:
+                if on_first is not None and pending not in stop_ids:
                     on_first(pending)
-            if pending == eos:
+            if pending in stop_ids:
+                if on_eos is not None:
+                    on_eos(pending)
                 return
             ids[:, 0, 0] = pending
             embed = model.get_input_embeddings()
@@ -83,13 +103,15 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
         else:
             accepted, pending = sampler.verify(verifier, tail, q)
         count = 1 + accepted
-        emitted = proposal[0, :min(count, max_new_tokens - generated)].tolist()
-        ended = eos in emitted
-        if ended:
-            emitted = emitted[:emitted.index(eos)]
+        remaining = max_new_tokens - generated
+        emitted, terminal = split_at_eos(proposal[0, :min(count, remaining)].tolist(), stop_ids)
+        if terminal is None and count < remaining and pending in stop_ids:
+            terminal = pending
+        if terminal is not None and on_eos is not None:
+            on_eos(terminal)
         yield Block(draft, verifier, proposal, accepted, pending, emitted)
         generated += len(emitted)
-        if ended or pending == eos or generated >= max_new_tokens:
+        if terminal is not None or generated >= max_new_tokens:
             return
         prefix = torch.cat([prefix, proposal[:, :count]], dim=1)
 

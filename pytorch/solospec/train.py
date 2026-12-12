@@ -9,11 +9,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import torch
-from peft import LoraConfig, get_peft_model
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import LoraConfig, PeftModel, get_peft_model
+from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
+from . import BASE_ID, model_revision
+from .adapters import resolve_adapter
 from .loss import ce_loss, el_loss
-from .rollout import blocks, encode_prompt
+from .rollout import blocks, encode_prompt, eos_token_ids
 
 
 def train_cycle(model, tok, prompt, optimizer, args, steps_left):
@@ -21,12 +23,13 @@ def train_cycle(model, tok, prompt, optimizer, args, steps_left):
     if prefix.size(1) > args.max_prompt_tokens:
         raise ValueError(f"prompt has {prefix.size(1)} tokens, above --max-prompt-tokens")
     generated = 0
+    stop_ids = prefix.new_tensor(sorted(eos_token_ids(model, tok)))
     for step, block in enumerate(blocks(model, tok, prefix, args.block_size, args.max_new_tokens), start=1):
         positions = torch.arange(args.block_size, device=prefix.device)
         active = (positions >= 1) & (positions <= block.accepted + 1)
         active &= positions < args.max_new_tokens - generated
         # Position j is trainable up through the first rejected token or accepted EOS.
-        eos_here = block.proposal == tok.eos_token_id
+        eos_here = torch.isin(block.proposal, stop_ids)
         active = active.unsqueeze(0) & ((eos_here.cumsum(1) - eos_here.int()) == 0)
         if not active.any():
             return
@@ -46,11 +49,15 @@ def train_cycle(model, tok, prompt, optimizer, args, steps_left):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="Qwen/Qwen3.8-27B")
+    parser.add_argument("--model", default=BASE_ID)
+    parser.add_argument("--model-revision", help="Hub revision for the base model.")
     parser.add_argument("--prompts", type=Path, required=True, help="UTF-8 file with one plain-text prompt per line.")
     parser.add_argument("--output", type=Path, required=True, help="New PEFT adapter directory.")
     parser.add_argument("--steps", type=int, default=50)
-    parser.add_argument("--rank", type=int, default=16)
+    adapter = parser.add_mutually_exclusive_group()
+    adapter.add_argument("--rank", type=int, default=16, help="Rank for a fresh LoRA adapter (default 16).")
+    adapter.add_argument("--init-adapter", help="Continue training an existing LoRA from a local directory or Hub ID.")
+    parser.add_argument("--init-adapter-revision", help="Hub commit or branch for --init-adapter.")
     parser.add_argument("--block-size", type=int, default=32)
     parser.add_argument("--max-prompt-tokens", type=int, default=1024)
     parser.add_argument("--max-new-tokens", type=int, default=128)
@@ -59,17 +66,37 @@ def main():
     args = parser.parse_args()
     if min(args.steps, args.rank, args.max_prompt_tokens) < 1 or min(args.block_size, args.max_new_tokens) < 2 or args.lr <= 0:
         parser.error("use positive steps, rank, prompt limit and learning rate, and at least two block and output tokens")
+    if args.init_adapter_revision and not args.init_adapter:
+        parser.error("--init-adapter-revision requires --init-adapter")
     if args.output.exists():
         parser.error("--output must name a new directory")
     prompts = [line.strip() for line in args.prompts.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not prompts:
         parser.error("the prompt file is empty")
     torch.manual_seed(args.seed)
-    tok = AutoTokenizer.from_pretrained(args.model)
-    base = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16,
+    adapter_path = resolve_adapter(args.init_adapter, args.init_adapter_revision) if args.init_adapter else None
+    revision = model_revision(args.model, args.model_revision)
+    model_path = Path(args.model)
+    if model_path.is_dir():
+        adapter_base = str(model_path.resolve())
+        revision = None
+    else:
+        adapter_base = args.model
+        # Qwen's text-only model drops the top-level commit hash. Resolve it before loading either component.
+        base_config = AutoConfig.from_pretrained(args.model, revision=revision)
+        revision = getattr(base_config, "_commit_hash", None) or revision
+    tok = AutoTokenizer.from_pretrained(args.model, revision=revision)
+    base = AutoModelForCausalLM.from_pretrained(args.model, revision=revision, torch_dtype=torch.bfloat16,
                                                 attn_implementation="sdpa", device_map="cuda")
-    model = get_peft_model(base, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0,
-                                            target_modules=["o_proj", "out_proj"], task_type="CAUSAL_LM"))
+    if adapter_path is None:
+        model = get_peft_model(base, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0,
+                                                target_modules=["o_proj", "out_proj"], task_type="CAUSAL_LM"))
+    else:
+        model = PeftModel.from_pretrained(base, str(adapter_path), is_trainable=True)
+    # PEFT continuation inherits the checkpoint's original base, which can use a different precision.
+    adapter_config = model.peft_config["default"]
+    adapter_config.base_model_name_or_path = adapter_base
+    adapter_config.revision = revision
     # eval() disables stochastic layers. Autograd still updates the trainable LoRA tensors.
     model.eval()
     model.print_trainable_parameters()

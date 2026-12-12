@@ -12,13 +12,18 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from .rollout import blocks, encode_prompt
+from . import ADAPTER_ID, BASE_ID, CHAIN_ADAPTER_REVISION, model_revision
+from .adapters import resolve_adapter
+from .rollout import blocks, encode_prompt, eos_token_ids
 
 
 @torch.inference_mode()
 def capture_runs(model, tokenizer, prompt, max_new_tokens):
     prefix = encode_prompt(model, tokenizer, prompt)
     baseline, speculative = [], []
+    stop_ids = eos_token_ids(model, tokenizer)
+    ar_terminal = None
+    spec_stops = []
     torch.cuda.synchronize()
     start = time.perf_counter()
     with model.disable_adapter():
@@ -27,14 +32,15 @@ def capture_runs(model, tokenizer, prompt, max_new_tokens):
             output = model(input_ids=inputs, past_key_values=cache, use_cache=True, logits_to_keep=1)
             inputs = output.logits[:, -1].argmax(-1, keepdim=True)
             token = int(inputs.item())
-            if token == tokenizer.eos_token_id:
+            if token in stop_ids:
+                ar_terminal = token
                 break
             baseline.append({"time": time.perf_counter() - start, "ids": [token]})
             cache = output.past_key_values
     del output, cache
     torch.cuda.synchronize()
     start = time.perf_counter()
-    for block in blocks(model, tokenizer, prefix, width=32, max_new_tokens=max_new_tokens):
+    for block in blocks(model, tokenizer, prefix, width=32, max_new_tokens=max_new_tokens, on_eos=spec_stops.append):
         speculative.append({"time": time.perf_counter() - start, "ids": block.emitted,
                             "proposal": block.proposal[0].tolist(), "next": block.bonus})
 
@@ -45,7 +51,10 @@ def capture_runs(model, tokenizer, prompt, max_new_tokens):
             ids.extend(event["ids"])
             event["text"] = tokenizer.decode(ids, skip_special_tokens=False)
         sequences.append(ids)
-    return {"prompt": prompt, "ar": baseline, "blocks": speculative, "matches": sequences[0] == sequences[1]}
+    spec_terminal = next(iter(spec_stops), None)
+    return {"prompt": prompt, "ar": baseline, "blocks": speculative,
+            "matches": sequences[0] == sequences[1] and ar_terminal == spec_terminal,
+            "ar_terminal_id": ar_terminal, "verifier_terminal_id": spec_terminal}
 
 
 def save_replay(run, destination):
@@ -54,11 +63,15 @@ def save_replay(run, destination):
     destination.write_text(template.replace("SOLOSPEC_TRACE_JSON", data), encoding="utf-8")
 
 
-def load_model(model_id, adapter_id, dtype=torch.bfloat16):
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
-    base = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=dtype,
+def load_model(model_id, adapter_id, dtype=torch.bfloat16, *, revision=None, adapter_revision=None):
+    revision = model_revision(model_id, revision)
+    if adapter_revision is None and adapter_id == ADAPTER_ID:
+        adapter_revision = CHAIN_ADAPTER_REVISION
+    adapter_path = resolve_adapter(adapter_id, adapter_revision)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+    base = AutoModelForCausalLM.from_pretrained(model_id, revision=revision, torch_dtype=dtype,
                                                 attn_implementation="sdpa", device_map="cuda")
-    model = PeftModel.from_pretrained(base, adapter_id).eval()
+    model = PeftModel.from_pretrained(base, str(adapter_path)).eval()
     # Only cast LoRA. Transformers keeps selected base parameters and rotary buffers in FP32.
     for module in model.modules():
         if hasattr(module, "lora_A") and hasattr(module, "lora_B"):
@@ -69,8 +82,10 @@ def load_model(model_id, adapter_id, dtype=torch.bfloat16):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="Qwen/Qwen3.8-27B")
-    parser.add_argument("--adapter", default="nvidia/Qwen3.8-27B-SoloSpec")
+    parser.add_argument("--model", default=BASE_ID)
+    parser.add_argument("--model-revision", help="Hub revision for the base model.")
+    parser.add_argument("--adapter", default=ADAPTER_ID)
+    parser.add_argument("--adapter-revision", help="Hub revision for the chain adapter.")
     parser.add_argument("--prompt", help="Run once. Without a prompt, enter prompts interactively.")
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument("--trace", type=Path, help="Write a standalone HTML replay for one --prompt.")
@@ -80,7 +95,8 @@ def main():
         parser.error("--max-new-tokens must be positive")
     if args.trace and args.prompt is None:
         parser.error("--trace requires --prompt")
-    model, tokenizer = load_model(args.model, args.adapter)
+    model, tokenizer = load_model(args.model, args.adapter, revision=args.model_revision,
+                                  adapter_revision=args.adapter_revision)
     while True:
         try:
             prompt = args.prompt if args.prompt is not None else input("Qwen3.8 prompt (empty to quit)> ")
