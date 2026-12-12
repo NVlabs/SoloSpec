@@ -13,6 +13,7 @@ SGLang or FlashInfer checkouts. Model weights and data are downloaded separately
 | `setup.sh --litetree` | Builds SGLang with the SoloSpec and LiteTree patches and prepares FlashInfer. |
 | `launch_litetree.py` | Starts the NVFP4 target with the matched rank-128 adapter and learned head. |
 | `check_litetree.py` | Sends a generation request and counts its learned-head verification rounds. |
+| `check_litetree_stops.py` | Checks stop tokens and generation limits inside verified LiteTree blocks in greedy and sampled decoding. |
 | `launch_qwen38_solospec.sh` | Starts the validated FP8, rank-512, two-pass tree-verification configuration. |
 | `runtime_overrides/sitecustomize.py` | Import shims for the container (hides the prebuilt FlashInfer JIT/cubin packages; stubs `sgl_kernel` names missing in 0.4.6.post1). |
 
@@ -43,7 +44,7 @@ bash setup.sh --litetree "$PWD/runtime"
 python3 launch_litetree.py --pair nvidia/Qwen3.8-27B-SoloSpec --revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --runtime "$PWD/runtime" --output "$PWD/run"
 ```
 
-To upgrade an existing LiteTree runtime, rerun the same `setup.sh --litetree` command before restarting the server. The scheduler now honors a stop token inside a verified block when a later token reaches the request limit.
+To upgrade an existing LiteTree runtime, rerun the same `setup.sh --litetree` command before restarting the server. The launcher checks the scheduler's SHA-256 before loading weights and prints the setup command if the runtime needs an upgrade. The corrected scheduler honors a stop token inside a verified block when a later token reaches the request limit.
 
 For a staged snapshot, pass its directory to `--pair`. A Hub ID can also take `--revision`. The launcher downloads `nvidia/Qwen3.8-27B-NVFP4` at revision `482ca0f3832238542f8f5295dde86b5f22711d80`. Use `--model-dir` for a local copy of that revision. The first launch compiles the kernels.
 
@@ -57,7 +58,7 @@ python3 check_litetree.py --stats "$PWD/run/stats.jsonl" --temperature 1 --seed 
 
 Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail.
 
-To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. For greedy and seeded generation, it chooses tokens inside verified blocks and compares shorter requests with the longer reference. A stop before the cap returns `stop`. A stop at the cap or after it returns `length`.
+To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The default prompt requires three first-occurrence tokens in three different verified blocks for each temperature. Each token is tested with the cap just before, at and just after it, for 18 cases total. A stop before the cap must return `stop` with the requested token ID and a trace showing that the verifier accepted another token after it in the same block. A stop at or after the cap returns `length`. With a custom `--prompt`, the checker tests one to three eligible blocks per temperature and reports the number of cases.
 
 The short seeded request repeated token for token on one server. The same request produced different sampled text across fresh GB200 launches. The greedy output matched across those launches.
 
@@ -79,6 +80,8 @@ Decode throughput divides API completion tokens by the summed time after the fir
 Both patch runs matched all 71 completion texts from our GB200 reference run. Each used the learned head for all 2,735 verifier rounds, averaging 10.24 API completion tokens per round. The original RTX PRO 6000 research run on the same prompts and seed sequence returned 29,589 tokens. Its 3,087 rounds averaged 9.59 API completion tokens or 9.652 server-counted block tokens.
 
 ## Serve with the rank-512 adapter
+
+This archived FP8 profile reproduces the historical measurements below using its original scheduler. If a requested stop token and a later generation cap fall inside the same verified block, that scheduler checks the cap first and can emit past the stop. The rank-128 LiteTree profile above includes the corrected scheduler.
 
 From the repository root, in the environment above, download the FP8 target and the two-pass LoRA weights. The launcher reads local files and starts SGLang in offline mode.
 
