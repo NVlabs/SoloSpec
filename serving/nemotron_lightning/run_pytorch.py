@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 """Train and run the two-pass Nemotron 3.5 Lightning reference on one GPU."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -104,20 +103,11 @@ def generate(base, adapter, head, prefix, stops, limit):
     return result, receipt
 
 
-def train(args, base, tokenizer, pair):
-    prompts = [s.strip() for s in args.prompts.read_text(encoding="utf-8").splitlines() if s.strip()]
-    if not prompts or args.output.exists():
-        raise ValueError("Provide a nonempty prompt file and a new output directory.")
+def train(args, base, tokenizer, pair, prompts):
     cfg = json.loads((pair / "solospec_config.json").read_text())
     peft = json.loads((pair / "adapter_config.json").read_text())
     if args.init_adapter:
-        start = args.init_adapter
-        if start == "released":
-            verify_pair(pair)
-            start = pair
-        adapter = DraftAdapter.from_dir(base, start)
-        if adapter.peft_config["base_model_name_or_path"] != BASE_ID or adapter.peft_config["revision"] != BASE_REVISION:
-            raise ValueError("The initial adapter names a different target.")
+        adapter = DraftAdapter.from_dir(base, pair)
     else:
         peft.update(r=args.rank, lora_alpha=2 * args.rank)
         adapter = DraftAdapter(base, cfg, peft)
@@ -208,24 +198,37 @@ def main():
     if args.max_new_tokens < 1 or (args.mode == "train" and
             (args.max_new_tokens < 2 or args.rank < 1 or args.steps < 1 or args.lr <= 0)):
         cli.error("Use positive sizes and learning rate and at least two output tokens for training.")
-    torch.manual_seed(getattr(args, "seed", 1234))
-    if args.mode == "generate" and args.trained_adapter:
-        pair = args.trained_adapter
+    training = args.mode == "train"
+    if training:
+        if args.output.exists():
+            cli.error(f"Choose a new output directory. {args.output} already exists.")
+        if not args.prompts.is_file():
+            cli.error(f"Missing prompt file: {args.prompts}")
+        prompts = [line.strip() for line in args.prompts.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if not prompts:
+            cli.error("The prompt file must contain at least one nonempty line.")
+
+    initial = args.init_adapter if training else args.trained_adapter
+    if initial is not None and initial != "released":
+        pair = Path(initial)
+        for name in ("adapter_config.json", "adapter_model.safetensors", "solospec_config.json"):
+            if not (pair / name).is_file():
+                cli.error(f"Missing local adapter file: {pair / name}")
+        config = json.loads((pair / "adapter_config.json").read_text())
+        if config.get("base_model_name_or_path") != BASE_ID or config.get("revision") != BASE_REVISION:
+            cli.error("The local adapter names a different target.")
     else:
-        configs = ("solospec_config.json", "adapter_config.json")
-        files = list(PAIR_HASHES) if args.mode == "generate" or args.init_adapter == "released" else list(configs)
+        use_weights = not training or initial == "released"
+        files = list(PAIR_HASHES) if use_weights else ["solospec_config.json", "adapter_config.json"]
         pair = args.pair or Path(snapshot_download(PAIR_ID, revision=PAIR_REVISION, allow_patterns=files))
-        for name in configs:
-            with (pair / name).open("rb") as f:
-                if hashlib.file_digest(f, "sha256").hexdigest() != PAIR_HASHES[name]:
-                    raise ValueError(f"Unexpected Lightning configuration in {name}.")
+        verify_pair(pair, files)
+
+    torch.manual_seed(getattr(args, "seed", 1234))
     tokenizer = load_tokenizer(args.model)
     base = load_base(args.model).eval().requires_grad_(False)
-    if args.mode == "train":
-        train(args, base, tokenizer, pair)
+    if training:
+        train(args, base, tokenizer, pair, prompts)
         return
-    if not args.trained_adapter:
-        verify_pair(pair)
     adapter = DraftAdapter.from_dir(base, pair)
     head = None if args.trained_adapter else TreeHead(pair, base.get_input_embeddings())
     prefix = encode_prompt(base, tokenizer, args.prompt)
