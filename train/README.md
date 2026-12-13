@@ -59,7 +59,7 @@ The reference uses greedy BF16 inference. The two-pass verifier suppresses the d
 
 ## Train a larger adapter
 
-The rank-512 quick-start recipe samples four prompt subsets from Nemotron Post-Training Dataset v2 and runs 300 updates on one GPU. The first run downloads several GB of data. Obtain access to the dataset and authenticate with Hugging Face before using that recipe. The two-prompt example above uses only your local JSONL file. [Dataset](https://huggingface.co/datasets/nvidia/Nemotron-Post-Training-Dataset-v2)
+The Qwen3-8B quick-start recipe samples four prompt subsets from Nemotron Post-Training Dataset v2 and runs 300 updates on one GPU. The first run downloads several GB of data. Obtain access to the dataset and authenticate with Hugging Face before using that recipe. The two-prompt example above uses only your local JSONL file. [Dataset](https://huggingface.co/datasets/nvidia/Nemotron-Post-Training-Dataset-v2)
 
 ```bash
 PYTHONPATH=train python -m solospec_train.train train/configs/qwen3_8b_quickstart.yaml
