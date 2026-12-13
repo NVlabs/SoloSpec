@@ -173,7 +173,9 @@ def capture_tree_runs(model, tokenizer, scorer, prompt, limit, *, warmup=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pair", default=ADAPTER_ID, help="Matched adapter/head snapshot directory or Hugging Face repo ID.")
+    parser.add_argument("--pair", default=ADAPTER_ID,
+                        help="Official checkpoint directory or Hub ID, verified by file hash. "
+                             "Use solospec.decode --adapter for a trainer-saved LoRA.")
     parser.add_argument("--revision", help="Hub revision for --pair.")
     parser.add_argument("--model", default=BASE_ID, help="BF16 base snapshot directory or Hugging Face repo ID.")
     parser.add_argument("--model-revision", help="Hub revision for the BF16 base.")

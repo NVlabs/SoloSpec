@@ -23,10 +23,10 @@ def capture_runs(model, tokenizer, prompt, max_new_tokens):
     stop_ids = eos_token_ids(model, tokenizer)
     ar_terminal = None
     spec_stops = []
-    torch.cuda.synchronize()
+    torch.cuda.synchronize(prefix.device)
     start = time.perf_counter()
     with model.disable_adapter():
-        inputs, cache = prefix, None
+        inputs, cache, output = prefix, None, None
         for _ in range(max_new_tokens):
             output = model(input_ids=inputs, past_key_values=cache, use_cache=True, logits_to_keep=1)
             inputs = output.logits[:, -1].argmax(-1, keepdim=True)
@@ -36,12 +36,15 @@ def capture_runs(model, tokenizer, prompt, max_new_tokens):
                 break
             baseline.append({"time": time.perf_counter() - start, "ids": [token]})
             cache = output.past_key_values
+    torch.cuda.synchronize(prefix.device)
+    ar_end = time.perf_counter() - start
     del output, cache
-    torch.cuda.synchronize()
     start = time.perf_counter()
     for block in blocks(model, tokenizer, prefix, width=32, max_new_tokens=max_new_tokens, on_eos=spec_stops.append):
         speculative.append({"time": time.perf_counter() - start, "ids": block.emitted,
                             "proposal": block.proposal[0].tolist(), "next": block.bonus})
+    torch.cuda.synchronize(prefix.device)
+    spec_end = time.perf_counter() - start
 
     sequences = []
     for events in (baseline, speculative):
@@ -51,7 +54,7 @@ def capture_runs(model, tokenizer, prompt, max_new_tokens):
             event["text"] = tokenizer.decode(ids, skip_special_tokens=False)
         sequences.append(ids)
     spec_terminal = next(iter(spec_stops), None)
-    return {"prompt": prompt, "ar": baseline, "blocks": speculative,
+    return {"prompt": prompt, "ar": baseline, "blocks": speculative, "ar_end": ar_end, "spec_end": spec_end,
             "matches": sequences[0] == sequences[1] and ar_terminal == spec_terminal,
             "ar_terminal_id": ar_terminal, "verifier_terminal_id": spec_terminal}
 
@@ -61,8 +64,12 @@ def main():
     parser.add_argument("--model", default=BASE_ID)
     parser.add_argument("--model-revision", help="Hub revision for the base model.")
     weights = parser.add_mutually_exclusive_group()
-    weights.add_argument("--pair", default=ADAPTER_ID, help="Released checkpoint directory or Hub ID.")
-    weights.add_argument("--adapter", help="Adapter directory or Hub ID. A local checkpoint with litetree/ or the release Hub ID uses the paired head. A custom LoRA uses chain verification.")
+    weights.add_argument("--pair",
+                         help="Official checkpoint directory or Hub ID (default), verified by adapter and head hashes. "
+                              "Use --adapter for a trainer-saved LoRA.")
+    weights.add_argument("--adapter",
+                         help="Custom LoRA directory or Hub ID for chain verification. The official Hub ID "
+                              "and local directories with litetree/ load the verified pair.")
     parser.add_argument("--revision", "--adapter-revision", help="Hub revision for the checkpoint or custom LoRA.")
     parser.add_argument("--prompt", help="Run once. Without a prompt, enter prompts interactively.")
     parser.add_argument("--max-new-tokens", type=int, default=64)
@@ -74,6 +81,8 @@ def main():
     if args.trace and args.prompt is None:
         parser.error("--trace requires --prompt")
     source = args.adapter if args.adapter is not None else args.pair
+    if source is None:
+        source = ADAPTER_ID
     if args.adapter is None or source == ADAPTER_ID or (Path(source).expanduser() / "litetree").is_dir():
         from .litetree_replay import capture_tree_runs, load_tree_model
 

@@ -126,6 +126,14 @@ class StopTokensTest(unittest.TestCase):
                         for lane in ("ar", "blocks"):
                             self.assertEqual([i for event in run[lane] for i in event["ids"]], expected)
 
+    def test_chain_records_both_end_times_when_prefill_produces_eos(self):
+        model = ScriptedModel([6, 9], [3, 4])
+        with patch("torch.cuda.synchronize"), patch.object(decode.time, "perf_counter", side_effect=[10, 12, 20, 23]):
+            run = decode.capture_runs(model, Tokenizer(), "test", 8)
+        self.assertEqual((run["ar"], run["blocks"]), ([], []))
+        self.assertEqual((run["ar_end"], run["spec_end"]), (2, 3))
+        self.assertEqual((run["ar_terminal_id"], run["verifier_terminal_id"]), (6, 6))
+
     def test_equal_visible_text_different_terminal_ids(self):
         model = ScriptedModel([2, 6], [4], verifier_stop=5)
         with patch("torch.cuda.synchronize"):
@@ -151,6 +159,34 @@ class StopTokensTest(unittest.TestCase):
                     loaded.assert_called_once_with(BASE_ID, None, source, None)
                     self.assertEqual([call.args for call in capture.call_args_list],
                                      [(1, 2, 3, "first", 64), (1, 2, 3, "second", 64)])
+
+    def test_decoder_loads_a_custom_lora_for_chain_verification(self):
+        run = {"blocks": [], "matches": True}
+        with tempfile.TemporaryDirectory() as local:
+            (Path(local) / "adapter_config.json").touch()
+            (Path(local) / "adapter_model.safetensors").touch()
+            for source in (local, "example/custom-lora"):
+                argv = ["solospec.decode", "--model", "example/base", "--model-revision", "base-rev",
+                        "--adapter", source, "--adapter-revision", "adapter-rev", "--prompt", "test",
+                        "--max-new-tokens", "7", "--check"]
+                with self.subTest(source=source), contextlib.ExitStack() as stack:
+                    stack.enter_context(patch.object(sys, "argv", argv))
+                    load = stack.enter_context(patch.object(decode, "load_model", return_value=("model", "tokenizer")))
+                    capture = stack.enter_context(patch.object(decode, "capture_runs", return_value=run))
+                    stack.enter_context(patch.object(litetree_replay, "load_tree_model", side_effect=AssertionError))
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        decode.main()
+                    load.assert_called_once_with("example/base", source, revision="base-rev",
+                                                 adapter_revision="adapter-rev")
+                    capture.assert_called_once_with("model", "tokenizer", "test", 7)
+
+    def test_pair_and_adapter_are_mutually_exclusive(self):
+        argv = ["solospec.decode", "--pair", ADAPTER_ID, "--adapter", "custom-lora"]
+        with patch.object(sys, "argv", argv), patch.object(decode, "load_model") as load:
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                decode.main()
+        self.assertEqual(error.exception.code, 2)
+        load.assert_not_called()
 
     def test_default_decoder_requires_the_matched_head(self):
         with tempfile.TemporaryDirectory() as work:

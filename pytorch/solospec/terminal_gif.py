@@ -64,17 +64,49 @@ def palette():
     return swatch
 
 
+def lane_status(run, lane, shown, t):
+    tokens = sum(len(event["ids"]) for event in shown)
+    if lane == "ar":
+        end = run.get("ar_end")
+        steps = len(shown)
+        if end is not None and t >= end and run.get("ar_terminal_id") is not None:
+            steps += 1  # The final AR forward produced EOS.
+        unit = "step" if end is not None and "ar_terminal_id" in run else "visible step"
+        activity = f"{steps} {unit}{'s' if steps != 1 else ''}"
+    else:
+        end = run.get("spec_end")
+        verified = [event for event in shown if not event.get("prefill")]
+        blocks = len(verified)
+        activity = f"{blocks} block{'s' if blocks != 1 else ''}"
+        if blocks:
+            committed = sum(len(event["ids"]) for event in verified)
+            activity += f" ({committed / blocks:.1f} per block)"
+    status = f"{tokens} token{'s' if tokens != 1 else ''} in {activity}"
+    if end is None:
+        if not run[lane]:
+            return status + ", timing unavailable"
+        end = run[lane][-1]["time"]
+    elapsed = min(t, end)
+    status += f", {elapsed:.1f} s"
+    if elapsed > 0:
+        status += f", {tokens / elapsed:.1f} tok/s"
+    return status
+
+
 def render(run, destination, font):
-    lanes = [run["ar"], run["blocks"]]
-    ar_ids, spec_ids = ([token for event in lane for token in event["ids"]] for lane in lanes)
+    lanes = ("ar", "blocks")
+    ar_ids, spec_ids = ([token for event in run[lane] for token in event["ids"]] for lane in lanes)
     if not run.get("matches") or ar_ids != spec_ids:
         raise ValueError("A greedy replay requires identical token IDs.")
-    mode = f"Greedy decoding. All {len(ar_ids)} output token IDs match."
-    ends = [run["ar_end"], run["spec_end"]]
-    times = [[event["time"] for event in events] for events in lanes]
+    mode = (f"Greedy decoding. All {len(ar_ids)} output token IDs match." if ar_ids
+            else "Greedy decoding. Neither run emitted a visible token.")
+    ends = [run[key] for key in ("ar_end", "spec_end") if run.get(key) is not None]
+    times = [[event["time"] for event in run[lane]] for lane in lanes]
     # Browsers slow down GIF frames shorter than 20 ms. Coalesce nearby arrivals.
     ticks = sorted({0, *(2 * math.ceil(t * 50) for seq in [*times, ends] for t in seq)})
-    notes = [mode, "Qwen3.8-27B, eager PyTorch. Both runs use the same GPU and replay at their measured speeds."]
+    timing_note = ("Both runs use the same GPU and replay at their measured speeds." if len(ends) == 2
+                   else "Where an end time is missing, elapsed time stops at the last recorded event.")
+    notes = [mode, "Qwen3.8-27B, eager PyTorch. " + timing_note]
     swatch = palette()
     frames = []
     for tick in ticks:
@@ -95,31 +127,21 @@ def render(run, destination, font):
         put(0, 0, ("Prompt: " + " ".join(run["prompt"].split()))[:COLUMNS])
         for row in (1, 3, 4 + BODY_ROWS):
             put(0, row, "-" * COLUMNS)
-        put(0, 2, "AR: base model only, 1 forward pass per token")
-        put(61, 2, "SoloSpec: 1 color = 1 block (accepted drafts + bonus)")
+        put(0, 2, "AR: base model only, 1 forward pass per step")
+        put(61, 2, "SoloSpec: each color marks one verified block")
         for row in [2, *range(4, 4 + BODY_ROWS), 5 + BODY_ROWS]:
             put(59, row, "|")
 
-        for lane, events in enumerate(lanes):
-            shown = events[:bisect_right(times[lane], t)]
-            start_col = 61 * lane
-            for row, line in enumerate(styled_lines(shown, colored=bool(lane)), 4):
+        for index, lane in enumerate(lanes):
+            shown = run[lane][:bisect_right(times[index], t)]
+            start_col = 61 * index
+            for row, line in enumerate(styled_lines(shown, colored=(lane == "blocks")), 4):
                 col = start_col
                 for style, group in groupby(line, key=lambda item: item[1]):
                     text = "".join(ch for ch, _ in group)
                     put(col, row, text, style)
                     col += len(text)
-            tokens = sum(len(event["ids"]) for event in shown)
-            elapsed = min(t, ends[lane])
-            rate = tokens / elapsed if elapsed else 0
-            if lane == 0:
-                steps = f"{tokens} step{'s' if tokens != 1 else ''}"
-            else:
-                blocks = sum(not event.get("prefill", False) for event in shown)
-                steps = f"{blocks} block{'s' if blocks != 1 else ''}"
-                if blocks:
-                    steps += f" ({(tokens - 1) / blocks:.1f} per block)"
-            put(start_col, 5 + BODY_ROWS, f"{tokens} token{'s' if tokens != 1 else ''} in {steps}, {elapsed:.1f} s, {rate:.1f} tok/s")
+            put(start_col, 5 + BODY_ROWS, lane_status(run, lane, shown, t))
         row = 6 + BODY_ROWS
         for note in notes:
             for line in textwrap.wrap(note, COLUMNS):
