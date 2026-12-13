@@ -11,7 +11,6 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 | Download a checkpoint | [Hugging Face collection](https://huggingface.co/collections/nvidia/solospec-releases) · [Model zoo](https://nvlabs.github.io/SoloSpec/#zoo) |
 | Serve a model | [Serving integrations by engine and model](serving/README.md) |
 | Train or continue a draft adapter | [Training guides by model](train/README.md) |
-| Check token parity, a learned tree head, or throughput | [Evaluation](evaluation/README.md) |
 | Run inference in PyTorch | [PyTorch examples by model](serving/README.md#pytorch) |
 | Replay the Fibonacci demo | [Qwen3.8-27B quick start](#pytorch-quick-start-for-qwen38-27b) |
 | Extend an engine with a coding agent | [Best practices](docs/BEST_PRACTICES.md) · [SGLang tuning](docs/SGLANG.md) · [vLLM tuning](docs/VLLM.md) |
