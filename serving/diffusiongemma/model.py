@@ -33,7 +33,7 @@ def verify_adapter(directory):
     verify_file(directory / "adapter_config.json", ADAPTER_CONFIG_SHA256)
     config = json.loads((directory / "adapter_config.json").read_text())
     if (config.get("r"), config.get("lora_alpha")) != (512, 1024):
-        raise ValueError("This example uses the rank-512, alpha-1024 two-pass adapter.")
+        raise ValueError("Use the adapter configuration from the DiffusionGemma SoloSpec model card.")
     verify_file(directory / "adapter_model.safetensors", ADAPTER_SHA256)
 
 

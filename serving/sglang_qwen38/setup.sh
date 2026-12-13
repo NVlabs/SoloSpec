@@ -90,8 +90,21 @@ fi
   done
   if ! matches_index; then
     if [[ -z $start ]]; then
-      echo "SGLang contains local changes. Use a fresh destination." >&2
-      exit 1
+      # A previously installed patch can differ only in its source comments.
+      # Identify the complete installed tree before updating any working file.
+      expected=$(git write-tree)
+      git add -u -- .
+      start=$(git write-tree)
+      git read-tree "$expected"
+      case "$PROFILE:$start" in
+        *:a58d0b417dcd80b811c025be59c094e8a9f7997d | \
+        Qwen3.8-27B:ada5115bb5ef69d65a3cddff4426c2798b04863b | \
+        Qwen3.8-27B:5e280c04bff8da3bceb806fd2b3c634e9f82161f | \
+        DiffusionGemma:32bad6da22c3d50ae00a3cdf3b77f2485446f290 | \
+        DiffusionGemma:c5db3c5563074f2de8e54169d818e73f341d2d4f | \
+        DiffusionGemma:a0b4f413d1b8594ebcb07549b4d782946cd857ff) ;;
+        *) echo "SGLang contains local changes. Use a fresh destination." >&2; exit 1 ;;
+      esac
     fi
     git diff --cached --binary "$start" > "$CHECK_DIR/combined.patch"
     git apply --whitespace=nowarn "$CHECK_DIR/combined.patch"
