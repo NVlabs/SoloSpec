@@ -29,6 +29,8 @@ PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
 
 With greedy decoding, `--check` compares every generated token and the stop token with ordinary autoregressive decoding (AR). With `--temperature 1 --seed 1234 --check`, it compares two sampled requests at the same seed. In both modes it checks that the adapter changes the draft logits. The JSON includes the text, token IDs and number of tokens committed per verifier call.
 
+For a local adapter saved by the earlier SoloSpec PyTorch trainer, use `--trained-adapter` with its original `training.json` receipt. To evaluate a newly trained Model Optimizer adapter, use its evaluator with the recipe and base used for training. [Model Optimizer setup and evaluation](../../docs/TRAINING.md#nvidia-model-optimizer)
+
 <a name="sglang-on-gb200"></a>
 
 ## SGLang
@@ -93,5 +95,3 @@ export PYTHONPATH="$PWD/serving/sglang_qwen38/runtime_overrides:$PWD/runtime-gem
 python3 serving/diffusiongemma/test_sglang_window.py -v
 python3 serving/diffusiongemma/test_tree_sampling.py -v
 ```
-
-For inference with a previously saved local adapter, pass `--trained-adapter` and its directory, including the original `training.json` receipt. For adapter training, see the [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes).

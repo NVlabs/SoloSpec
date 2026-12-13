@@ -12,7 +12,7 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 | Choose a Qwen3.8-27B checkpoint | [Two-pass (default)](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#checkpoint) · [One-pass adapter and head](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/f47cc6638fd677064678d5e48528802c78ce1617/one-pass) |
 | Serve a model | [Serving integrations by engine and model](serving/README.md) |
 | Serve Qwen3.8-27B on SGLang | [Two-pass (default)](serving/sglang_qwen38/README.md) · [One-pass](serving/sglang_qwen38_onepass/README.md) |
-| Train a draft adapter | [Qwen3-8B online training in PyTorch](train/README.md) · [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes) for larger runs |
+| Train a draft adapter | [Qwen3-8B online training in PyTorch](train/README.md) · [NVIDIA Model Optimizer setup and recipes](docs/TRAINING.md#nvidia-model-optimizer) for larger models |
 | Run inference in PyTorch | [PyTorch examples by model](serving/README.md#pytorch) |
 | Replay the Fibonacci demo | [Qwen3.8-27B quick start](#pytorch-quick-start-for-qwen38-27b) |
 | Extend an engine with a coding agent | [Best practices](docs/BEST_PRACTICES.md) · [SGLang tuning](docs/SGLANG.md) · [vLLM tuning](docs/VLLM.md) |
