@@ -10,8 +10,6 @@ from unittest.mock import patch
 import torch
 
 from run_pytorch import check_draft_effect
-from solospec.rollout import Block
-from solospec.train import block_losses
 from solospec_eval_full.arms import draft_mask, gemma_swa_draft_mask
 
 
@@ -27,18 +25,6 @@ class GemmaRegressionTest(unittest.TestCase):
             self.assertEqual((mask['sliding_attention'][0, 0, row, positions] == 0).tolist(), [True, True, False])
             self.assertTrue((mask['full_attention'][0, 0, row] == 0).all())
         self.assertEqual(mask['sliding_attention'][0, 0, 0, -1], 0)
-
-    def test_losses_end_at_gemma_stop_or_cap(self):
-        for stop in (1, 106):
-            for remaining, last_supervised in [(6, 2), (2, 1)]:
-                draft = torch.zeros(1, 6, 128, requires_grad=True)
-                verifier = torch.zeros_like(draft)
-                verifier[..., 8] = 5
-                block = Block(draft, verifier, torch.tensor([[8, 9, stop, 12, 13, 14]]), 5, 15, [])
-                el, ce = block_losses(block, torch.tensor([1, 106]), remaining)
-                (2.7 * el + 0.3 * ce).backward()
-                touched = draft.grad.abs().sum(-1).ne(0).flatten().nonzero().flatten().tolist()
-                self.assertEqual(touched, list(range(1, last_supervised + 1)))
 
     def test_inert_reloaded_draft(self):
         class Router:

@@ -11,13 +11,11 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
-import numpy as np
 import torch
 
-from solospec import ADAPTER_ID, BASE_ID, adapters, decode, litetree_head, litetree_kernels, litetree_replay, litetree_train
-from solospec import rollout, train
+from solospec import ADAPTER_ID, BASE_ID, decode, litetree_replay, rollout
 
 
 class Tokenizer:
@@ -197,30 +195,6 @@ class StopTokensTest(unittest.TestCase):
                 with self.subTest(flag=flag), patch.object(sys, "argv", ["solospec.decode", flag, work, "--prompt", "test"]):
                     with self.assertRaisesRegex(FileNotFoundError, "litetree/head.safetensors"):
                         decode.main()
-
-    def test_training_masks_positions_after_the_first_stop(self):
-        model = ScriptedModel([2, 3, 6, 5], [3, 6, 5])
-        args = SimpleNamespace(block_size=8, max_new_tokens=8, max_prompt_tokens=64)
-        optimizer = torch.optim.SGD(model.parameters(), lr=0.001)
-        with patch.object(train, "el_loss", wraps=train.el_loss) as loss:
-            list(train.train_cycle(model, Tokenizer(), "test", optimizer, args, 1))
-            self.assertEqual(loss.call_args.args[2].nonzero().tolist(), [[0, 1], [0, 2]])
-
-    def test_head_capture_stops_the_committed_path_at_alternate_eos(self):
-        model = ScriptedModel([2, 3, 6, 5], [3, 6, 5])
-        def build_tree(scores, ids, root):
-            return [torch.tensor(x) for x in model.tree(root)]
-
-        with tempfile.TemporaryDirectory() as work, contextlib.ExitStack() as stack:
-            stack.enter_context(patch.object(litetree_head, "resolve_pair", return_value=Path(work)))
-            stack.enter_context(patch.object(adapters, "load_model", return_value=(model, Tokenizer())))
-            stack.enter_context(patch.object(litetree_head, "load_scorer", return_value=Mock()))
-            stack.enter_context(patch.object(litetree_kernels, "build_tree", side_effect=build_tree))
-            args = SimpleNamespace(out=Path(work) / "capture", pair_dir=work, model_dir=work, prompt="test")
-            litetree_train.capture(args)
-            with np.load(args.out / "raw_000.npz") as capture:
-                self.assertEqual(capture["committed"].tolist(), [[2, 3, 6, -1]])
-                self.assertEqual(capture["al"].tolist(), [3])
 
     def test_model_policy_and_tokenizer_fallback(self):
         self.assertEqual(rollout.eos_token_ids(SimpleNamespace(), Tokenizer()), {5})

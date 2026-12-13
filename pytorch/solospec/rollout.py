@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-"""A single-slot two-pass rollout, shared by training and inference."""
+"""A single-slot two-pass rollout for chain decoding."""
 
 from dataclasses import dataclass
 
@@ -47,7 +47,7 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, on_eos=None,
            mask_token='<|fim_pad|>', draft_mask=None, prefix_cache=None):
     """Yield one proposal, its verifier logits, and the verified output token IDs per round.
 
-    Only the draft forward has a gradient in training. Each new prefix is built from
+    Each new prefix is built from
     committed token IDs. Recomputing its base state keeps speculative Gated DeltaNet
     recurrence and KV entries separate from the next round's verified prefix.
 

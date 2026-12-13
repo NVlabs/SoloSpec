@@ -1,10 +1,10 @@
 # Nemotron 3.5 Lightning in PyTorch
 
-Use Nemotron 3.5 Lightning in PyTorch to generate text with SoloSpec or train a draft adapter on your own prompts.
+Use Nemotron 3.5 Lightning in PyTorch to generate text with SoloSpec.
 
 ## Install
 
-Use Python 3.12 and a BF16-capable CUDA GPU. The reference expands the NVFP4 target weights to BF16, which peaked at 64.2 GB while loading on GB200. Training needs additional memory for activations, gradients and the optimizer. Run these commands from the repository root.
+Use Python 3.12 and a BF16-capable CUDA GPU. The reference expands the NVFP4 target weights to BF16, which peaked at 64.2 GB while loading on GB200. Run these commands from the repository root.
 
 ```bash
 python -m pip install torch==2.9.0 --index-url https://download.pytorch.org/whl/cu130
@@ -21,18 +21,4 @@ python serving/nemotron_lightning/run_pytorch.py generate \
 
 The command downloads the target, adapter and matching LiteTree head. The PyTorch reference recomputes the prefix and branches so you can inspect the proposed tokens, their parent nodes and the accepted path. `--check` compares every generated ID with greedy autoregressive decoding, including the stop token when reached. For an offline run, pass the downloaded target as `--model` and the adapter directory as `--pair`. For serving throughput, use the vLLM integration. [Model card](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec) · [vLLM guide](../vllm/nemotron-lightning/README.md)
 
-## Train a draft adapter
-
-```bash
-printf '%s\n' 'What is the capital of France? Answer in one word.' \
-  'Write a short sentence about winter.' > prompts.txt
-python serving/nemotron_lightning/run_pytorch.py train \
-  --prompts prompts.txt --output runs/lightning-r8 --rank 8 --steps 3 --max-new-tokens 12
-python serving/nemotron_lightning/run_pytorch.py generate \
-  --trained-adapter runs/lightning-r8 --prompt 'What is 2 + 2? Answer with the digit only.' \
-  --max-new-tokens 12 --check
-```
-
-On each update, the draft adapter proposes a block and the frozen target supplies the accepted prefix and the first correction. The trainer updates the LoRA weights with expected-length loss and position-weighted cross-entropy. It saves the PEFT adapter, draft settings and loss history.
-
-To continue an existing adapter, replace `--rank 8` with `--init-adapter released` or `--init-adapter runs/lightning-r8` and choose a new output directory. This starts a new optimizer. The `--trained-adapter` command uses chain verification for locally trained weights.
+To use chain verification with a compatible local adapter, pass `--trained-adapter /path/to/adapter` to the generation command. For adapter training, see the [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes).
