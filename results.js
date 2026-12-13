@@ -217,7 +217,7 @@
       drawChart(plot, axis, rows, limits.find(limit => limit >= maxValue), metric);
       const title = metric === "speed" && target === "DiffusionGemma-26B-A4B" ? "Decode speedup over Gemma-4-26B-A4B AR" : config.title;
       root.querySelector("[data-ss-figure-title]").textContent = title;
-      const precision = qwenPerformance ? "NVFP4 · SGLang paper runtime" : "";
+      const precision = qwenPerformance ? "NVFP4 · SGLang paper runtime" + (gpu === 2 ? "" : " · 402M one-pass LoRA") : "";
       root.querySelector("[data-ss-unit]").textContent = size ? "Millions of parameters" : precision;
       if (announce) {
         const values = rows.map(([method, value]) => method + ", " + value + config.spoken);

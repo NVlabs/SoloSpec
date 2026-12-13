@@ -62,6 +62,15 @@
 .zoo-checkpoint:is(:hover, :focus-visible) {
   background-color: #eef3e8;
 }
+.zoo-files {
+  display: block;
+  width: fit-content;
+  margin-top: .2rem;
+  color: var(--green);
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .zoo-sr {
   position: absolute;
   width: 1px;

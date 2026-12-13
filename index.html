@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="results.css?v=4356d6bb4c36">
   <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
   <link rel="stylesheet" href="training.css?v=c28a6ea11869">
-  <link rel="stylesheet" href="zoo.css?v=c0d53dfd2c4a">
+  <link rel="stylesheet" href="zoo.css?v=cd0c3fb8afab">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -144,8 +144,9 @@
       <div class="wrap">
         <h2 id="results-title" class="benchmark-heading">Benchmark</h2>
         <div class="section-prose">
-          <p>The chart compares the paper’s SGLang research runtime with tuned autoregressive decoding (AR) at temperature 1 and batch size one on matched hardware and workloads. The DiffusionGemma and Lightning charts use the checkpoints evaluated in the paper. DiffusionGemma uses Gemma-4-26B-A4B as its AR baseline. The 3.07× two-pass mean for Qwen3.8-27B on RTX covers Qual, 16K, 32K and 128K with thinking off. Speedup excludes prefill. Accepted length counts tokens committed per verifier call. The BF16 PyTorch demo uses greedy decoding.</p>
-          <p>We tested the released Qwen3.8-27B SGLang patch on 71 coding prompts drawn from SPEED-Bench Qual at temperature 1 and batch size one, with thinking off. On one GB200, ordinary SGLang AR reached 168.29 decode tokens/s (155.65 end to end). With the same NVFP4 target, SoloSpec reached 541.88 and 540.00 decode tokens/s across two runs (3.22× and 3.21× AR), with 2.59× end-to-end throughput in both. With matching request seeds, the two samplers generated 27,133 AR tokens and 28,005 SoloSpec tokens. <a href="serving/sglang_qwen38/#gb200-coding-benchmark">GB200 benchmark</a></p>
+          <p>The chart compares the paper’s SGLang research runtime with tuned autoregressive decoding (AR) at temperature 1 and batch size one on matched hardware and workloads. On RTX PRO 6000, the paper reports 3.15× for Qwen3.8-27B with its 402M-parameter one-pass LoRA and 3.07× for two-pass, averaged geometrically over Qual, 16K, 32K and 128K with thinking off. The DiffusionGemma and Lightning charts use the checkpoints evaluated in the paper. DiffusionGemma uses Gemma-4-26B-A4B as its AR baseline. Speedup excludes prefill. Accepted length counts tokens committed per verifier call. The BF16 PyTorch demo uses greedy decoding.</p>
+          <p>We tested the released Qwen3.8-27B two-pass checkpoint in SGLang on 71 coding prompts drawn from SPEED-Bench Qual at temperature 1 and batch size one, with thinking off. On one GB200, ordinary SGLang AR reached 168.29 decode tokens/s (155.65 end to end). With the same NVFP4 target, two-pass SoloSpec reached 541.88 and 540.00 decode tokens/s across two runs (3.22× and 3.21× AR), with 2.59× end-to-end throughput in both. With matching request seeds, the two samplers generated 27,133 AR tokens and 28,005 SoloSpec tokens. <a href="serving/sglang_qwen38/#gb200-coding-benchmark">GB200 benchmark</a></p>
+          <p>On 71 coding prompts, the research runtime on one GB300 measured 6.834 tokens per verifier call for the released one-pass checkpoint with greedy decoding (1,016 decode tokens/s) and 5.872 at temperature 1 across four seeds. <a href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#one-pass-results">One-pass benchmark</a></p>
         </div>
         <div class="ss-results" data-ss-results>
   <div class="ss-results-controls">
@@ -176,7 +177,7 @@
       <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
       <span class="ss-results-unit" data-ss-unit></span>
       <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these thinking-on results. The exact two-pass checkpoint used for GPQA-Diamond and LiveCodeBench is unconfirmed.</span>
-      <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark measurement uses the paper’s one-pass research configuration.</span>
+      <span class="ss-results-unit" data-ss-spark hidden>The paper used an earlier one-pass checkpoint on DGX Spark. The mean decode speedup covers 16K, 32K and 128K.</span>
     </div>
     <div class="ss-results-plot" data-ss-plot></div>
     <div class="ss-results-axis" data-ss-axis aria-hidden="true"></div>
@@ -191,7 +192,7 @@
     </section>
     <section id="zoo" class="wrap section ss-zoo" aria-labelledby="zoo-title">
   <h2 id="zoo-title">Model zoo</h2>
-  <p class="section-prose" id="zoo-guide">Parentheses show LoRA parameter counts for the configurations evaluated in the paper.</p>
+  <p class="section-prose" id="zoo-guide">For Qwen3.8-27B, parentheses show the LoRA parameter counts of the released checkpoints. The one-pass download also includes a 4.3M-parameter LiteTree head. Counts for the other models describe the configurations evaluated in the paper.</p>
   <table class="ss-zoo-targets" role="table" aria-labelledby="zoo-title" aria-describedby="zoo-guide">
     <thead>
       <tr><th scope="col">Base model</th><th scope="col">Two-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">One-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">Checkpoint</th></tr>
@@ -199,11 +200,19 @@
     <tbody>
       <tr>
         <th scope="row">Qwen3.8-27B<span class="zoo-arch">Dense hybrid with attention and gated delta layers</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(92M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(402M)</span></span></td>
+        <td>
+          <span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span>
+          <span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Released, </span>(92M)</span>
+            <a class="zoo-files" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main" aria-label="Two-pass files for Qwen3.8-27B">Two-pass files</a></span>
+        </td>
+        <td>
+          <span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span>
+          <span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Released, </span>(404M)</span>
+            <a class="zoo-files" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main/one-pass" aria-label="One-pass files for Qwen3.8-27B">One-pass files</a></span>
+        </td>
         <td>
           <span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span>
-          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" aria-label="Qwen3.8-27B checkpoint on Hugging Face">
+          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" aria-label="Qwen3.8-27B model card for both checkpoints on Hugging Face">
             <svg width="26" height="24" viewBox="0 0 95 88" aria-hidden="true" focusable="false"><use href="#hugging-face-mark"/></svg>
           </a>
         </td>
@@ -316,9 +325,9 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=115b47fd1116"></script>
+  <script src="project.js?v=9d7a0eff5caf"></script>
   <script src="site.js?v=3f8cdd111bc4"></script>
-  <script src="results.js?v=840262305612"></script>
+  <script src="results.js?v=66dd99b22a48"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>
   <script src="clips/carry.js?v=50a9d663c676"></script>
   <script src="clips/tree.js?v=485673885bfc"></script>

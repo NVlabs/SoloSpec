@@ -16,7 +16,7 @@ Both download URLs, `downloads/SoloSpec.zip` and `downloads/SoloSpec-SGLang.zip`
 
 This revision packages [`a3fa9b388289`](https://github.com/NVlabs/SoloSpec/tree/a3fa9b388289f1c1917f702e632ae778c226799d).
 
-The Model zoo in `index.html` has one row per base model. In each decoding-mode column, ✅ accompanies the LoRA parameter count for an evaluated adapter. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **TBD** for the others. Record releases in the `news` array in `project.js`, newest first. Date checkpoint announcements from the public Hugging Face release commit. Direct readers to the current model card or `/tree/main` file listing and keep exact weight revisions in reproducible commands. After changing a script or stylesheet, update its `?v=` value in `index.html` to the first 12 hexadecimal digits of its SHA-256. GitHub Pages serves these tracked files directly.
+The Model zoo in `index.html` has one row per base model. Qwen3.8-27B lists the released LoRA parameter count and a file link for each schedule. Other rows show the paper’s LoRA parameter counts for evaluated modes. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **TBD** for the others. Record releases in the `news` array in `project.js`, newest first. Date checkpoint announcements from the public Hugging Face release commit. Direct readers to the current model card or `/tree/main` file listing and keep exact weight revisions in reproducible commands. After changing a script or stylesheet, update its `?v=` value in `index.html` to the first 12 hexadecimal digits of its SHA-256. GitHub Pages serves these tracked files directly.
 
 ## Resource artwork
 
