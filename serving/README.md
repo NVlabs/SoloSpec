@@ -8,14 +8,14 @@ Use these guides to run SoloSpec in PyTorch, SGLang or vLLM.
 | --- | --- | --- |
 | DiffusionGemma 26B-A4B | BF16 causal decoder | [Install and check greedy and sampled generation](diffusiongemma/README.md#pytorch) · [Model card](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) |
 | Nemotron 3.5 Lightning 30B-A3B | NVFP4 target expanded to BF16 | [Decode a prompt and check greedy token IDs](nemotron_lightning/README.md#run-the-released-pair) |
-| Qwen3.8-27B | BF16 target | [Decode a prompt](../docs/PYTORCH.md#decode-a-prompt) · [Fibonacci demo](../docs/PYTORCH.md#reproduce-the-fibonacci-demo) |
+| Qwen3.8-27B | Two-pass, BF16 target | [Decode a prompt](../docs/PYTORCH.md#decode-a-prompt) · [Fibonacci demo](../docs/PYTORCH.md#reproduce-the-fibonacci-demo) |
 
 ## SGLang
 
 | Model | Configuration | Run it |
 | --- | --- | --- |
 | DiffusionGemma 26B-A4B | NVFP4 target, chain or tree verification | [Launch and compare with autoregressive decoding on GB200](diffusiongemma/README.md#sglang-on-gb200) · [Model card](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) |
-| Qwen3.8-27B | NVFP4 target on GB200 | [Install, launch and verify a request](sglang_qwen38/README.md#serve-qwen38-27b) · [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
+| Qwen3.8-27B | NVFP4 target on GB200 | [Two-pass server (default)](sglang_qwen38/README.md#serve-qwen38-27b) · [One-pass server](sglang_qwen38_onepass/README.md) · [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
 
 ## vLLM
 
