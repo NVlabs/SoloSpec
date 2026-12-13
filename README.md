@@ -23,19 +23,21 @@ The Fibonacci demo compares greedy autoregressive decoding with two-pass SoloSpe
 
 ```bash
 export PYTHONPATH="$PWD/pytorch"
-python -m solospec.litetree_replay --revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --trace fibonacci.html
+python -m solospec.litetree_replay --trace fibonacci.html
 ```
 
 ![Qwen3.8-27B generates the same Fibonacci function in both columns. AR emits one token at a time on the left. Each colored block on the right is one SoloSpec verification step.](docs/assets/qwen38-fibonacci.gif)
 
 This PyTorch demo is for visualization. Optimized inference engines run faster. [Reproduce the demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
 
-To train your own adapter, put one prompt per line in `prompts.txt`. These commands run two on-policy updates and reload the saved adapter for a held-out comparison.
+To continue training the released adapter, put one prompt per line in `prompts.txt`. These commands run an on-policy update, then reload the saved LoRA and check it against greedy decoding on a held-out prompt. The [training guide](docs/TRAINING.md) also covers fresh adapters and the separate step for training the tree scorer.
 
 ```bash
 printf '%s\n' "Explain why the sky is blue in one sentence." "What is 2 plus 3?" > prompts.txt
-python -m solospec.train --prompts prompts.txt --steps 2 --rank 4 --block-size 8 --output runs/qwen38-smoke
-python -m solospec.decode --adapter runs/qwen38-smoke --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
+python -m solospec.train --prompts prompts.txt --steps 1 \
+  --init-adapter nvidia/Qwen3.8-27B-SoloSpec --output runs/qwen38-continued
+python -m solospec.decode --adapter runs/qwen38-continued \
+  --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
 ```
 
 NVIDIA-original source is licensed under MIT. Upstream terms and attributions for the patch files are in [THIRD-PARTY.txt](THIRD-PARTY.txt). Each adapter’s Hugging Face model card lists its weight terms.

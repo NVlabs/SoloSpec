@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-"""Compare cached greedy Qwen3.8-27B with its matched rank-128 LiteTree draft adapter."""
+"""Record a greedy Qwen3.8-27B comparison using the released SoloSpec checkpoint."""
 
 import argparse
 import time
@@ -10,11 +10,14 @@ from pathlib import Path
 import torch
 
 from . import ADAPTER_ID, BASE_ID
-from .decode import load_model, save_replay
+from .adapters import load_model
 from .litetree_head import ADAPTER_SHA256, HEAD_SHA256, load_scorer, resolve_pair
 from .litetree_kernels import build_tree
+from .replay import save_replay
 from .rollout import encode_prompt, eos_token_ids, split_at_eos
-from .sampled_replay import PROMPT
+
+
+PROMPT = "Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring."
 
 
 def _clock(device):
@@ -138,7 +141,36 @@ def _decode_events(tokenizer, events):
     return ids
 
 
+def load_tree_model(model_id, model_revision, pair_id, pair_revision):
+    pair = resolve_pair(pair_id, pair_revision)
+    model, tokenizer = load_model(model_id, str(pair), revision=model_revision)
+    scorer = load_scorer(pair, model.get_input_embeddings().weight)
+    return model, tokenizer, scorer
+
+
 @torch.inference_mode()
+def capture_tree_runs(model, tokenizer, scorer, prompt, limit, *, warmup=False):
+    stop_ids = eos_token_ids(model, tokenizer)
+    mask_id = tokenizer.convert_tokens_to_ids("<|fim_pad|>")
+    if tokenizer.convert_ids_to_tokens(mask_id) != "<|fim_pad|>":
+        raise ValueError("Expected a Qwen tokenizer with <|fim_pad|>.")
+    prefix = encode_prompt(model, tokenizer, prompt)
+    if warmup:
+        warm = encode_prompt(model, tokenizer, "Hello!")
+        _ar(model, warm, stop_ids, 8)
+        _tree_decode(model, scorer, warm, mask_id, stop_ids, 8)
+    ar, ar_time, ar_stop = _ar(model, prefix, stop_ids, limit)
+    spec, spec_time, spec_stop, trees = _tree_decode(model, scorer, prefix, mask_id, stop_ids, limit)
+    ar_ids = _decode_events(tokenizer, ar)
+    spec_ids = _decode_events(tokenizer, spec)
+    reason = "eos" if ar_stop is not None else "length"
+    return dict(prompt=prompt, ar=ar, blocks=spec, ar_end=ar_time, spec_end=spec_time,
+                matches=(ar_ids == spec_ids and ar_stop == spec_stop),
+                stop_reason=reason, eos_token_id=ar_stop, eos_token_ids=sorted(stop_ids),
+                ar_terminal_id=ar_stop, verifier_terminal_id=spec_stop, dtype="bfloat16", trees=trees,
+                adapter_sha256=ADAPTER_SHA256, head_sha256=HEAD_SHA256)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pair", default=ADAPTER_ID, help="Matched adapter/head snapshot directory or Hugging Face repo ID.")
@@ -158,38 +190,21 @@ def main():
     if args.gif is not None:
         from .terminal_gif import render, terminal_font
         font = terminal_font(args.font)
-    pair = resolve_pair(args.pair, args.revision)
-    model, tokenizer = load_model(args.model, str(pair), revision=args.model_revision)
-    scorer = load_scorer(pair, model.get_input_embeddings().weight)
-    stop_ids = eos_token_ids(model, tokenizer)
-    mask_id = tokenizer.convert_tokens_to_ids("<|fim_pad|>")
-    if tokenizer.convert_ids_to_tokens(mask_id) != "<|fim_pad|>":
-        raise ValueError("Expected a Qwen tokenizer with <|fim_pad|>.")
-    prefix = encode_prompt(model, tokenizer, args.prompt)
-    warm = encode_prompt(model, tokenizer, "Hello!")
-    _ar(model, warm, stop_ids, 8)
-    _tree_decode(model, scorer, warm, mask_id, stop_ids, 8)
-    ar, ar_time, ar_stop = _ar(model, prefix, stop_ids, args.max_new_tokens)
-    spec, spec_time, spec_stop, trees = _tree_decode(model, scorer, prefix, mask_id, stop_ids, args.max_new_tokens)
-    ar_ids = _decode_events(tokenizer, ar)
-    spec_ids = _decode_events(tokenizer, spec)
-    if ar_ids != spec_ids or ar_stop != spec_stop:
+    model, tokenizer, scorer = load_tree_model(args.model, args.model_revision, args.pair, args.revision)
+    run = capture_tree_runs(model, tokenizer, scorer, args.prompt, args.max_new_tokens, warmup=True)
+    if not run["matches"]:
+        ar_ids, spec_ids = ([token for event in run[lane] for token in event["ids"]] for lane in ("ar", "blocks"))
         common = next((i for i, (a, b) in enumerate(zip(ar_ids, spec_ids)) if a != b), min(len(ar_ids), len(spec_ids)))
         raise RuntimeError(f"Greedy comparison diverged after {common} common tokens "
-                           f"(AR terminal ID {ar_stop}, LiteTree terminal ID {spec_stop}).")
-    reason = "eos" if ar_stop is not None else "length"
-    run = dict(prompt=args.prompt, ar=ar, blocks=spec, ar_end=ar_time, spec_end=spec_time, matches=True,
-               stop_reason=reason, eos_token_id=ar_stop, eos_token_ids=sorted(stop_ids),
-               ar_terminal_id=ar_stop, verifier_terminal_id=spec_stop, dtype="bfloat16", trees=trees,
-               adapter_sha256=ADAPTER_SHA256, head_sha256=HEAD_SHA256)
+                           f'(AR terminal ID {run["ar_terminal_id"]}, SoloSpec terminal ID {run["verifier_terminal_id"]}).')
     args.trace.parent.mkdir(parents=True, exist_ok=True)
     save_replay(run, args.trace)
     if args.gif is not None:
         args.gif.parent.mkdir(parents=True, exist_ok=True)
         render(run, args.gif, font)
-    print(tokenizer.decode(ar_ids, skip_special_tokens=True))
-    print(f"{len(ar_ids)} identical greedy tokens ({reason}), {len(trees)} verified trees. "
-          f"AR {ar_time:.2f} s, LiteTree {spec_time:.2f} s.")
+    print(run["ar"][-1]["text"] if run["ar"] else "")
+    print(f'{len(run["ar"])} identical greedy tokens ({run["stop_reason"]}), {len(run["trees"])} verified trees. '
+          f'AR {run["ar_end"]:.2f} s, SoloSpec {run["spec_end"]:.2f} s.')
 
 
 if __name__ == "__main__":

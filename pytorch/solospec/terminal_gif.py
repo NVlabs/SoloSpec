@@ -12,7 +12,7 @@ from pathlib import Path
 import textwrap
 
 from PIL import Image, ImageDraw, ImageFont
-from .replay_gif import TraceReader
+from .replay import TraceReader
 
 
 BACKGROUND = (24, 24, 27)
@@ -66,16 +66,10 @@ def palette():
 
 def render(run, destination, font):
     lanes = [run["ar"], run["blocks"]]
-    if "sampling" in run:
-        settings = run["sampling"]
-        if (settings["temperature"], settings["top_k"], settings["top_p"]) != (1, 20, 0.95):
-            raise ValueError("Unsupported sampling settings.")
-        mode = "Sampling at T=1, top-k 20, top-p 0.95. Each column is an independent sample."
-    else:
-        ar_ids, spec_ids = ([token for event in lane for token in event["ids"]] for lane in lanes)
-        if not run.get("matches") or ar_ids != spec_ids:
-            raise ValueError("A greedy replay requires identical token IDs.")
-        mode = f"Greedy decoding. All {len(ar_ids)} output token IDs match."
+    ar_ids, spec_ids = ([token for event in lane for token in event["ids"]] for lane in lanes)
+    if not run.get("matches") or ar_ids != spec_ids:
+        raise ValueError("A greedy replay requires identical token IDs.")
+    mode = f"Greedy decoding. All {len(ar_ids)} output token IDs match."
     ends = [run["ar_end"], run["spec_end"]]
     times = [[event["time"] for event in events] for events in lanes]
     # Browsers slow down GIF frames shorter than 20 ms. Coalesce nearby arrivals.

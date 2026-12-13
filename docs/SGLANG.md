@@ -36,11 +36,11 @@ Choose a token whose first occurrence falls inside a multi-token accepted block.
 | Verification time grows with context length | Repeat at short and long context with a fixed tree. Compare attention backend, KV bytes read, and time in the prefix versus branch portion. | Use the same positions, mask and committed prefix on the reference route. Include a ragged batch. |
 | Faster draft kernel, unchanged output rate | Record committed tokens and draft, verify, and commit time on the same prompts. Sweep tree width or expert budget one variable at a time. | Check greedy EOS and sampled completion lengths. A smaller expert set can lower acceptance enough to erase a kernel gain. |
 
-Use the Qwen provider as an example of loading a head once and warming it before capture. Its candidate counts, hidden width and embedding key belong to that checkpoint. Derive those dimensions again for each port. [Pinned serving setup](../serving/sglang_qwen38/README.md#serve-with-litetree)
+Use the Qwen provider as an example of loading a head once and warming it before capture. Its candidate counts, hidden width and embedding key belong to that checkpoint. Derive those dimensions again for each port. [Qwen serving setup](../serving/sglang_qwen38/README.md#serve-qwen38-27b)
 
 ## Qwen3.8-27B reference
 
-The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm how many of that request’s verification rounds used the learned scores. The earlier FP8 recipe and its 12-prompt comparison use the rank-512 adapter. [Serve with LiteTree](../serving/sglang_qwen38/README.md#serve-with-litetree) · [FP8 comparison](../serving/sglang_qwen38/README.md#rank-512-validation)
+The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm that the head scored every verified tree. [Serve Qwen3.8-27B](../serving/sglang_qwen38/README.md#serve-qwen38-27b) · [GB200 coding benchmark](../serving/sglang_qwen38/README.md#gb200-coding-benchmark)
 
 ## DiffusionGemma reference
 

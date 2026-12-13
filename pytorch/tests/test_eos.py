@@ -16,8 +16,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 import torch
 
-from solospec import decode, litetree_head, litetree_kernels, litetree_replay, litetree_train
-from solospec import rollout, sampled_replay, train
+from solospec import ADAPTER_ID, BASE_ID, adapters, decode, litetree_head, litetree_kernels, litetree_replay, litetree_train
+from solospec import rollout, train
 
 
 class Tokenizer:
@@ -119,11 +119,8 @@ class StopTokensTest(unittest.TestCase):
                     self.assertEqual(tree["eos_token_id"], terminal)
                     self.assertEqual(tree["stop_reason"], "length" if terminal is None else "eos")
                     chain = decode.capture_runs(model, Tokenizer(), "test", limit)
-                    greedy = sampled_replay.record(model, Tokenizer(), "test", limit, 1234, greedy=True)
-                    sampled = sampled_replay.record(model, Tokenizer(), "test", limit, 1234)
-                    for run in (tree, chain, greedy):
+                    for run in (tree, chain):
                         self.assertTrue(run["matches"])
-                    for run in (tree, chain, greedy, sampled):
                         self.assertEqual(run["ar_terminal_id"], terminal)
                         self.assertEqual(run["verifier_terminal_id"], terminal)
                         for lane in ("ar", "blocks"):
@@ -135,10 +132,35 @@ class StopTokensTest(unittest.TestCase):
             chain = decode.capture_runs(model, Tokenizer(), "test", 8)
             self.assertFalse(chain["matches"])
             self.assertEqual((chain["ar_terminal_id"], chain["verifier_terminal_id"]), (6, 5))
-            with self.assertRaisesRegex(ValueError, "stopping IDs differ"):
-                sampled_replay.record(model, Tokenizer(), "test", 8, 1234, greedy=True)
-            with self.assertRaisesRegex(RuntimeError, "terminal ID 6, LiteTree terminal ID 5"):
+            with self.assertRaisesRegex(RuntimeError, "terminal ID 6, SoloSpec terminal ID 5"):
                 self.tree_record(model, 8)
+
+    def test_interactive_decoder_loads_the_released_scorer_once(self):
+        run = {"blocks": [], "matches": True}
+        with tempfile.TemporaryDirectory() as local_pair:
+            (Path(local_pair) / "litetree").mkdir()
+            for options, source in (([], ADAPTER_ID), (["--adapter", ADAPTER_ID], ADAPTER_ID),
+                                    (["--adapter", local_pair], local_pair)):
+                with self.subTest(options=options), contextlib.ExitStack() as stack:
+                    stack.enter_context(patch.object(sys, "argv", ["solospec.decode", "--check", *options]))
+                    stack.enter_context(patch("builtins.input", side_effect=["first", "second", ""]))
+                    loaded = stack.enter_context(patch.object(litetree_replay, "load_tree_model", return_value=(1, 2, 3)))
+                    capture = stack.enter_context(patch.object(litetree_replay, "capture_tree_runs", return_value=run))
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        decode.main()
+                    loaded.assert_called_once_with(BASE_ID, None, source, None)
+                    self.assertEqual([call.args for call in capture.call_args_list],
+                                     [(1, 2, 3, "first", 64), (1, 2, 3, "second", 64)])
+
+    def test_default_decoder_requires_the_matched_head(self):
+        with tempfile.TemporaryDirectory() as work:
+            (Path(work) / "litetree").mkdir()
+            for name in ("adapter_config.json", "adapter_model.safetensors", "litetree/config.json"):
+                (Path(work) / name).touch()
+            for flag in ("--pair", "--adapter"):
+                with self.subTest(flag=flag), patch.object(sys, "argv", ["solospec.decode", flag, work, "--prompt", "test"]):
+                    with self.assertRaisesRegex(FileNotFoundError, "litetree/head.safetensors"):
+                        decode.main()
 
     def test_training_masks_positions_after_the_first_stop(self):
         model = ScriptedModel([2, 3, 6, 5], [3, 6, 5])
@@ -155,7 +177,7 @@ class StopTokensTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as work, contextlib.ExitStack() as stack:
             stack.enter_context(patch.object(litetree_head, "resolve_pair", return_value=Path(work)))
-            stack.enter_context(patch.object(decode, "load_model", return_value=(model, Tokenizer())))
+            stack.enter_context(patch.object(adapters, "load_model", return_value=(model, Tokenizer())))
             stack.enter_context(patch.object(litetree_head, "load_scorer", return_value=Mock()))
             stack.enter_context(patch.object(litetree_kernels, "build_tree", side_effect=build_tree))
             args = SimpleNamespace(out=Path(work) / "capture", pair_dir=work, model_dir=work, prompt="test")

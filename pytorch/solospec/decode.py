@@ -4,16 +4,15 @@
 """Run Qwen3.8-27B with and without its draft adapter and replay the greedy outputs."""
 
 import argparse
-import json
+from functools import partial
 from pathlib import Path
 import time
 
 import torch
-from peft import PeftModel
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from . import ADAPTER_ID, BASE_ID, CHAIN_ADAPTER_REVISION, model_revision
-from .adapters import resolve_adapter
+from . import ADAPTER_ID, BASE_ID
+from .adapters import load_model
+from .replay import save_replay
 from .rollout import blocks, encode_prompt, eos_token_ids
 
 
@@ -57,35 +56,14 @@ def capture_runs(model, tokenizer, prompt, max_new_tokens):
             "ar_terminal_id": ar_terminal, "verifier_terminal_id": spec_terminal}
 
 
-def save_replay(run, destination):
-    template = Path(__file__).with_name("trace.html").read_text(encoding="utf-8")
-    data = json.dumps(run, ensure_ascii=True).replace("<", "\\u003c")
-    destination.write_text(template.replace("SOLOSPEC_TRACE_JSON", data), encoding="utf-8")
-
-
-def load_model(model_id, adapter_id, dtype=torch.bfloat16, *, revision=None, adapter_revision=None):
-    revision = model_revision(model_id, revision)
-    if adapter_revision is None and adapter_id == ADAPTER_ID:
-        adapter_revision = CHAIN_ADAPTER_REVISION
-    adapter_path = resolve_adapter(adapter_id, adapter_revision)
-    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
-    base = AutoModelForCausalLM.from_pretrained(model_id, revision=revision, torch_dtype=dtype,
-                                                attn_implementation="sdpa", device_map="cuda")
-    model = PeftModel.from_pretrained(base, str(adapter_path)).eval()
-    # Only cast LoRA. Transformers keeps selected base parameters and rotary buffers in FP32.
-    for module in model.modules():
-        if hasattr(module, "lora_A") and hasattr(module, "lora_B"):
-            module.lora_A.to(dtype=dtype)
-            module.lora_B.to(dtype=dtype)
-    return model, tokenizer
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=BASE_ID)
     parser.add_argument("--model-revision", help="Hub revision for the base model.")
-    parser.add_argument("--adapter", default=ADAPTER_ID)
-    parser.add_argument("--adapter-revision", help="Hub revision for the chain adapter.")
+    weights = parser.add_mutually_exclusive_group()
+    weights.add_argument("--pair", default=ADAPTER_ID, help="Released checkpoint directory or Hub ID.")
+    weights.add_argument("--adapter", help="Adapter directory or Hub ID. A local checkpoint with litetree/ or the release Hub ID uses the paired head. A custom LoRA uses chain verification.")
+    parser.add_argument("--revision", "--adapter-revision", help="Hub revision for the checkpoint or custom LoRA.")
     parser.add_argument("--prompt", help="Run once. Without a prompt, enter prompts interactively.")
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument("--trace", type=Path, help="Write a standalone HTML replay for one --prompt.")
@@ -95,8 +73,16 @@ def main():
         parser.error("--max-new-tokens must be positive")
     if args.trace and args.prompt is None:
         parser.error("--trace requires --prompt")
-    model, tokenizer = load_model(args.model, args.adapter, revision=args.model_revision,
-                                  adapter_revision=args.adapter_revision)
+    source = args.adapter if args.adapter is not None else args.pair
+    if args.adapter is None or source == ADAPTER_ID or (Path(source).expanduser() / "litetree").is_dir():
+        from .litetree_replay import capture_tree_runs, load_tree_model
+
+        model, tokenizer, scorer = load_tree_model(args.model, args.model_revision, source, args.revision)
+        capture = partial(capture_tree_runs, model, tokenizer, scorer)
+    else:
+        model, tokenizer = load_model(args.model, args.adapter, revision=args.model_revision,
+                                      adapter_revision=args.revision)
+        capture = partial(capture_runs, model, tokenizer)
     while True:
         try:
             prompt = args.prompt if args.prompt is not None else input("Qwen3.8 prompt (empty to quit)> ")
@@ -106,10 +92,11 @@ def main():
             if args.prompt is not None:
                 parser.error("provide a nonempty prompt")
             break
-        run = capture_runs(model, tokenizer, prompt, args.max_new_tokens)
+        run = capture(prompt, args.max_new_tokens)
         events = run["blocks"]
         print(events[-1]["text"] if events else "")
-        print(f'{sum(len(event["ids"]) for event in events)} tokens in {len(events)} verifier calls. '
+        calls = sum(not event.get("prefill", False) for event in events)
+        print(f'{sum(len(event["ids"]) for event in events)} tokens in {calls} verifier calls. '
               f'Greedy IDs match AR: {run["matches"]}.')
         if args.trace:
             save_replay(run, args.trace)

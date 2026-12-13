@@ -43,12 +43,11 @@ class Block:
     emitted: list[int]
 
 
-def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_first=None, on_eos=None,
+def blocks(model, tokenizer, prefix, width, max_new_tokens, *, on_eos=None,
            mask_token='<|fim_pad|>', draft_mask=None, prefix_cache=None):
     """Yield one proposal, its verifier logits, and the verified output token IDs per round.
 
-    The default is greedy. The sampled replay supplies its proposal and acceptance rules
-    and records the prefill token through on_first. Only the draft forward has a gradient in training. Each new prefix is built from
+    Only the draft forward has a gradient in training. Each new prefix is built from
     committed token IDs. Recomputing its base state keeps speculative Gated DeltaNet
     recurrence and KV entries separate from the next round's verified prefix.
 
@@ -72,10 +71,7 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
             cache_args = {'past_key_values': prefix_cache()} if prefix_cache else {}
             prefill = model(input_ids=prefix, use_cache=True, logits_to_keep=1, **cache_args)
             if pending is None:
-                logits = prefill.logits[0, -1]
-                pending = int(logits.argmax()) if sampler is None else sampler.first(logits)
-                if on_first is not None and pending not in stop_ids:
-                    on_first(pending)
+                pending = int(prefill.logits[0, -1].argmax())
             if pending in stop_ids:
                 if on_eos is not None:
                     on_eos(pending)
@@ -91,24 +87,17 @@ def blocks(model, tokenizer, prefix, width, max_new_tokens, *, sampler=None, on_
         draft = model(inputs_embeds=inputs, past_key_values=prefill.past_key_values,
                       attention_mask=mask, use_cache=True).logits
         draft[..., mask_id] = -1e4
-        if sampler is None:
-            proposal = draft.detach().argmax(-1)
-            proposal[:, 0] = pending
-        else:
-            tail, q = sampler.propose(draft)
-            proposal = torch.cat([tail.new_tensor([pending]), tail]).unsqueeze(0)
+        proposal = draft.detach().argmax(-1)
+        proposal[:, 0] = pending
 
         with torch.no_grad(), model.disable_adapter():
             verifier = model(input_ids=torch.cat([prefix, proposal], dim=1),
                              logits_to_keep=width, use_cache=False).logits
         # Verifier row j predicts the next position j+1. Row zero of the proposal
         # was already produced by the base model (either prefill or the last bonus).
-        if sampler is None:
-            greedy = verifier.argmax(-1)
-            accepted = int((proposal[:, 1:] == greedy[:, :-1]).int().cumprod(1).sum())
-            pending = int(greedy[0, accepted])
-        else:
-            accepted, pending = sampler.verify(verifier, tail, q)
+        greedy = verifier.argmax(-1)
+        accepted = int((proposal[:, 1:] == greedy[:, :-1]).int().cumprod(1).sum())
+        pending = int(greedy[0, accepted])
         count = 1 + accepted
         remaining = max_new_tokens - generated
         emitted, terminal = split_at_eos(proposal[0, :min(count, remaining)].tolist(), stop_ids)

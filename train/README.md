@@ -4,8 +4,7 @@ SoloSpec trains a draft adapter against a frozen verifier. In the on-policy exam
 
 | Model | Training entry point | Saved output and validation |
 | --- | --- | --- |
-| Qwen3.8-27B | [Train a fresh LoRA or continue the released LoRA](../docs/TRAINING.md) | A PEFT adapter. Reload it and compare held-out greedy tokens with the base. Continuation starts a fresh optimizer. |
-| Qwen3.8-27B tree head | [Capture verifier targets and fit the head](../docs/LITETREE_TRAINING.md) | A separate head and config. Reload the head and compare its scores on the captured batch. |
+| Qwen3.8-27B | [Continue the released adapter](../docs/TRAINING.md#continue-an-existing-lora) or [train a fresh LoRA](../docs/TRAINING.md#train-a-fresh-lora) · [Fit the tree scorer](../docs/LITETREE_TRAINING.md) | Reload the adapter and compare greedy tokens with the frozen base. Check the saved scorer on captured verifier targets. |
 | DiffusionGemma 26B-A4B | [Train an attention LoRA on fresh rollouts](../serving/diffusiongemma/README.md#train-a-new-adapter-in-pytorch) | Save a PEFT adapter and check held-out greedy generation on the causal BF16 decoder. |
 | Nemotron 3.5 Lightning | [Train or continue a draft LoRA in PyTorch](../serving/nemotron_lightning/README.md#train-a-draft-adapter) · [Model Optimizer recipe PR](https://github.com/NVIDIA/Model-Optimizer/pull/3838) | Save the adapter with the Lightning routing settings. Reload it and compare a held-out prompt with the frozen verifier. |
 | Qwen3-8B | [Dense PyTorch example](#qwen3-8b) | A PEFT adapter. The example below compares it with greedy AR. |

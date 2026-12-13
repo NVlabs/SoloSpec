@@ -2,34 +2,26 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-# SoloSpec serving launcher for Qwen3.8-27B-FP8 on SGLang (upstream fec61318 + patches/sglang-solospec.patch).
-# One flat script = the paper's GB200 configuration `q38_solospec_tree32` (launcher chain v1-v4 + harness env):
-#   tree32 (32-row draft + 32-node verify tree, branch K8), verifier carry, device pipeline, chunked dLLM prompt prefill,
-#   SGLANG_DLLM_NATIVE_DEVICE_MASK=1 (exact tree-ancestry mask in verify; required for exactness).
-# Every knob can be overridden from the environment.
-#
-# Required: SGLANG (patched SGLang checkout from setup.sh), MODEL (Qwen/Qwen3.8-27B-FP8 dir), LORA (SoloSpec adapter dir),
-#           GPU (CUDA device index), PORT, OUT_DIR (server output / per-block stats).
-# Optional: FLASHINFER_DIR (patched FlashInfer 0.6.15 from setup.sh; default $SGLANG/../flashinfer_0615), PYTHON (python3),
-#           SOLOSPEC_CACHE_ROOT (JIT caches; default $HOME/.cache/solospec), MAX_TOTAL_TOKENS, EXTRA_SERVER_ARGS.
+# SGLang worker environment for the validated Qwen3.8-27B NVFP4 release.
+# launch.py verifies the target, the paired weights and the scheduler before invoking this script.
 set -euo pipefail
 d() { local k=$1 v=$2; if [[ -z "${!k+x}" ]]; then export "$k=$v"; else export "$k"; fi; }
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-# --- v4 / v3 / v2 / harness layers (applied before the v1 defaults, as in the original chain) ---
-export SGLANG_DLLM_NATIVE_DEVICE_MASK="${SGLANG_DLLM_NATIVE_DEVICE_MASK-1}"
+if [[ ${SGLANG_DLLM_TREE_LATTICE:-} != "file:$HERE/litetree_provider.py" ]]; then
+  echo "Use python3 $HERE/launch.py to start Qwen3.8-27B SoloSpec." >&2
+  exit 2
+fi
+
 export SGLANG_TRITON_EXTEND_D256_TREE_VERIFY_STAGES="${SGLANG_TRITON_EXTEND_D256_TREE_VERIFY_STAGES-3}"
 export SGLANG_DLLM_QWEN_REFERENCE_PREFILL_CONV="${SGLANG_DLLM_QWEN_REFERENCE_PREFILL_CONV-1}"
-export SGLANG_DLLM_DRAFT_NVFP4_FP8_BASE_SCOPE="${SGLANG_DLLM_DRAFT_NVFP4_FP8_BASE_SCOPE-all}"
-export SGLANG_DLLM_DRAFT_NVFP4_LMHEAD="${SGLANG_DLLM_DRAFT_NVFP4_LMHEAD-1}"
-export SGLANG_DLLM_DRAFT_NVFP4_EXPECTED_LINEAR_COUNT="${SGLANG_DLLM_DRAFT_NVFP4_EXPECTED_LINEAR_COUNT-}"
 export SGLANG_DLLM_GDN_FUSED_RECURRENT_DRAFT="${SGLANG_DLLM_GDN_FUSED_RECURRENT_DRAFT-0}"
 export SGLANG_DLLM_CHUNK_PROMPT_CACHE="${SGLANG_DLLM_CHUNK_PROMPT_CACHE-1}"
 
 SGLANG=${SGLANG:?patched SGLang checkout (setup.sh)}
 FLASHINFER_DIR=${FLASHINFER_DIR:-$(cd "$SGLANG/.." && pwd)/flashinfer_0615}
 PYTHON=${PYTHON:-python3}
-MODEL=${MODEL:?Qwen3.8-27B-FP8 model dir}
+MODEL=${MODEL:?Qwen3.8-27B-NVFP4 model dir}
 LORA=${LORA:?SoloSpec adapter dir}
 GPU=${GPU:?CUDA device index}
 PORT=${PORT:?PORT}
@@ -53,7 +45,7 @@ FP8_GEMM_BACKEND=${FP8_GEMM_BACKEND:-auto}
 SAMPLING_BACKEND=${SAMPLING_BACKEND:-flashinfer}
 GDN_VERIFY_TILE_V=${GDN_VERIFY_TILE_V:-32}
 
-for path in "$SGLANG/python" "$FLASHINFER_DIR/flashinfer" "$MODEL/config.json" "$LORA/adapter_config.json" "$LORA/adapter_model.safetensors"; do
+for path in "$SGLANG/python" "$FLASHINFER_DIR/flashinfer" "$MODEL/config.json" "$LORA/adapter_config.json" "$LORA/adapter_model.safetensors" "$LORA/litetree/config.json" "$LORA/litetree/head.safetensors"; do
   [[ -e "$path" ]] || { echo "Missing required path: $path" >&2; exit 1; }
 done
 mkdir -p "$OUT_DIR"
@@ -74,7 +66,7 @@ official_ngram: false
 profile: false
 EOF
 
-# --- September Qwen3.8 SoloSpec tree-arena environment (T1 target-sample law) ---
+# Tree construction, verifier carry and device sampling.
 d SGLANG_DLLM_CARRY 1
 d SGLANG_DLLM_TREE 1
 d SGLANG_DLLM_NUMBA_NGRAM_TREE 0
@@ -112,9 +104,9 @@ d SGLANG_DLLM_DRAFT_NVFP4_OPROJ 1
 d SGLANG_DLLM_DRAFT_NVFP4_GATE_UP 1
 d SGLANG_DLLM_DRAFT_NVFP4_BA 0
 d SGLANG_DLLM_DRAFT_NVFP4_LMHEAD 0
-d SGLANG_DLLM_DRAFT_NVFP4_EXPECTED_LINEAR_COUNT 210
+d SGLANG_DLLM_DRAFT_NVFP4_EXPECTED_LINEAR_COUNT ""
 d SGLANG_DLLM_DRAFT_NVFP4_FP8_BASE 1
-d SGLANG_DLLM_DRAFT_NVFP4_FP8_BASE_SCOPE mlp
+d SGLANG_DLLM_DRAFT_NVFP4_FP8_BASE_SCOPE all
 d SGLANG_DLLM_DRAFT_NVFP4_AMAX_QKV 2048
 d SGLANG_DLLM_DRAFT_NVFP4_AMAX_GATE_UP 2048
 d SGLANG_DLLM_PIPELINE_DRAFT 1
@@ -184,7 +176,7 @@ d SGLANG_TRITON_EXTEND_D256_WIDTH_TABLE "8:32:32:2,16:32:64:2,24:32:32:2,32:32:6
 d SGLANG_Q36_SPARSE_DRAFT ""
 d USE_TRITON_W8A8_FP8_KERNEL 1
 d SGLANG_DLLM_DETERMINISTIC_SAMPLING 1
-# --- target numerics shared with every other Qwen3.8 method (AR / MTP / DSpark / PVD launchers) ---
+# Target normalization and Gated DeltaNet kernels.
 d SGLANG_USE_CUBLASLT 0
 d SGLANG_FLASHINFER_LOAD_EXISTING_JIT 1
 d SGLANG_DLLM_QWEN_REFERENCE_RMSNORM 1
@@ -202,7 +194,6 @@ d SGLANG_DLLM_QWEN_TORCH_MEAN_RMSNORM_VEC4 1
 
 extra=()
 [[ -n "${MAX_TOTAL_TOKENS:-}" ]] && extra+=(--max-total-tokens "$MAX_TOTAL_TOKENS")
-if [[ -n "${EXTRA_SERVER_ARGS:-}" ]]; then read -r -a more <<< "$EXTRA_SERVER_ARGS"; extra+=("${more[@]}"); fi
 
 mkdir -p "$CACHE"/{flashinfer_workspace,xdg,inductor,linear_spec_accept_ext,triton}
 exec env \
