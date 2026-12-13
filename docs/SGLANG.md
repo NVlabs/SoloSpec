@@ -40,7 +40,7 @@ Use the Qwen provider as an example of loading a head once and warming it before
 
 ## Qwen3.8-27B reference
 
-The NVFP4 example loads the rank-128 adapter and its matched LiteTree head. Use the request checker to confirm that the head scored every verified tree. [Serve Qwen3.8-27B](../serving/sglang_qwen38/README.md#serve-qwen38-27b) · [GB200 coding benchmark](../serving/sglang_qwen38/README.md#gb200-coding-benchmark)
+The NVFP4 example loads the Qwen3.8-27B adapter and its LiteTree head. Use the request checker to confirm that the head scored every verified tree. [Serve Qwen3.8-27B](../serving/sglang_qwen38/README.md#serve-qwen38-27b) · [GB200 coding benchmark](../serving/sglang_qwen38/README.md#gb200-coding-benchmark)
 
 ## DiffusionGemma reference
 

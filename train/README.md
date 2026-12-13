@@ -9,7 +9,7 @@ SoloSpec trains a draft adapter against a frozen verifier. In the on-policy exam
 | Nemotron 3.5 Lightning | [Train or continue a draft LoRA in PyTorch](../serving/nemotron_lightning/README.md#train-a-draft-adapter) · [Model Optimizer recipe PR](https://github.com/NVIDIA/Model-Optimizer/pull/3838) | Save the adapter with the Lightning routing settings. Reload it and compare a held-out prompt with the frozen verifier. |
 | Qwen3-8B | [Dense PyTorch example](#qwen3-8b) | A PEFT adapter. The example below compares it with greedy AR. |
 
-The Qwen3.8-27B guide documents the distributed rollouts and checkpoint averaging used for the paper. For Model Optimizer’s training launcher and family-specific recipes, see its [SoloSpec integration](https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec).
+For Model Optimizer’s training launcher and family-specific recipes, see its [SoloSpec integration](https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec).
 
 ## Qwen3-8B
 

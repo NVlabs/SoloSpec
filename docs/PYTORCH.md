@@ -1,6 +1,6 @@
 # Decode a prompt with Qwen3.8-27B
 
-Run Qwen3.8-27B on one CUDA GPU. The released SoloSpec LoRA drafts token candidates. Its paired LiteTree head selects a 32-node tree and the frozen base verifies its paths. The examples compare the generated token IDs with greedy autoregressive decoding on the same BF16 model.
+Generate text with Qwen3.8-27B on one CUDA GPU and compare SoloSpec with greedy autoregressive decoding on the same BF16 base.
 
 ## Install
 

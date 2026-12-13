@@ -1,6 +1,6 @@
 # Train a Qwen3.8-27B draft adapter online
 
-This single-GPU walkthrough takes plain-text prompts and generates its own continuations during training. It alternates draft and verification on the same BF16 base. The adapter learns from the frozen verifier on the tokens encountered during those rollouts. A fresh adapter defaults to rank 16. The released Qwen3.8-27B SoloSpec checkpoint uses rank 128.
+Train a SoloSpec draft adapter on your own prompts with one GPU and the frozen BF16 Qwen3.8-27B model.
 
 ## Train a fresh LoRA
 
@@ -19,7 +19,7 @@ Use a new directory for each adapter. Each step reports loss, accepted draft tok
 
 ## Continue an existing LoRA
 
-Use `--init-adapter` to start from the rank-128 SoloSpec LoRA, keeping its trained weights, target modules, rank and scaling. The verifier stays frozen. Training starts a new optimizer and writes the updated LoRA to a new directory.
+Use `--init-adapter` to continue from the released LoRA. The trainer loads its weights, rank and scaling, starts a fresh optimizer and saves the updated adapter to a new directory.
 
 ```bash
 python -m solospec.train --prompts prompts.txt --steps 1 \
@@ -28,9 +28,7 @@ python -m solospec.decode --adapter runs/qwen38-continued \
   --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
 ```
 
-Pass a local adapter directory or use `--init-adapter-revision` to select a Hub commit. Use the chain decoder above to validate the continued LoRA. In a clean GB300 run, one on-policy step updated all 128 LoRA tensors. A fresh SoloSpec process and a standard PEFT reload each reproduced the seven held-out greedy token IDs.
-
-The released LoRA began with an SVD initialization. Its distributed training run used a dequantized FP8 base, mixed thinking-on and thinking-off prompts, and a learning-rate schedule over 120,000 steps. The final weights are a weighted merge of 17 checkpoints from steps 112,000–120,000. The command above continues the merged LoRA on the BF16 base, one thinking-off prompt at a time, with a fresh optimizer.
+Pass a local adapter directory or use `--init-adapter-revision` to select a Hub commit. Use the chain decoder above to validate the continued LoRA.
 
 ## Train a matching head
 
@@ -58,5 +56,3 @@ python -m solospec.decode \
   --adapter runs/qwen38-smoke --prompt "Tell me the next number after seven." \
   --max-new-tokens 12 --check --trace validation.html
 ```
-
-On one GB300 with the settings above, the two updates produced finite losses and nonzero LoRA gradients. Reloading the saved adapter on the held-out prompt yielded the same nine greedy token IDs as the base model.
