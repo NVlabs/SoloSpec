@@ -29,7 +29,9 @@ PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
 
 With greedy decoding, `--check` compares every generated token and the stop token with ordinary autoregressive decoding (AR). With `--temperature 1 --seed 1234 --check`, it compares two sampled requests at the same seed. In both modes it checks that the adapter changes the draft logits. The JSON includes the text, token IDs and number of tokens committed per verifier call.
 
-## SGLang on GB200
+<a name="sglang-on-gb200"></a>
+
+## SGLang
 
 SGLang serves the NVFP4 target with BF16 attention and KV cache on one GB200, one request at a time. It verifies a linear chain by default. With `--tree`, it builds a 32-node verification tree directly from the draft logits. The checkpoint contains the draft adapter alone.
 
