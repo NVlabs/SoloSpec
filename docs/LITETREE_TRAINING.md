@@ -1,6 +1,6 @@
 # Fit the tree scorer
 
-Fit a LiteTree scorer for Qwen3.8-27B using the frozen verifier’s scores for the adapter’s candidate tokens.
+Fit a LiteTree scorer for the Qwen3.8-27B two-pass adapter using the frozen verifier’s scores for its candidate tokens.
 
 ## Capture one draft tree
 

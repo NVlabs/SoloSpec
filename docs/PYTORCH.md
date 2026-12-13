@@ -1,6 +1,6 @@
 # Decode a prompt with Qwen3.8-27B
 
-Generate text with Qwen3.8-27B on one CUDA GPU and compare SoloSpec with greedy autoregressive decoding on the same BF16 base.
+Generate text with Qwen3.8-27B on one CUDA GPU and compare two-pass SoloSpec with greedy autoregressive decoding on the same BF16 base.
 
 ## Install
 
