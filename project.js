@@ -21,7 +21,7 @@ window.soloSpecProject = {
         { label: "Nemotron Lightning model card", href: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec" },
         { label: "DiffusionGemma model card", href: "https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec" },
         { label: "Serving guides", href: "https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md" },
-        { label: "Training with NVIDIA Model Optimizer", href: "https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes" },
+        { label: "Training recipes in the NVIDIA Model Optimizer PR", href: "https://github.com/NVIDIA/Model-Optimizer/blob/9e1a96255b6184cb7a2184660968004cef275ba1/examples/speculative_decoding/doc/solospec.md#recipes" },
       ],
     },
     {

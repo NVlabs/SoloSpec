@@ -134,7 +134,7 @@
   <h2 id="training-title">Training recipe</h2>
   <div class="section-prose">
     <p>The standalone Qwen3-8B PyTorch example demonstrates online, on-policy LoRA training. The adapter drafts a block, the frozen base verifies it, and the tokens the verifier commits become the prefix for the next block. Expected-length loss and cross-entropy train the adapter on the accepted prefix and the first disagreement. <a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B PyTorch walkthrough</a></p>
-    <p>For longer runs on larger models, NVIDIA Model Optimizer first uses vLLM to generate greedy continuations from the frozen base model. Its distributed trainer then fits the adapter offline on that saved corpus. <a href="https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes">NVIDIA Model Optimizer recipes</a></p>
+    <p>For longer runs on larger models, use the distributed <a href="https://github.com/NVIDIA/Model-Optimizer/blob/9e1a96255b6184cb7a2184660968004cef275ba1/examples/speculative_decoding/doc/solospec.md#recipes">NVIDIA Model Optimizer recipes</a> in the SoloSpec pull request. First generate greedy continuations in vLLM with the base model prepared for your recipe. Then train the adapter offline on that corpus, using the frozen verifier’s predictions as targets.</p>
     <p>We apply LoRA to selected attention projections and, in hybrid models, recurrent projections. In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank.</p>
   </div>
 </section>
@@ -322,7 +322,7 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=3400678cb666"></script>
+  <script src="project.js?v=f22e32f568be"></script>
   <script src="site.js?v=3f8cdd111bc4"></script>
   <script src="results.js?v=66dd99b22a48"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>

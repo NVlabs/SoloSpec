@@ -14,7 +14,7 @@ The Agent handoff chip opens the section below the Model zoo. Each topic links t
 
 Both download URLs, `downloads/SoloSpec.zip` and `downloads/SoloSpec-SGLang.zip`, serve the same complete source tree, including the Qwen3-8B training example, Qwen3.8-27B inference, licenses and attributions. Build the ZIP with `git archive --format=zip --prefix=SoloSpec/ <public-main-commit>`. The static Git endpoint at `source/` serves a single snapshot with the same Git tree as that commit.
 
-This revision packages [`628ab3f753c1`](https://github.com/NVlabs/SoloSpec/tree/628ab3f753c143d74215463ac92b16e9d08de550).
+This revision packages [`39af57b6d6de`](https://github.com/NVlabs/SoloSpec/tree/39af57b6d6de0f7e3b4dfbb53a0b28b4c5316609).
 
 The Model zoo in `index.html` has one row per base model. Use the downloadable adapter's LoRA parameter count for released modes and the evaluated configuration's count for other modes. Qwen3.8-27B links to the files for each schedule. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **Coming soon** for the others. Record releases in the `news` array in `project.js`, newest first. Date checkpoint announcements from the public Hugging Face release commit. Direct readers to the current model card or `/tree/main` file listing and keep exact weight revisions in reproducible commands. After changing a script or stylesheet, update its `?v=` value in `index.html` to the first 12 hexadecimal digits of its SHA-256. GitHub Pages serves these tracked files directly.
 
@@ -25,7 +25,7 @@ GitHub, NVIDIA and Hugging Face icons use the respective [GitHub](https://brand.
 ## Figures and animation
 
 - `animation.html` plays the three-stage, 15-second animation. A short token example connects the draft, causal verification, and committed output. The draft and verifier show their attention masks. The frozen and trainable markers refer to what changes during training.
-- The Training recipe section in `index.html` links to the standalone Qwen3-8B online trainer and the NVIDIA Model Optimizer recipes. Model Optimizer generates continuations from the frozen base first, then trains the adapter offline on that corpus. Refresh the HTML and Markdown Qwen3-8B walkthroughs and the linked files under `training/qwen3-8b/files/` from the same public commit as the ZIPs.
+- The Training recipe section in `index.html` links to the standalone Qwen3-8B online trainer and the distributed recipes in the NVIDIA Model Optimizer pull request. Each recipe uses a corpus of continuations from its prepared base model. During offline training, the frozen verifier supplies targets for the adapter. Refresh the HTML and Markdown Qwen3-8B walkthroughs and the linked files under `training/qwen3-8b/files/` from the same public commit as the ZIPs.
 - Selecting a technique title expands its animation beneath the title. Select it again to collapse it. The five animations have separate scene files in `clips/`. Each defines its step titles, captions, and moving SVG elements. `techniques.js` supplies playback, scrubbing, keyboard controls, and reduced-motion behavior.
 - `results.js` contains the reported benchmark values. The chart covers seven main targets. Each workload selector lists observations reported for the chosen target, metric, and GPU. Drafter-size labels distinguish adapter-only counts from counts that include LiteTree.
 - Font licenses are in `assets/`.

@@ -2,7 +2,7 @@
 
 This standalone PyTorch trainer learns a SoloSpec LoRA adapter on-policy. During training, the adapter drafts a block from your prompt and the frozen Qwen3-8B verifies it. The accepted tokens become the prefix for the next block. The example below saves the adapter and checks its output against greedy decoding. [Qwen3-8B base model](https://huggingface.co/Qwen/Qwen3-8B)
 
-For larger models or longer training runs, NVIDIA Model Optimizer generates greedy continuations from the frozen base model with vLLM first, then trains the adapter offline on the saved corpus. You can reuse the corpus across runs and distribute the training across GPUs. The recipes are available in the SoloSpec pull-request series. [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes) · [Prepare the training corpus](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#preparing-the-base-and-the-corpus)
+For longer online Qwen3-8B runs, use the [configurations below](#train-a-larger-adapter). For larger models, NVIDIA Model Optimizer’s public SoloSpec PR provides distributed recipes. Generate greedy continuations with the recipe’s prepared base model, then train the adapter offline on that saved corpus. [Check out Model Optimizer and evaluate an adapter](https://github.com/NVlabs/SoloSpec/blob/main/docs/TRAINING.md#nvidia-model-optimizer) · [Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/9e1a96255b6184cb7a2184660968004cef275ba1/examples/speculative_decoding/doc/solospec.md#recipes)
 
 ## Install
 
