@@ -133,8 +133,8 @@
     <section id="training" class="wrap section ss-training" aria-labelledby="training-title">
   <h2 id="training-title">Training recipe</h2>
   <div class="section-prose">
-    <p>Our standalone Qwen3-8B PyTorch example trains a LoRA adapter online. The adapter drafts a block, the frozen base verifies it, and the tokens the verifier commits become the prefix for the next block. Expected-length loss and cross-entropy train the adapter on the accepted prefix and the first disagreement. <a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B PyTorch walkthrough</a></p>
-    <p>For larger models or longer runs, NVIDIA Model Optimizer first uses vLLM to generate greedy continuations from the frozen base model. Its distributed trainer then fits the adapter offline on that saved corpus. <a href="https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes">NVIDIA Model Optimizer recipes</a></p>
+    <p>The standalone Qwen3-8B PyTorch example demonstrates online, on-policy LoRA training. The adapter drafts a block, the frozen base verifies it, and the tokens the verifier commits become the prefix for the next block. Expected-length loss and cross-entropy train the adapter on the accepted prefix and the first disagreement. <a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B PyTorch walkthrough</a></p>
+    <p>For longer runs on larger models, NVIDIA Model Optimizer first uses vLLM to generate greedy continuations from the frozen base model. Its distributed trainer then fits the adapter offline on that saved corpus. <a href="https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes">NVIDIA Model Optimizer recipes</a></p>
     <p>We apply LoRA to selected attention projections and, in hybrid models, recurrent projections. In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank.</p>
   </div>
 </section>
