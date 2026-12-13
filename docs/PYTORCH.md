@@ -58,4 +58,4 @@ python -m solospec.decode --adapter /path/to/qwen38-adapter \
   --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
 ```
 
-A custom adapter on the Hub can also be selected with `--adapter` and `--adapter-revision`. [Serve Qwen3.8-27B with SGLang](../serving/sglang_qwen38/README.md)
+A custom adapter on the Hub can also be selected with `--adapter` and `--adapter-revision`. For an adapter trained with NVIDIA Model Optimizer, its evaluator loads the base and draft settings from the training recipe. [Model Optimizer setup and evaluation](TRAINING.md#nvidia-model-optimizer) · [Serve Qwen3.8-27B with SGLang](../serving/sglang_qwen38/README.md)
