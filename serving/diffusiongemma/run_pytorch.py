@@ -65,7 +65,7 @@ def main():
     parser.add_argument('--model', type=Path, required=True, help='Google BF16 DiffusionGemma snapshot')
     parser.add_argument('--stock', type=Path, required=True, help='Gemma 4 26B configuration and tokenizer')
     adapter = parser.add_mutually_exclusive_group(required=True)
-    adapter.add_argument('--adapter', type=Path, help='Public rank-512 adapter, checked against its published digest')
+    adapter.add_argument('--adapter', type=Path, help='Released DiffusionGemma adapter, checked against its published digest')
     adapter.add_argument('--trained-adapter', type=Path, help='Local adapter and receipt saved by train_pytorch.py')
     parser.add_argument('--prompt', required=True)
     parser.add_argument('--max-new-tokens', type=int, default=64)

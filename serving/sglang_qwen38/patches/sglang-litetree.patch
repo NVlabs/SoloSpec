@@ -1,5 +1,5 @@
 diff --git a/python/sglang/srt/dllm/algorithm/linear_spec.py b/python/sglang/srt/dllm/algorithm/linear_spec.py
-index 9792a24f5311384b5167821252c15e70070b3536..47c8c389a8d8bab4a739d5cd9b326f1faf92454e 100644
+index f837fb8d7655307f0f39b0fcb0250e90d080170f..9e74a4614f010aa4bce7caac34dc96bb93911fb1 100644
 --- a/python/sglang/srt/dllm/algorithm/linear_spec.py
 +++ b/python/sglang/srt/dllm/algorithm/linear_spec.py
 @@ -3882,6 +3882,9 @@ def _scatter_tree_ancestry_tail_device_prefix(
