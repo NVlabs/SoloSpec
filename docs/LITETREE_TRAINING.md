@@ -1,6 +1,6 @@
 # Fit the tree scorer
 
-In Qwen3.8-27B SoloSpec, the frozen verifier provides the training signal for LiteTree. At each visited tree node, the head scores the drafter's 20 candidate children plus one outcome for every other token. The trainer projects the verifier's top-k 20, top-p 0.95 distribution onto these 21 outcomes. It weights each node's cross-entropy by the verifier probability of reaching that node. The base model, its embedding table and the SoloSpec adapter stay frozen.
+Fit a LiteTree scorer for Qwen3.8-27B using the frozen verifier’s scores for the adapter’s candidate tokens.
 
 ## Capture one draft tree
 
@@ -28,12 +28,4 @@ python -m solospec.litetree_train step \
   --out trained-head
 ```
 
-The command starts from the supplied head weights, creates a fresh AdamW optimizer and takes one warmup step. It selects up to three blocks marked `TRAIN` in the manifest. Use `--batch` to change that limit. It saves a separate `head.safetensors` and `config.json`, reloads them, and checks that every score matches the updated in-memory model. The accompanying `result.json` records the loss on the selected batch, the gradient norm, the number of changed tensors and both weight hashes.
-
-On one GB300, a 32-node capture from the released pair updated all 17 head tensors. The saved head reproduced the updated scores exactly after reload.
-
-## How the reference head was trained
-
-The Qwen3.8-27B two-pass head used short- and long-context captures with 105,089 training blocks. Each block supplied up to 31 draft rows. The trainer used batches of 128, AdamW, gradient clipping at 1.0, and a 500-step warmup followed by cosine decay.
-
-The trainer averaged end-of-epoch weights from epoch two onward. For early stopping, it replayed the proposed trees against logged continuations on a separate split of 8,086 blocks. Replay acceptance length counts the root and the consecutive continuation tokens reachable along one branch. The best head came from epoch five. Two additional held-out splits contained 8,920 and 8,974 blocks. The one-step example above exercises the same training target and weighted loss. Its loss change describes the selected batch.
+The command updates the supplied head with a fresh AdamW optimizer. Its loss weights each node by the verifier probability of reaching it. The base model, its embedding table and the draft adapter stay frozen. It selects up to three blocks marked `TRAIN` in the manifest. Use `--batch` to change that limit. It saves a separate `head.safetensors` and `config.json`, reloads them, and checks that every score matches the updated in-memory model. The accompanying `result.json` records the loss on the selected batch, the gradient norm, the number of changed tensors and both weight hashes.

@@ -18,7 +18,7 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 
 ## PyTorch quick start for Qwen3.8-27B
 
-The Fibonacci demo compares greedy autoregressive decoding with two-pass SoloSpec on the same BF16 base. The rank-128 adapter proposes candidates, and its LiteTree head scores the branches to verify. Install the [PyTorch dependencies](docs/PYTORCH.md#install), then run from the repository root.
+The Fibonacci demo compares greedy autoregressive decoding with two-pass SoloSpec on the same BF16 base. The adapter proposes candidate tokens, and the LiteTree head selects branches for the base model to verify. Install the [PyTorch dependencies](docs/PYTORCH.md#install), then run from the repository root.
 
 ```bash
 export PYTHONPATH="$PWD/pytorch"
