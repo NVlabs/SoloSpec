@@ -66,7 +66,7 @@ def main():
     parser.add_argument('--stock', type=Path, required=True, help='Gemma 4 26B configuration and tokenizer')
     adapter = parser.add_mutually_exclusive_group(required=True)
     adapter.add_argument('--adapter', type=Path, help='Released DiffusionGemma adapter, checked against its published digest')
-    adapter.add_argument('--trained-adapter', type=Path, help='Local adapter and receipt saved by train_pytorch.py')
+    adapter.add_argument('--trained-adapter', type=Path, help='Local adapter directory with its original training.json receipt')
     parser.add_argument('--prompt', required=True)
     parser.add_argument('--max-new-tokens', type=int, default=64)
     parser.add_argument('--temperature', type=float, default=0)

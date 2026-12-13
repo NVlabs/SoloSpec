@@ -16,11 +16,8 @@ class ReaderInputsTest(unittest.TestCase):
     def test_invalid_inputs_precede_target_load(self):
         with tempfile.TemporaryDirectory() as root:
             folder = Path(root)
-            prompt = folder / "prompts.txt"
-            prompt.write_text("\n")
             cases = [
-                (["train", "--prompts", str(prompt), "--output", str(folder)], SystemExit),
-                (["train", "--prompts", str(prompt), "--output", str(folder / "save")], SystemExit),
+                (["generate", "--prompt", "hello", "--max-new-tokens", "0"], SystemExit),
                 (["generate", "--prompt", "hello", "--trained-adapter", str(folder)], SystemExit),
             ]
             for args, error in cases:

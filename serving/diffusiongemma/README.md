@@ -92,26 +92,4 @@ python3 serving/diffusiongemma/test_sglang_window.py -v
 python3 serving/diffusiongemma/test_tree_sampling.py -v
 ```
 
-## Train a new adapter in PyTorch
-
-Use the BF16 DiffusionGemma weights, Gemma 4 tokenizer and PyTorch environment from the PyTorch section. Supply a UTF-8 text file with one user prompt on each line. The trainer creates a fresh LoRA for the attention layers and generates its training targets from the frozen decoder.
-
-```bash
-printf '%s\n' 'Write a short Python function that reverses a list and explain how it works.' \
-  'Describe why autumn leaves change color.' > gemma-prompts.txt
-PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/train_pytorch.py \
-  --model weights/diffusiongemma-bf16 --stock weights/gemma4-config \
-  --prompts gemma-prompts.txt --output runs/gemma-r8 --rank 8 --steps 3 --lr 3e-5 --max-new-tokens 64
-```
-
-Each update trains the draft adapter through the first rejection using expected-length loss and position-weighted cross-entropy. The trainer logs both terms and the gradient norm.
-
-Load the saved PEFT adapter in a fresh process and compare greedy output on a held-out prompt with the frozen decoder. `--trained-adapter` verifies the saved files and model configurations against the training record. For the published adapter, use `--adapter` to check its fixed digest.
-
-```bash
-PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
-  --model weights/diffusiongemma-bf16 --stock weights/gemma4-config --trained-adapter runs/gemma-r8 \
-  --prompt 'Explain how prefix sums help answer range queries.' --max-new-tokens 32 --check
-```
-
-Run the CPU regressions for the mixed window, the training loss at each Gemma stop ID and the adapter-effect check with `PYTHONPATH="$PWD/pytorch:$PWD/code" python serving/diffusiongemma/test_pytorch.py -v`.
+For inference with a previously saved local adapter, pass `--trained-adapter` and its directory, including the original `training.json` receipt. For adapter training, see the [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes).

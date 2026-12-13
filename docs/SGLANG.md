@@ -44,4 +44,4 @@ The NVFP4 example loads the Qwen3.8-27B adapter and its LiteTree head. Use the r
 
 ## DiffusionGemma reference
 
-Use the public chain or 32-node headless tree and start a second process in AR mode. Compare the raw IDs and stop reasons with a stop token placed before, exactly at, and just after the output cap. For a sliding-window layer, test the oldest visible key in both draft and verify. In a tree, compare the window on each root-to-node path. [Serving checks](../serving/diffusiongemma/README.md#sglang-on-gb200) · [PyTorch training and reload](../serving/diffusiongemma/README.md#train-a-new-adapter-in-pytorch)
+Use the public chain or 32-node headless tree and start a second process in AR mode. Compare the raw IDs and stop reasons with a stop token placed before, exactly at, and just after the output cap. For a sliding-window layer, test the oldest visible key in both draft and verify. In a tree, compare the window on each root-to-node path. [Serving checks](../serving/diffusiongemma/README.md#sglang-on-gb200) · [PyTorch inference](../serving/diffusiongemma/README.md#pytorch)

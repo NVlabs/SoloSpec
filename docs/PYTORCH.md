@@ -51,11 +51,11 @@ On one GB300, both decoders produced the same 101 output tokens and the same EOS
 
 ## Decode with a custom LoRA
 
-Pass the adapter directory produced by the online trainer. This uses chain verification with prediction carryover, so you can check a new LoRA before training a matching tree head.
+Pass a compatible Qwen3.8-27B LoRA directory to check its output with chain verification and prediction carryover.
 
 ```bash
-python -m solospec.decode --adapter runs/qwen38-smoke \
+python -m solospec.decode --adapter /path/to/qwen38-adapter \
   --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
 ```
 
-A custom adapter on the Hub can also be selected with `--adapter` and `--adapter-revision`. [Train and reload an adapter](TRAINING.md) · [Serve Qwen3.8-27B with SGLang](../serving/sglang_qwen38/README.md)
+A custom adapter on the Hub can also be selected with `--adapter` and `--adapter-revision`. [Serve Qwen3.8-27B with SGLang](../serving/sglang_qwen38/README.md)

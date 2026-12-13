@@ -1,21 +1,8 @@
-# Training
+# Qwen3-8B
 
-SoloSpec trains a draft adapter against a frozen verifier. In the on-policy examples below, the current model generates the continuations while it trains. Use the trainer for the target architecture and the matching tokenizer and projections.
+This standalone PyTorch trainer learns a SoloSpec LoRA adapter on-policy. During training, the adapter drafts a block from your prompt and the frozen Qwen3-8B verifies it. The accepted tokens become the prefix for the next block. The example below saves the adapter and checks its output against greedy decoding. [Qwen3-8B base model](https://huggingface.co/Qwen/Qwen3-8B)
 
-| Model | Training entry point | Saved output and validation |
-| --- | --- | --- |
-| Qwen3.8-27B | [Continue the two-pass adapter](../docs/TRAINING.md#continue-an-existing-lora) or [train a fresh LoRA](../docs/TRAINING.md#train-a-fresh-lora) · [Fit the tree scorer](../docs/LITETREE_TRAINING.md) | Reload the adapter and compare greedy tokens with the frozen base. Check the saved scorer on captured verifier targets. |
-| DiffusionGemma 26B-A4B | [Train an attention LoRA on fresh rollouts](../serving/diffusiongemma/README.md#train-a-new-adapter-in-pytorch) | Save a PEFT adapter and check held-out greedy generation on the causal BF16 decoder. |
-| Nemotron 3.5 Lightning | [Train or continue a draft LoRA in PyTorch](../serving/nemotron_lightning/README.md#train-a-draft-adapter) · [Model Optimizer recipe PR](https://github.com/NVIDIA/Model-Optimizer/pull/3838) | Save the adapter with the Lightning routing settings. Reload it and compare a held-out prompt with the frozen verifier. |
-| Qwen3-8B | [Dense PyTorch example](#qwen3-8b) | A PEFT adapter. The example below compares it with greedy AR. |
-
-For Model Optimizer’s training launcher and family-specific recipes, see its [SoloSpec integration](https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec).
-
-## Qwen3-8B
-
-Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.
-
-Use the dense Qwen3-8B base for both commands. Its adapter targets the query, key, value and output projections in each attention layer. The separately published Qwen3.8-27B adapter uses a different architecture and requires its matching base. [Qwen3-8B base model](https://huggingface.co/Qwen/Qwen3-8B) · [Qwen3.8-27B serving guide](../serving/sglang_qwen38/README.md)
+For larger models or longer training runs, NVIDIA Model Optimizer generates greedy continuations from the frozen base model with vLLM first, then trains the adapter offline on the saved corpus. You can reuse the corpus across runs and distribute the training across GPUs. The recipes are available in the SoloSpec pull-request series. [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes) · [Prepare the training corpus](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#preparing-the-base-and-the-corpus)
 
 ## Install
 
