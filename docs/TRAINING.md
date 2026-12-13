@@ -22,7 +22,7 @@ Use a new directory for each adapter. Each step reports loss, accepted draft tok
 Use `--init-adapter` to start from the rank-128 SoloSpec LoRA, keeping its trained weights, target modules, rank and scaling. The verifier stays frozen. Training starts a new optimizer and writes the updated LoRA to a new directory.
 
 ```bash
-python -m solospec.train --prompts prompts.txt --steps 2 \
+python -m solospec.train --prompts prompts.txt --steps 1 \
   --init-adapter nvidia/Qwen3.8-27B-SoloSpec --init-adapter-revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --output runs/qwen38-continued
 python -m solospec.decode --adapter runs/qwen38-continued \
   --prompt "Tell me the next number after seven." --max-new-tokens 12 --check

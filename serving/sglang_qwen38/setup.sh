@@ -2,9 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-# Build the pinned SGLang and FlashInfer runtime:
-#   upstream SGLang at commit fec613184480bd6fc5bfc9967bfb24a6125f684c + patches/sglang-solospec.patch
-#   FlashInfer 0.6.15 (python package from PyPI) + patches/flashinfer-0.6.15-solospec.patch
+# Apply the selected model's patches to pinned SGLang and FlashInfer 0.6.15.
 # Usage: bash setup.sh [--diffusiongemma] [DEST]
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -133,4 +131,4 @@ if ! patch --dry-run -s -f -R -d "$FLASHINFER" -p1 < "$FLASH_PATCH" > /dev/null 
   exit 1
 fi
 echo "Verified FlashInfer 0.6.15 + SoloSpec patch -> $FLASHINFER"
-echo "export SGLANG=$DEST/sglang FLASHINFER_DIR=$DEST/flashinfer_0615"
+echo "$PROFILE runtime ready at $DEST"
