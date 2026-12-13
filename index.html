@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css?v=b6947801bad5">
   <link rel="stylesheet" href="results.css?v=4356d6bb4c36">
   <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
-  <link rel="stylesheet" href="training.css?v=c28a6ea11869">
+  <link rel="stylesheet" href="training.css?v=3688f33dd2c1">
   <link rel="stylesheet" href="zoo.css?v=cd0c3fb8afab">
 </head>
 <body>
@@ -133,11 +133,10 @@
     <section id="training" class="wrap section ss-training" aria-labelledby="training-title">
   <h2 id="training-title">Training recipe</h2>
   <div class="section-prose">
-    <p>We freeze the pretrained model and fit a LoRA adapter to selected attention projections and, in hybrid models, recurrent projections. For on-policy training, we take prompts from sources including the Nemotron post-training and Nemotron-Cascade-2 datasets. The current adapter generates continuations in the same draft–verify loop used at inference. The tokens the verifier commits become the prefix for the next block. The verifier’s predictions for unused positions can also seed the next draft.</p>
-    <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
-    <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank.</p>
+    <p>Our standalone Qwen3-8B PyTorch example trains a LoRA adapter online. The adapter drafts a block, the frozen base verifies it, and the tokens the verifier commits become the prefix for the next block. Expected-length loss and cross-entropy train the adapter on the accepted prefix and the first disagreement. <a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B PyTorch walkthrough</a></p>
+    <p>For larger models or longer runs, NVIDIA Model Optimizer first uses vLLM to generate greedy continuations from the frozen base model. Its distributed trainer then fits the adapter offline on that saved corpus. <a href="https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes">NVIDIA Model Optimizer recipes</a></p>
+    <p>We apply LoRA to selected attention projections and, in hybrid models, recurrent projections. In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank.</p>
   </div>
-  <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">PyTorch training by model</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/LITETREE_TRAINING.md#capture-one-draft-tree">Fit the tree scorer for Qwen3.8-27B</a></p>
 </section>
 
     <section id="results" class="results-band section" aria-labelledby="results-title">
@@ -313,7 +312,7 @@
         <div class="source-clone" id="source">
           <h3>SoloSpec source code</h3>
           <pre tabindex="0"><code>git clone https://github.com/NVlabs/SoloSpec.git</code></pre>
-          <p class="news-links"><a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Training by model</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md">Serving by model and engine</a> · <a href="https://github.com/NVlabs/SoloSpec/archive/refs/heads/main.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
+          <p class="news-links"><a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B online training</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md">Serving by model and engine</a> · <a href="https://github.com/NVlabs/SoloSpec/archive/refs/heads/main.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
         </div>
       </div>
     </section>
@@ -323,7 +322,7 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=78b76d85a6d2"></script>
+  <script src="project.js?v=3400678cb666"></script>
   <script src="site.js?v=3f8cdd111bc4"></script>
   <script src="results.js?v=66dd99b22a48"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>

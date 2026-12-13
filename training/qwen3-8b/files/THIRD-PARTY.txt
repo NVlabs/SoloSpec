@@ -113,7 +113,7 @@ vLLM (Nemotron Lightning serving recipe)
   License copy: LICENSES/vLLM.txt
 
 NumPy
-  Use: Separately installed Python dependency for constructing LiteTree training targets and checking tensor bytes. The training example was tested with NumPy 2.5.3.
+  Use: Separately installed Python dependency for checking tensor bytes in the PyTorch inference examples.
   Project: https://github.com/numpy/numpy
   License: BSD-3-Clause
   License copy: LICENSES/NumPy.txt

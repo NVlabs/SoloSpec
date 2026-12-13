@@ -1,8 +1,8 @@
 # SoloSpec training and inference for Qwen3-8B
 
-Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.
+This standalone PyTorch trainer learns a SoloSpec LoRA adapter on-policy. During training, the adapter drafts a block from your prompt and the frozen Qwen3-8B verifies it. The accepted tokens become the prefix for the next block. The example below saves the adapter and checks its output against greedy decoding. [Qwen3-8B base model](https://huggingface.co/Qwen/Qwen3-8B)
 
-Use the dense Qwen3-8B base for both commands. Its adapter targets the query, key, value and output projections in each attention layer. The separately published Qwen3.8-27B adapter uses a different architecture and requires its matching base. [Qwen3-8B base model](https://huggingface.co/Qwen/Qwen3-8B) · [Qwen3.8-27B serving guide](../../serving/sglang_qwen38/)
+For larger models or longer training runs, NVIDIA Model Optimizer generates greedy continuations from the frozen base model with vLLM first, then trains the adapter offline on the saved corpus. You can reuse the corpus across runs and distribute the training across GPUs. The recipes are available in the SoloSpec pull-request series. [NVIDIA Model Optimizer recipes](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#recipes) · [Prepare the training corpus](https://github.com/NVIDIA/Model-Optimizer/blob/0da4b4473e8a4ddd68bac783af53cd62e7929053/examples/speculative_decoding/doc/solospec.md#preparing-the-base-and-the-corpus)
 
 ## Install
 
