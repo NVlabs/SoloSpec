@@ -48,15 +48,22 @@
   font: 1rem/1 "Apple Symbols", "Segoe UI Symbol", sans-serif;
 }
 .zoo-tbd { color: var(--muted); font-size: .9rem; }
-.zoo-soon {
-  display: inline-block;
-  border: 1px solid #c3d3b6;
-  border-radius: 1rem;
-  padding: .2rem .68rem;
-  color: #405a31;
-  font-size: .86rem;
-  font-weight: 550;
+.zoo-checkpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2rem;
+  font: 500 .89rem/1.35 var(--mono);
   white-space: nowrap;
+}
+.zoo-checkpoint svg {
+  width: 26px;
+  height: 24px;
+  flex: none;
+}
+.zoo-checkpoint:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 .zoo-sr {
   position: absolute;
@@ -103,5 +110,4 @@
     line-height: 1.25;
   }
   .zoo-size { gap: .3rem; font-size: .88rem; }
-  .zoo-soon { padding: .1rem .48rem; white-space: normal; }
 }
