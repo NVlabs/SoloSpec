@@ -3,13 +3,18 @@
 # SPDX-License-Identifier: MIT
 
 # Apply the selected model's patches to pinned SGLang and FlashInfer 0.6.15.
-# Usage: bash setup.sh [--diffusiongemma] [DEST]
+# Usage: bash setup.sh [--diffusiongemma|--qwen-onepass] [DEST]
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PROFILE=Qwen3.8-27B
 DEFAULT_DEST="$HERE/runtime"
 EXTRA_PATCHES=("$HERE/patches/sglang-litetree.patch" "$HERE/../diffusiongemma/sglang-block-stop.patch")
 case ${1:-} in
+  --qwen-onepass)
+    PROFILE=Qwen3.8-27B-one-pass
+    DEFAULT_DEST="$HERE/../sglang_qwen38_onepass/runtime"
+    EXTRA_PATCHES+=("$HERE/../sglang_qwen38_onepass/onepass.patch")
+    shift ;;
   --litetree)
     # Retain the original invocation and its default destination for existing installs.
     DEFAULT_DEST=solospec_sglang
@@ -25,7 +30,7 @@ case ${1:-} in
     shift ;;
 esac
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
-  echo "Usage: bash setup.sh [--diffusiongemma] [DEST]" >&2
+  echo "Usage: bash setup.sh [--diffusiongemma|--qwen-onepass] [DEST]" >&2
   exit 2
 fi
 DEST=$(mkdir -p "${1:-$DEFAULT_DEST}" && cd "${1:-$DEFAULT_DEST}" && pwd)
@@ -89,6 +94,12 @@ fi
     git apply --cached --whitespace=nowarn "$patch"
   done
   if ! matches_index; then
+    # One-pass uses its own directory. Recognized historical runtimes are also
+    # valid two-pass or Gemma installs, even when their patched trees differ.
+    if [[ $PROFILE == Qwen3.8-27B-one-pass && -d "$DEST/flashinfer_0615" ]]; then
+      echo "This directory already contains a SoloSpec runtime. Choose a separate one-pass destination." >&2
+      exit 1
+    fi
     if [[ -z $start ]]; then
       # A previously installed patch can differ only in its source comments.
       # Identify the complete installed tree before updating any working file.
