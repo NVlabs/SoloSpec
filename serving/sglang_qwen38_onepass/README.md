@@ -26,6 +26,8 @@ python3 serving/sglang_qwen38_onepass/check_onepass.py --stats "$PWD/onepass-run
 
 The checker compares each streamed block with the matching request ID in the trace. It prints the generated text, the number of packed forwards and the number of verified trees with multiple children at a node. The initial block starts from the pending target token and an empty proposal. The live drafter rows in that forward supply the first learned tree for the following block.
 
+When both filters are active, SGLang applies top-k and top-p jointly to the first output token. On subsequent tokens, the verifier renormalizes the top-k probabilities before applying top-p. [SGLang sampler](https://github.com/sgl-project/sglang/blob/fec613184480bd6fc5bfc9967bfb24a6125f684c/python/sglang/srt/layers/sampler.py#L255-L262) · [SGLang speculative verification](https://github.com/sgl-project/sglang/blob/fec613184480bd6fc5bfc9967bfb24a6125f684c/python/sglang/srt/speculative/eagle_utils.py#L677-L701)
+
 ## Packed forward
 
 Each decode block runs one target-model forward over 64 physical rows. The first 32 rows verify a tree with the base weights. One row repeats the pending token, and the last 31 rows carry the row-selective LoRA updates. Each verifier node attends to its committed prefix and its own ancestry. The draft rows attend to the verifier and draft rows. The two recurrent lanes start from the committed prefix, and the server commits only the accepted verifier path.
