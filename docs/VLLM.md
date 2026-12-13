@@ -44,4 +44,4 @@ python -m pytest -q -rs tests/models/nemotron_h/test_solospec_draft.py \
 
 Check the skip summary to confirm the GPU tests ran. Force a mid-block rejection and compare the next SSM and convolution states to a fresh prefill of the accepted path.
 
-For a throughput result, warm both servers and report hardware, model and head digests, engine commit, prompt lengths, completion lengths, concurrency, and sampling settings. Include time to first token and post-prefill throughput. Run a mixed-length batch and cancellation test for any integration that advertises multiple active requests. [Evaluation](../evaluation/README.md)
+For a throughput result, warm both servers and report hardware, model and head digests, engine commit, prompt lengths, completion lengths, concurrency, and sampling settings. Include time to first token and post-prefill throughput. Run a mixed-length batch and cancellation test for any integration that advertises multiple active requests.
