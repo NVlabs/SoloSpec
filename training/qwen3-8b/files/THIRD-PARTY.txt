@@ -24,6 +24,7 @@ A. Third-party material in distributed source patches
 
 SGLang
   Use: Source excerpts and modifications in serving/sglang_qwen38/patches/sglang-solospec.patch; SGLang Team and contributors. Pinned upstream fec613184480bd6fc5bfc9967bfb24a6125f684c.
+  The supplemental sglang-litetree.patch and serving/diffusiongemma/sglang-block-stop.patch apply to that same patched SGLang revision.
   License: Apache-2.0
   License copy: LICENSES/SGLang.txt
   License source: https://raw.githubusercontent.com/sgl-project/sglang/fec613184480bd6fc5bfc9967bfb24a6125f684c/LICENSE
@@ -36,7 +37,11 @@ FlashInfer
   Upstream NOTICE: LICENSES/FlashInfer-NOTICE.txt (https://raw.githubusercontent.com/flashinfer-ai/flashinfer/v0.6.15/NOTICE)
 
 vLLM
+  The eager Lightning scorer in serving/nemotron_lightning/head.py adapts the PyTorch reference and best-first tree selection from vLLM. Modified for greedy, standalone inference with the public Lightning head.
+  Sources: https://github.com/askliar/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/tests/models/nemotron_h/utils.py and https://github.com/askliar/vllm/blob/40bf9672f46dc485bb08519dd16d1e6876934500/tests/v1/spec_decode/test_litetree_head.py
   Use: SGLang patch adaptations in linear.py, fp8.py, modelopt_quant.py, compressed_tensors, Mamba, model and configuration code. Copyright contributors to the vLLM project; original source links remain in the patch.
+  The supplemental SGLang patch adapts vLLM's float32 Gumbel sampler in layers/hedge_noise.py.
+  Source: https://github.com/vllm-project/vllm/blob/3f1bcfd82bb2e93fcd364fc7a5491718453a77e2/vllm/v1/worker/gpu/sample/gumbel.py
   License: Apache-2.0
   License copy: LICENSES/vLLM.txt
   License source: https://raw.githubusercontent.com/vllm-project/vllm/v0.6.4.post1/LICENSE
@@ -99,6 +104,20 @@ the serving projects above. Transitive packages, container contents, CUDA and
 model/data downloads remain subject to the licenses supplied with those artifacts.
 These references are not a complete inventory of an installed container.
 
+vLLM (Nemotron Lightning serving recipe)
+  Use: The reader downloads and combines the public SoloSpec tree and shared-routing revisions on the user's machine. It uses the compiled libraries in the documented vLLM image.
+  Tree revision: https://github.com/askliar/vllm/commit/40bf9672f46dc485bb08519dd16d1e6876934500
+  Routing revision: https://github.com/askliar/vllm/commit/f49c23c6d0d1f20a8776bbb2f7e09f2a7fecb5d8
+  License: Apache-2.0, with the notices in each upstream file.
+  License copy: LICENSES/vLLM.txt
+
+NumPy
+  Use: Separately installed Python dependency for constructing LiteTree training targets and checking tensor bytes. The training example was tested with NumPy 2.5.3.
+  Project: https://github.com/numpy/numpy
+  License: BSD-3-Clause
+  License copy: LICENSES/NumPy.txt
+  License source: https://raw.githubusercontent.com/numpy/numpy/v2.5.3/LICENSE.txt
+
 PyTorch
   Project: https://github.com/pytorch/pytorch
   License: BSD-style; additional bundled licenses in the copied license file
@@ -146,3 +165,21 @@ HuggingFaceHub
   License: Apache-2.0
   License copy (including any copyright notices): LICENSES/HuggingFaceHub.txt
   License source: https://raw.githubusercontent.com/huggingface/huggingface_hub/092dc1e0538bd03abc3b649bb07f658a5085605d/LICENSE
+
+Accelerate
+  Project: https://github.com/huggingface/accelerate
+  License: Apache-2.0
+  License copy: LICENSES/Accelerate.txt
+  License source: https://raw.githubusercontent.com/huggingface/accelerate/v1.15.0/LICENSE
+
+Safetensors
+  Project: https://github.com/huggingface/safetensors
+  License: Apache-2.0
+  License copy: LICENSES/Safetensors.txt
+  License source: https://raw.githubusercontent.com/huggingface/safetensors/v0.8.0/LICENSE
+
+Pillow
+  Project: https://github.com/python-pillow/Pillow
+  License: MIT-CMU
+  License copy: LICENSES/Pillow.txt
+  License source: https://raw.githubusercontent.com/python-pillow/Pillow/13.0.0/LICENSE

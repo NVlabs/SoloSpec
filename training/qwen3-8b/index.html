@@ -26,12 +26,12 @@
 </head>
 <body>
   <main class="guide">
-    <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="../../downloads/SoloSpec.zip">Archived Qwen3-8B source (ZIP)</a></nav>
+    <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="../../downloads/SoloSpec.zip">Download source (ZIP)</a></nav>
 <h1>SoloSpec training and inference for Qwen3-8B</h1>
 <p>Train a LoRA adapter on your own prompts, then reload it for two-pass decoding in PyTorch. The adapter learns to propose a block with the frozen Qwen3-8B model. The same model verifies those proposals with LoRA disabled. This walkthrough uses PyTorch, Transformers and PEFT, and runs independently of NVIDIA Model Optimizer and SGLang.</p>
 <p>Use the dense Qwen3-8B base for both commands. Its adapter targets the query, key, value and output projections in each attention layer. The separately published Qwen3.8-27B adapter uses a different architecture and requires its matching base. <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3-8B base model</a> · <a href="../../serving/sglang_qwen38/">Qwen3.8-27B serving guide</a></p>
 <h2>Install</h2>
-<p>Download the archived Qwen3-8B example and extract it in a fresh working directory.</p>
+<p>Download the SoloSpec source and extract it in a fresh working directory.</p>
 <pre><code class="lang-bash">curl -fL https://nvlabs.github.io/SoloSpec/downloads/SoloSpec.zip -o SoloSpec-Qwen3-8B.zip
 unzip SoloSpec-Qwen3-8B.zip
 cd SoloSpec

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Serve the Qwen3.8-27B SoloSpec adapter with SGLang on a GB200. Download the pinned source patches, start the container, and run a generation request.">
+  <meta name="description" content="Serve Qwen3.8-27B with its SoloSpec adapter and matched LiteTree head on one GB200. Install SGLang, send a request and verify the learned-head trace.">
   <title>Serve Qwen3.8-27B with SGLang · SoloSpec</title>
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../style.css">
@@ -26,42 +26,10 @@
 <body>
   <main class="guide">
     <nav aria-label="Guide navigation"><a href="../../">← SoloSpec project</a><a href="README.md">Read Markdown</a></nav>
-    <h1>Qwen3.8-27B SGLang guide</h1>
-    <p><a href="https://github.com/NVlabs/SoloSpec/blob/00587be20057173fef664dbca2a4c138f0c5285e/serving/sglang_qwen38/README.md#serve-with-litetree">Serve the rank-128 adapter with LiteTree</a> · <a href="https://github.com/NVlabs/SoloSpec/tree/00587be20057173fef664dbca2a4c138f0c5285e/serving/sglang_qwen38">LiteTree serving source</a></p>
-    <h2 id="original-rank-512-setup">Original rank-512 setup</h2>
-<p>This directory makes SGLang run SoloSpec self-speculative decoding (tree verify, LinearSpec) for
-Qwen3.8-27B. It contains diffs (including upstream source excerpts) and scripts, rather than full
-SGLang or FlashInfer checkouts. Model weights and data are downloaded separately.</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table"><table>
-<thead>
-<tr>
-<th>File</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>patches/sglang-solospec.patch</code></td>
-<td>Diff against upstream SGLang commit <a href="https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c"><code>fec61318</code></a> (2026-07-17).</td>
-</tr>
-<tr>
-<td><code>patches/flashinfer-0.6.15-solospec.patch</code></td>
-<td>Diff to 3 Python files of <code>flashinfer_python==0.6.15</code>.</td>
-</tr>
-<tr>
-<td><code>setup.sh</code></td>
-<td>Fetches the base SGLang commit and the FlashInfer wheel, then applies both patches.</td>
-</tr>
-<tr>
-<td><code>launch_qwen38_solospec.sh</code></td>
-<td>Starts the validated FP8, rank-512, two-pass tree-verification configuration.</td>
-</tr>
-<tr>
-<td><code>runtime_overrides/sitecustomize.py</code></td>
-<td>Import shims for the container (hides the prebuilt FlashInfer JIT/cubin packages; stubs <code>sgl_kernel</code> names missing in 0.4.6.post1).</td>
-</tr>
-</tbody></table></div>
-<h2>Environment</h2>
-<p><a href="../../downloads/SoloSpec-SGLang.zip">Download the original rank-512 serving source (ZIP)</a> and extract the archive.</p>
+<h1 id="qwen38-27b-solospec-on-sglang">Qwen3.8-27B SoloSpec on SGLang</h1>
+<p><a href="../../downloads/SoloSpec-SGLang.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/serving/sglang_qwen38/README.md">GitHub guide</a></p>
+<p>Serve the Qwen3.8-27B SoloSpec checkpoint with the NVFP4 target on one GB200. The launcher downloads and verifies the released weights. <a href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec">Model card</a></p>
+<h2 id="environment">Environment</h2>
 <p>The serving tests used one NVIDIA GB200 on Linux arm64. The original SGLang image contains Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, Transformers 5.12.1 and SGLang Kernel 0.4.6.post1.</p>
 <p>On a GB200 host with Docker and the NVIDIA Container Toolkit, open a shell from the repository root. The digest below identifies the tested arm64 image. Its original nightly tag has expired. <a href="https://github.com/sgl-project/sglang/blob/d59c1ddf70ee17fcc41c053ed38bd60bc6cc28cc/docker/Dockerfile">Upstream Dockerfile</a> · <a href="https://github.com/sgl-project/sglang/actions/runs/31445490400">Original image build</a></p>
 <pre><code class="language-bash">IMAGE=lmsysorg/sglang@sha256:ee63304703432429d55cf2e4579b70c5a334ed4cc49194fb5290c077fcbbd4a0
@@ -69,72 +37,72 @@ docker pull --platform linux/arm64 &quot;$IMAGE&quot;
 docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=0 \
   --shm-size=16g --mount &quot;type=bind,source=$PWD,target=/work&quot; --workdir /work &quot;$IMAGE&quot; bash
 </code></pre>
-<h2>Run one request</h2>
-<p>From the repository root, in the environment above, download the FP8 target and the two-pass LoRA weights. The launcher reads local files and starts SGLang in offline mode.</p>
+<h2 id="serve-qwen38-27b">Serve Qwen3.8-27B</h2>
+<p>From the repository root inside the container, run</p>
 <pre><code class="language-bash">cd serving/sglang_qwen38
-hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
-hf download nvidia/Qwen3.8-27B-SoloSpec adapter_config.json adapter_model.safetensors \
-  --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 --local-dir weights/adapter
+bash setup.sh &quot;$PWD/runtime&quot;
+python3 launch.py --runtime &quot;$PWD/runtime&quot; --output &quot;$PWD/run&quot;
 </code></pre>
-<p>The setup script fetches the pinned SGLang source and FlashInfer Python wheel and applies both patches. Use a fresh runtime directory because the installer skips existing checkouts.</p>
-<pre><code class="language-bash">bash setup.sh &quot;$PWD/runtime&quot;
-export SGLANG=&quot;$PWD/runtime/sglang&quot; FLASHINFER_DIR=&quot;$PWD/runtime/flashinfer_0615&quot;
-MODEL=&quot;$PWD/weights/target&quot; LORA=&quot;$PWD/weights/adapter&quot; GPU=0 PORT=30000 OUT_DIR=&quot;$PWD/run&quot; \
-  bash launch_qwen38_solospec.sh
+<p>The default checkpoint is <code>nvidia/Qwen3.8-27B-SoloSpec</code> at revision <code>2e1c77c5e46b2553cb15bafde6ea8a33852eb879</code>. The launcher verifies its rank-128 LoRA and matching LiteTree head. It downloads the target <code>nvidia/Qwen3.8-27B-NVFP4</code> at revision <code>482ca0f3832238542f8f5295dde86b5f22711d80</code> and checks its shards. The first launch compiles the kernels. To use locally staged weights, pass the checkpoint directory to <code>--pair</code> and the NVFP4 target directory to <code>--model-dir</code>. With a Hub ID, <code>--revision</code> selects the checkpoint revision. <a href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/2e1c77c5e46b2553cb15bafde6ea8a33852eb879">Checkpoint files</a> · <a href="https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4/tree/482ca0f3832238542f8f5295dde86b5f22711d80">NVFP4 target</a></p>
+<p>Rerun the same setup command to upgrade an existing Qwen runtime. The launcher checks the digest of the scheduler that handles stop tokens inside verified blocks and prints the upgrade command if it differs.</p>
+<p>Once the server is ready, run <code>docker exec -it solospec-qwen38 bash</code> from a second host terminal. In that shell, send a greedy request and a seeded sampling request.</p>
+<pre><code class="language-bash">cd /work/serving/sglang_qwen38
+python3 check_litetree.py --stats &quot;$PWD/run/stats.jsonl&quot;
+python3 check_litetree.py --stats &quot;$PWD/run/stats.jsonl&quot; --temperature 1 --seed 1234
 </code></pre>
-<p>The first launch compiles kernels. Once the server reports ready, open a second terminal. If using Docker, run <code>docker exec -it solospec-qwen38 bash</code> to send the following request from inside the same container.</p>
-<pre><code class="language-bash">curl --fail-with-body http://127.0.0.1:30000/generate \
-  -H &#39;Content-Type: application/json&#39; \
-  -d &#39;{&quot;text&quot;:&quot;Complete the sequence: one, two, three,&quot;,&quot;sampling_params&quot;:{&quot;temperature&quot;:0,&quot;max_new_tokens&quot;:16}}&#39;
-</code></pre>
-<p>The response contains generated text in the <code>text</code> field. The launcher writes per-block acceptance statistics under <code>OUT_DIR</code>. This configuration uses tree verification without a learned LiteTree scoring head.</p>
-<h2>Validation</h2>
-<p><strong>Startup and generation, December 11, 2026.</strong> We pulled the image by its public digest on a GB200, compiled from empty caches and sent two greedy generation requests. The server-info endpoint and both requests returned HTTP 200. Each request produced the same 16 tokens as a separate run using the archived image. The sequence prompt above continued with <code>four, five, six, seven, eight, nine, ten, eleven,</code>. The server logged the SoloSpec device pipeline and wrote six per-block records.</p>
-<p><strong>Decoding comparison, November 20, 2026.</strong> Each configuration ran the same 12 coding prompts on one GB200 with the FP8 target, rank-512 adapter, temperature 1 and seed 1234.</p>
+<p>Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail.</p>
+<p>To check stop handling, run <code>python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"</code> in the same shell. The default prompt requires three first-occurrence tokens in three different verified blocks for each temperature. Each token is tested with the cap just before, at and just after it, for 18 cases total. A stop before the cap must return <code>stop</code> with the requested token ID and a trace showing that the verifier accepted another token after it in the same block. A stop at or after the cap returns <code>length</code>. With a custom <code>--prompt</code>, the checker tests one to three eligible blocks per temperature and reports the number of cases.</p>
+<p>The 32-token sequence prompt repeated token for token on one server. Earlier fresh GB200 launches produced different sampled text for that prompt, while the greedy output matched. In a separate 256-token coding test, two fresh GB200 servers reproduced every output ID for seed 1234, including after an unrelated request. Changing the seed to 4321 changed the output. All 366 sampled rounds in that test used the learned head and the device sampler.</p>
+<h3 id="gb200-coding-benchmark">GB200 coding benchmark</h3>
+<p>We served 71 coding prompts from SPEED-Bench Qual with the same NVFP4 target using ordinary SGLang autoregressive decoding (AR) and the SoloSpec patch with the rank-128 adapter and matched LiteTree head. Ten entries in the public dataset are templates that require their upstream problem statement or starter code. The benchmark used the filled prompts. <a href="https://huggingface.co/datasets/nvidia/SPEED-Bench">SPEED-Bench</a></p>
+<p>Each run used one GB200, batch size one, thinking off, temperature 1, top-k 20, top-p 0.95 and a 1,024-token limit. Request seeds ran from 1234 to 1304 in prompt order. The two sampling implementations produced different texts on all 71 prompts.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Runtime</th>
-<th>Acceptance length</th>
-<th>Decode tok/s</th>
-<th>ms/block</th>
-<th>Outputs</th>
+<th style="text-align: right;">Completion tokens</th>
+<th style="text-align: right;">Decode tokens/s</th>
+<th style="text-align: right;">End-to-end tokens/s</th>
 </tr>
 </thead>
-<tbody><tr>
-<td>Original research tree (reference)</td>
-<td>9.08</td>
-<td>418.8</td>
-<td>21.5</td>
-<td>-</td>
+<tbody>
+<tr>
+<td>Ordinary SGLang AR</td>
+<td style="text-align: right;">27,133</td>
+<td style="text-align: right;">168.29 (1.00×)</td>
+<td style="text-align: right;">155.65 (1.00×)</td>
 </tr>
 <tr>
-<td>Original research tree (repeat)</td>
-<td>9.08</td>
-<td>419.2</td>
-<td>21.5</td>
-<td>identical to reference</td>
+<td>SoloSpec patch, first GB200</td>
+<td style="text-align: right;">28,005</td>
+<td style="text-align: right;">541.88 (3.22×)</td>
+<td style="text-align: right;">403.55 (2.59×)</td>
 </tr>
 <tr>
-<td>This patch, original launcher</td>
-<td>9.08</td>
-<td>413.4</td>
-<td>21.8</td>
-<td>identical to reference</td>
+<td>SoloSpec patch, second GB200</td>
+<td style="text-align: right;">28,005</td>
+<td style="text-align: right;">540.00 (3.21×)</td>
+<td style="text-align: right;">402.51 (2.59×)</td>
 </tr>
 <tr>
-<td>This patch + <code>launch_qwen38_solospec.sh</code></td>
-<td>9.08</td>
-<td>420.2</td>
-<td>21.5</td>
-<td>identical to reference</td>
+<td>Our GB200 reference run, research runtime</td>
+<td style="text-align: right;">28,005</td>
+<td style="text-align: right;">546.78</td>
+<td style="text-align: right;">—</td>
 </tr>
-</tbody></table></div>
-<p>All four runs produced byte-identical text for each of the 12 prompts (3,709 tokens per run). Each throughput figure is from a single run.</p>
-<h2>Credits</h2>
+</tbody>
+</table></div>
+<p>Decode throughput divides API completion tokens by the summed time after the first returned content. End-to-end throughput includes time to first content. The multiples compare each patch run with ordinary AR on these 71 prompts. The paper’s charts use a tuned AR baseline for each hardware and workload combination.</p>
+<p>Both patch runs matched all 71 completion texts from our GB200 reference run. Each used the learned head for all 2,735 verifier rounds, averaging 10.24 API completion tokens per round. The original RTX PRO 6000 research run on the same prompts and seed sequence returned 29,589 tokens. Its 3,087 rounds averaged 9.59 API completion tokens or 9.652 server-counted block tokens.</p>
+<h2 id="runtime-details">Runtime details</h2>
+<p>During the draft pass, the base model uses the LoRA adapter to propose a 32-token block. The learned head scores 20 candidate tokens per position using the draft hidden states and frozen target embeddings. SGLang builds the verification tree with branch top-k 8 and hedge weight 0.5. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same released adapter and head with a BF16 target. <a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/serving/sglang_qwen38/litetree_provider.py">Scoring provider</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/docs/PYTORCH.md#reproduce-the-fibonacci-demo">PyTorch Fibonacci demo</a></p>
+<p>The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. <a href="https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c">Upstream SGLang revision</a> · <a href="https://github.com/NVlabs/SoloSpec/tree/480082e0bfffc3e5fd697c44179e6ccfe11f5851/serving/sglang_qwen38/patches">Patches</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/serving/diffusiongemma/sglang-block-stop.patch">Block-stop patch</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/serving/sglang_qwen38/runtime_overrides/sitecustomize.py">Container import hooks</a></p>
+<h2 id="credits">Credits</h2>
 <p>The SGLang and FlashInfer changes were written by Pavlo Molchanov (NVIDIA). SGLang and FlashInfer
-are Apache-2.0 licensed. The patches are distributed under those projects&#39; license terms.</p>
-<p>Upstream copyrights and third-party license exceptions remain applicable. The <a href="../../downloads/SoloSpec-SGLang.zip">source ZIP</a> includes THIRD-PARTY.txt, the license texts, and the patch attribution inventory.</p>
+are Apache-2.0 licensed. The patches are distributed under those projects' license terms.</p>
+<p>Upstream copyrights and third-party license exceptions remain applicable. See
+<a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/THIRD-PARTY.txt">THIRD-PARTY.txt</a>, <a href="https://github.com/NVlabs/SoloSpec/tree/480082e0bfffc3e5fd697c44179e6ccfe11f5851/LICENSES">LICENSES/</a>, and the
+<a href="https://github.com/NVlabs/SoloSpec/blob/480082e0bfffc3e5fd697c44179e6ccfe11f5851/LICENSES/patch-attribution.json">patch attribution inventory</a>.</p>
   </main>
 </body>
 </html>

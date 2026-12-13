@@ -6,7 +6,7 @@ Use the dense Qwen3-8B base for both commands. Its adapter targets the query, ke
 
 ## Install
 
-Download the archived Qwen3-8B example and extract it in a fresh working directory.
+Download the SoloSpec source and extract it in a fresh working directory.
 
 ```bash
 curl -fL https://nvlabs.github.io/SoloSpec/downloads/SoloSpec.zip -o SoloSpec-Qwen3-8B.zip
