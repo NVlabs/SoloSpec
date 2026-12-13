@@ -1,6 +1,6 @@
-# Train the Qwen3.8-27B tree head
+# Fit the tree scorer
 
-A frozen verifier provides the training signal for LiteTree. At each visited tree node, the head scores the drafter's 20 candidate children plus one outcome for every other token. The trainer projects the verifier's top-k 20, top-p 0.95 distribution onto these 21 outcomes. It weights each node's cross-entropy by the verifier probability of reaching that node. The base model, its embedding table and the SoloSpec adapter stay frozen.
+In Qwen3.8-27B SoloSpec, the frozen verifier provides the training signal for LiteTree. At each visited tree node, the head scores the drafter's 20 candidate children plus one outcome for every other token. The trainer projects the verifier's top-k 20, top-p 0.95 distribution onto these 21 outcomes. It weights each node's cross-entropy by the verifier probability of reaching that node. The base model, its embedding table and the SoloSpec adapter stay frozen.
 
 ## Capture one draft tree
 
