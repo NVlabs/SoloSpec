@@ -55,7 +55,7 @@ class RouteCheckTest(unittest.TestCase):
 
 class RuntimeGuardTest(unittest.TestCase):
     def test_incompatible_scheduler_prints_an_upgrade_command_before_loading_weights(self):
-        launcher = Path(__file__).resolve().with_name("launch_litetree.py")
+        launcher = Path(__file__).resolve().with_name("launch.py")
         with TemporaryDirectory() as work:
             runtime = Path(work).resolve() / "old runtime"
             dllm = runtime / "sglang/python/sglang/srt/dllm"
@@ -63,12 +63,11 @@ class RuntimeGuardTest(unittest.TestCase):
             (dllm / "tree_lattice.py").touch()
             (dllm / "mixin/scheduler.py").write_text("older scheduler")
             (runtime / "flashinfer_0615/flashinfer").mkdir(parents=True)
-            result = subprocess.run([sys.executable, "-S", str(launcher), "--pair", str(runtime / "missing-pair"),
-                                     "--runtime", str(runtime), "--output", str(runtime / "run")],
+            result = subprocess.run([sys.executable, "-S", str(launcher), "--runtime", str(runtime), "--output", str(runtime / "run")],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
-            self.assertIn("corrected LiteTree block-stop scheduler", result.stderr)
-            self.assertIn(shlex.join(["bash", str(launcher.with_name("setup.sh")), "--litetree", str(runtime)]),
+            self.assertIn("corrected block-stop scheduler", result.stderr)
+            self.assertIn(shlex.join(["bash", str(launcher.with_name("setup.sh")), str(runtime)]),
                           result.stderr)
 
 

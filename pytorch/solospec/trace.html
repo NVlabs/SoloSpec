@@ -31,9 +31,9 @@ const byId = id => document.getElementById(id);
 const duration = Math.max(run.ar_end ?? run.ar.at(-1)?.time ?? 0, run.spec_end ?? run.blocks.at(-1)?.time ?? 0);
 byId('position').max = Math.ceil(duration * 1000) / 1000;
 byId('prompt').textContent = run.prompt;
-byId('summary').textContent = run.sampling
-  ? 'Both runs sample at temperature 1, top-k 20 and top-p 0.95.'
-  : (run.matches ? 'The two runs generated identical greedy token IDs.' : 'The greedy token sequences differ.');
+byId('summary').textContent = run.matches
+  ? 'The two runs generated identical greedy token IDs.'
+  : 'The greedy token sequences differ.';
 let active = false, lastFrame;
 function draw(t) {
   for (const [prefix, events, unit] of [['ar', run.ar, 'token steps'], ['spec', run.blocks, 'verifier calls']]) {

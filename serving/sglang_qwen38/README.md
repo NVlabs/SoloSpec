@@ -1,21 +1,6 @@
-# SoloSpec inference for Qwen3.8-27B (SGLang patch)
+# Qwen3.8-27B SoloSpec on SGLang
 
-This directory makes SGLang run SoloSpec self-speculative decoding (tree verify, LinearSpec) for
-Qwen3.8-27B. It contains diffs (including upstream source excerpts) and scripts, rather than full
-SGLang or FlashInfer checkouts. Model weights and data are downloaded separately.
-
-| File | What it is |
-|---|---|
-| `patches/sglang-solospec.patch` | Diff against upstream SGLang commit [`fec61318`](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) (2026-07-17). |
-| `patches/flashinfer-0.6.15-solospec.patch` | Diff to 3 Python files of `flashinfer_python==0.6.15`. |
-| `patches/sglang-litetree.patch` | Adds learned branch scoring to the SoloSpec verification tree. |
-| `litetree_provider.py` | Loads the matched head and frozen target embedding for SGLang’s CUDA graph. |
-| `setup.sh --litetree` | Builds SGLang with the SoloSpec and LiteTree patches and prepares FlashInfer. |
-| `launch_litetree.py` | Starts the NVFP4 target with the matched rank-128 adapter and learned head. |
-| `check_litetree.py` | Sends a generation request and counts its learned-head verification rounds. |
-| `check_litetree_stops.py` | Checks stop tokens and generation limits inside verified LiteTree blocks in greedy and sampled decoding. |
-| `launch_qwen38_solospec.sh` | Starts the validated FP8, rank-512, two-pass tree-verification configuration. |
-| `runtime_overrides/sitecustomize.py` | Import shims for the container (hides the prebuilt FlashInfer JIT/cubin packages; stubs `sgl_kernel` names missing in 0.4.6.post1). |
+Serve the Qwen3.8-27B SoloSpec checkpoint with the NVFP4 target on one GB200. The launcher downloads and verifies the released weights. [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec)
 
 ## Environment
 
@@ -30,23 +15,19 @@ docker run --rm -it --name solospec-qwen38 --platform linux/arm64 --gpus device=
   --shm-size=16g --mount "type=bind,source=$PWD,target=/work" --workdir /work "$IMAGE" bash
 ```
 
-## Serve with LiteTree
-
-Use the same rank-128 adapter and head as the [PyTorch Fibonacci demo](../../docs/PYTORCH.md#reproduce-the-fibonacci-demo). SGLang serves the NVFP4 target on one GB200. At startup, the launcher verifies the paired weight files and target shards. The scorer reads and checks the frozen embedding from the target’s safetensors.
-
-The launcher uses 32-token blocks, 20 candidates per draft position, branch top-k 8 and a hedge weight of 0.5.
+## Serve Qwen3.8-27B
 
 From the repository root inside the container, run
 
 ```bash
 cd serving/sglang_qwen38
-bash setup.sh --litetree "$PWD/runtime"
-python3 launch_litetree.py --pair nvidia/Qwen3.8-27B-SoloSpec --revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --runtime "$PWD/runtime" --output "$PWD/run"
+bash setup.sh "$PWD/runtime"
+python3 launch.py --runtime "$PWD/runtime" --output "$PWD/run"
 ```
 
-To upgrade an existing LiteTree runtime, rerun the same `setup.sh --litetree` command before restarting the server. The launcher checks the scheduler's SHA-256 before loading weights and prints the setup command if the runtime needs an upgrade. The corrected scheduler honors a stop token inside a verified block when a later token reaches the request limit.
+The default checkpoint is `nvidia/Qwen3.8-27B-SoloSpec` at revision `2e1c77c5e46b2553cb15bafde6ea8a33852eb879`. The launcher verifies its rank-128 LoRA and matching LiteTree head. It downloads the target `nvidia/Qwen3.8-27B-NVFP4` at revision `482ca0f3832238542f8f5295dde86b5f22711d80` and checks its shards. The first launch compiles the kernels. To use locally staged weights, pass the checkpoint directory to `--pair` and the NVFP4 target directory to `--model-dir`. With a Hub ID, `--revision` selects the checkpoint revision. [Checkpoint files](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/2e1c77c5e46b2553cb15bafde6ea8a33852eb879) · [NVFP4 target](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4/tree/482ca0f3832238542f8f5295dde86b5f22711d80)
 
-For a staged snapshot, pass its directory to `--pair`. A Hub ID can also take `--revision`. The launcher downloads `nvidia/Qwen3.8-27B-NVFP4` at revision `482ca0f3832238542f8f5295dde86b5f22711d80`. Use `--model-dir` for a local copy of that revision. The first launch compiles the kernels.
+Rerun the same setup command to upgrade an existing Qwen runtime. The launcher checks the digest of the scheduler that handles stop tokens inside verified blocks and prints the upgrade command if it differs.
 
 Once the server is ready, run `docker exec -it solospec-qwen38 bash` from a second host terminal. In that shell, send a greedy request and a seeded sampling request.
 
@@ -79,52 +60,11 @@ Decode throughput divides API completion tokens by the summed time after the fir
 
 Both patch runs matched all 71 completion texts from our GB200 reference run. Each used the learned head for all 2,735 verifier rounds, averaging 10.24 API completion tokens per round. The original RTX PRO 6000 research run on the same prompts and seed sequence returned 29,589 tokens. Its 3,087 rounds averaged 9.59 API completion tokens or 9.652 server-counted block tokens.
 
-## Serve with the rank-512 adapter
+## Runtime details
 
-This archived FP8 profile reproduces the historical measurements below using its original scheduler. If a requested stop token and a later generation cap fall inside the same verified block, that scheduler checks the cap first and can emit past the stop. The rank-128 LiteTree profile above includes the corrected scheduler.
+During the draft pass, the base model uses the LoRA adapter to propose a 32-token block. The learned head scores 20 candidate tokens per position using the draft hidden states and frozen target embeddings. SGLang builds the verification tree with branch top-k 8 and hedge weight 0.5. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same released adapter and head with a BF16 target. [Scoring provider](litetree_provider.py) · [PyTorch Fibonacci demo](../../docs/PYTORCH.md#reproduce-the-fibonacci-demo)
 
-From the repository root, in the environment above, download the FP8 target and the two-pass LoRA weights. The launcher reads local files and starts SGLang in offline mode.
-
-```bash
-cd serving/sglang_qwen38
-hf download Qwen/Qwen3.8-27B-FP8 --revision 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a --local-dir weights/target
-hf download nvidia/Qwen3.8-27B-SoloSpec adapter_config.json adapter_model.safetensors \
-  --revision 3bf490d9ffa3299740a0d436d933e90bf1565fd3 --local-dir weights/adapter
-```
-
-Use a separate runtime directory for this FP8 example. The setup script fetches the pinned SGLang source and FlashInfer wheel and applies the original SoloSpec patches.
-
-```bash
-bash setup.sh "$PWD/runtime-fp8"
-export SGLANG="$PWD/runtime-fp8/sglang" FLASHINFER_DIR="$PWD/runtime-fp8/flashinfer_0615"
-MODEL="$PWD/weights/target" LORA="$PWD/weights/adapter" GPU=0 PORT=30000 OUT_DIR="$PWD/run" \
-  bash launch_qwen38_solospec.sh
-```
-
-The first launch compiles kernels. Once the server reports ready, open a second terminal. If using Docker, run `docker exec -it solospec-qwen38 bash` to send the following request from inside the same container.
-
-```bash
-curl --fail-with-body http://127.0.0.1:30000/generate \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"Complete the sequence: one, two, three,","sampling_params":{"temperature":0,"max_new_tokens":16}}'
-```
-
-The response contains generated text in the `text` field. The launcher writes per-block acceptance statistics under `OUT_DIR`. This configuration uses tree verification without a learned LiteTree scoring head.
-
-## Rank-512 validation
-
-**Startup and generation, December 11, 2026.** We pulled the image by its public digest on a GB200, compiled from empty caches and sent two greedy generation requests. The server-info endpoint and both requests returned HTTP 200. Each request produced the same 16 tokens as a separate run using the archived image. The sequence prompt above continued with `four, five, six, seven, eight, nine, ten, eleven,`. The server logged the SoloSpec device pipeline and wrote six per-block records.
-
-**Decoding comparison, November 20, 2026.** Each configuration ran the same 12 coding prompts on one GB200 with the FP8 target, rank-512 adapter, temperature 1 and seed 1234.
-
-| Runtime | Acceptance length | Decode tok/s | ms/block | Outputs |
-|---|---|---|---|---|
-| Original research tree (reference) | 9.08 | 418.8 | 21.5 | - |
-| Original research tree (repeat) | 9.08 | 419.2 | 21.5 | identical to reference |
-| This patch, original launcher | 9.08 | 413.4 | 21.8 | identical to reference |
-| This patch + `launch_qwen38_solospec.sh` | 9.08 | 420.2 | 21.5 | identical to reference |
-
-All four runs produced byte-identical text for each of the 12 prompts (3,709 tokens per run). Each throughput figure is from a single run.
+The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. [Upstream SGLang revision](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) · [Patches](patches/) · [Block-stop patch](../diffusiongemma/sglang-block-stop.patch) · [Container import hooks](runtime_overrides/sitecustomize.py)
 
 ## Credits
 

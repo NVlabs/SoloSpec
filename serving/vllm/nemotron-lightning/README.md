@@ -1,4 +1,4 @@
-# Serve Nemotron 3.5 Lightning with SoloSpec and LiteTree
+# Serve Nemotron 3.5 Lightning with vLLM
 
 The released rank-512 Lightning adapter at training step 5,000 drafts seven positions through 40 of the NVFP4 target's 52 layers. In each of the drafter's 15 MoE layers, the eight input rows share six routed experts. Its matched learned LiteTree head scores 20 candidates per draft position and selects an eight-node tree, including the pending token. The target verifies the tree through all 52 layers with its native per-token expert selection. [Adapter and learned head](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec/tree/f9c7def3ab037179d21803b6bc9315cfd827008f) · [NVFP4 base](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4/tree/cc84af2fe71647d87f4486c064f320e1e7535243)
 

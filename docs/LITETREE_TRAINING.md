@@ -1,15 +1,15 @@
-# Train a LiteTree head
+# Fit the tree scorer
 
-A frozen verifier provides the training signal for LiteTree. At each visited tree node, the head scores the drafter's 20 candidate children plus one outcome for every other token. The trainer projects the verifier's top-k 20, top-p 0.95 distribution onto these 21 outcomes. It weights each node's cross-entropy by the verifier probability of reaching that node. The base model, its embedding table and the SoloSpec adapter stay frozen.
+In Qwen3.8-27B SoloSpec, the frozen verifier provides the training signal for LiteTree. At each visited tree node, the head scores the drafter's 20 candidate children plus one outcome for every other token. The trainer projects the verifier's top-k 20, top-p 0.95 distribution onto these 21 outcomes. It weights each node's cross-entropy by the verifier probability of reaching that node. The base model, its embedding table and the SoloSpec adapter stay frozen.
 
 ## Capture one draft tree
 
-Use the PyTorch environment described in [the installation guide](PYTORCH.md#install). From the repository root, download the BF16 base and matched two-pass checkpoint. The commands reuse an existing Hugging Face cache and verify the adapter and head. Choose new directories for the capture and updated head.
+Use the PyTorch environment described in [the installation guide](PYTORCH.md#install). From the repository root, download the BF16 base and Qwen3.8-27B SoloSpec checkpoint. The commands reuse an existing Hugging Face cache and verify the adapter and head. Choose new directories for the capture and updated head.
 
 ```bash
 export PYTHONPATH="$PWD/pytorch"
 BASE=$(python -c 'from huggingface_hub import snapshot_download; from solospec import BASE_ID, BASE_REVISION; print(snapshot_download(BASE_ID, revision=BASE_REVISION))')
-PAIR=$(python -c 'from solospec import ADAPTER_ID, LITETREE_REVISION; from solospec.litetree_head import resolve_pair; print(resolve_pair(ADAPTER_ID, revision=LITETREE_REVISION))')
+PAIR=$(python -c 'from solospec import ADAPTER_ID; from solospec.litetree_head import resolve_pair; print(resolve_pair(ADAPTER_ID))')
 
 python -m solospec.litetree_train capture \
   --model-dir "$BASE" --pair-dir "$PAIR" \

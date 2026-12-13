@@ -175,7 +175,7 @@ def load_embedding(base, device):
 
 @torch.inference_mode()
 def capture(args):
-    from .decode import load_model
+    from .adapters import load_model
     from .litetree_head import load_scorer, resolve_pair
     from .litetree_kernels import build_tree
     from .litetree_replay import _walk

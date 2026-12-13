@@ -2,21 +2,21 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-# Build the SoloSpec SGLang runtime for SoloSpec:
-#   upstream SGLang at commit fec613184480bd6fc5bfc9967bfb24a6125f684c + patches/sglang-solospec.patch
-#   FlashInfer 0.6.15 (python package from PyPI) + patches/flashinfer-0.6.15-solospec.patch
-# usage: bash setup.sh [--litetree|--diffusiongemma] [DEST]
+# Apply the selected model's patches to pinned SGLang and FlashInfer 0.6.15.
+# Usage: bash setup.sh [--diffusiongemma] [DEST]
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-PROFILE=
-EXTRA_PATCHES=()
+PROFILE=Qwen3.8-27B
+DEFAULT_DEST="$HERE/runtime"
+EXTRA_PATCHES=("$HERE/patches/sglang-litetree.patch" "$HERE/../diffusiongemma/sglang-block-stop.patch")
 case ${1:-} in
   --litetree)
-    PROFILE=LiteTree
-    EXTRA_PATCHES=("$HERE/patches/sglang-litetree.patch" "$HERE/../diffusiongemma/sglang-block-stop.patch")
+    # Retain the original invocation and its default destination for existing installs.
+    DEFAULT_DEST=solospec_sglang
     shift ;;
   --diffusiongemma)
     PROFILE=DiffusionGemma
+    DEFAULT_DEST=solospec_sglang
     EXTRA_PATCHES=(
       "$HERE/../diffusiongemma/sglang-block-stop.patch"
       "$HERE/../diffusiongemma/sglang-gemma-window.patch"
@@ -25,10 +25,10 @@ case ${1:-} in
     shift ;;
 esac
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
-  echo "Usage: bash setup.sh [--litetree|--diffusiongemma] [DEST]" >&2
+  echo "Usage: bash setup.sh [--diffusiongemma] [DEST]" >&2
   exit 2
 fi
-DEST=$(mkdir -p "${1:-solospec_sglang}" && cd "${1:-solospec_sglang}" && pwd)
+DEST=$(mkdir -p "${1:-$DEFAULT_DEST}" && cd "${1:-$DEFAULT_DEST}" && pwd)
 BASE=fec613184480bd6fc5bfc9967bfb24a6125f684c
 PYTHON=${PYTHON:-python3}
 SGLANG_SRC="$DEST/sglang"
@@ -51,9 +51,7 @@ if [[ ! -e "$SGLANG_SRC" && ! -L "$SGLANG_SRC" ]] ||
     trap 'rm -rf "$stage"' EXIT
     git init -q "$stage/checkout"
     checkout_sglang "$stage/checkout"
-    if [[ -n $PROFILE ]]; then
-      git -C "$stage/checkout" apply --whitespace=nowarn "${EXTRA_PATCHES[@]}"
-    fi
+    git -C "$stage/checkout" apply --whitespace=nowarn "${EXTRA_PATCHES[@]}"
     "$PYTHON" -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$stage/checkout" "$SGLANG_SRC"
   )
   echo "Prepared SGLang $BASE -> $SGLANG_SRC"
@@ -71,41 +69,39 @@ elif ! git -C "$SGLANG_SRC" rev-parse --verify --quiet HEAD >/dev/null; then
   checkout_sglang "$SGLANG_SRC"
 fi
 
-if [[ -n $PROFILE ]]; then
-  if [[ $(git -C "$SGLANG_SRC" rev-parse HEAD) != "$BASE" ]]; then
-    echo "$PROFILE requires SGLang at $BASE. Use a fresh destination." >&2
-    exit 1
-  fi
-  # Upgrade only a recognized start tree. Leave existing edits and the user's index intact.
-  (
-    CHECK_DIR=$(mktemp -d "$DEST/.check-sglang.XXXXXX")
-    trap 'rm -rf "$CHECK_DIR"' EXIT
-    export GIT_INDEX_FILE="$CHECK_DIR/index"
-    cd "$SGLANG_SRC"
-    matches_index() {
-      git update-index --refresh >/dev/null && git diff-files --quiet
-    }
-    git read-tree "$BASE"
-    start=
-    for patch in "$BASE_PATCH" "${EXTRA_PATCHES[@]}"; do
-      if matches_index; then start=$(git write-tree); fi
-      git apply --cached --whitespace=nowarn "$patch"
-    done
-    if ! matches_index; then
-      if [[ -z $start ]]; then
-        echo "SGLang contains local changes. Use a fresh destination." >&2
-        exit 1
-      fi
-      git diff --cached --binary "$start" > "$CHECK_DIR/combined.patch"
-      git apply --whitespace=nowarn "$CHECK_DIR/combined.patch"
-    fi
-    if ! matches_index; then
-      echo "SGLang differs from the documented $PROFILE build. Use a fresh destination." >&2
+if [[ $(git -C "$SGLANG_SRC" rev-parse HEAD) != "$BASE" ]]; then
+  echo "$PROFILE requires SGLang at $BASE. Use a fresh destination." >&2
+  exit 1
+fi
+# Upgrade only a recognized start tree. Leave existing edits and the user's index intact.
+(
+  CHECK_DIR=$(mktemp -d "$DEST/.check-sglang.XXXXXX")
+  trap 'rm -rf "$CHECK_DIR"' EXIT
+  export GIT_INDEX_FILE="$CHECK_DIR/index"
+  cd "$SGLANG_SRC"
+  matches_index() {
+    git update-index --refresh >/dev/null && git diff-files --quiet
+  }
+  git read-tree "$BASE"
+  start=
+  for patch in "$BASE_PATCH" "${EXTRA_PATCHES[@]}"; do
+    if matches_index; then start=$(git write-tree); fi
+    git apply --cached --whitespace=nowarn "$patch"
+  done
+  if ! matches_index; then
+    if [[ -z $start ]]; then
+      echo "SGLang contains local changes. Use a fresh destination." >&2
       exit 1
     fi
-    echo "Verified SoloSpec $PROFILE SGLang tree $(git write-tree)"
-  )
-fi
+    git diff --cached --binary "$start" > "$CHECK_DIR/combined.patch"
+    git apply --whitespace=nowarn "$CHECK_DIR/combined.patch"
+  fi
+  if ! matches_index; then
+    echo "SGLang differs from the documented $PROFILE build. Use a fresh destination." >&2
+    exit 1
+  fi
+  echo "Verified SoloSpec $PROFILE SGLang tree $(git write-tree)"
+)
 
 FLASHINFER="$DEST/flashinfer_0615"
 FLASH_PATCH="$HERE/patches/flashinfer-0.6.15-solospec.patch"
@@ -135,4 +131,4 @@ if ! patch --dry-run -s -f -R -d "$FLASHINFER" -p1 < "$FLASH_PATCH" > /dev/null 
   exit 1
 fi
 echo "Verified FlashInfer 0.6.15 + SoloSpec patch -> $FLASHINFER"
-echo "export SGLANG=$DEST/sglang FLASHINFER_DIR=$DEST/flashinfer_0615"
+echo "$PROFILE runtime ready at $DEST"

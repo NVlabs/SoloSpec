@@ -1,6 +1,6 @@
 # Decode a prompt with Qwen3.8-27B
 
-Run Qwen3.8-27B on one CUDA GPU. Its SoloSpec adapter drafts a block and the base model verifies it. The Fibonacci demo records both greedy runs and checks their output token IDs before saving the replay.
+Run Qwen3.8-27B on one CUDA GPU. The released SoloSpec LoRA drafts token candidates. Its paired LiteTree head selects a 32-node tree and the frozen base verifies its paths. The examples compare the generated token IDs with greedy autoregressive decoding on the same BF16 model.
 
 ## Install
 
@@ -18,26 +18,9 @@ On GB300, select the CUDA 13 assembler bundled with the arm64 PyTorch wheel.
 export TRITON_PTXAS_PATH="$(python -c 'from pathlib import Path; import torch; print(Path(torch.__file__).parent / "bin" / "ptxas")')"
 ```
 
-## Reproduce the Fibonacci demo
+## Decode a prompt
 
-The prompt is “Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring.” Both decoders use greedy decoding with the BF16 base. LiteTree scores candidates from the paired adapter and builds a 32-node tree. The base verifies all root-to-leaf paths in one batch. The recorder checks every output token ID, including the first EOS selected from the base model’s configured stop IDs. When a run reaches its token limit, the trace records a null terminal ID.
-
-By default the recorder downloads [the released adapter and LiteTree head](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/2e1c77c5e46b2553cb15bafde6ea8a33852eb879). To use another Hub ID or a local snapshot, pass `--pair` with a directory or repository containing `adapter_config.json`, `adapter_model.safetensors`, `litetree/config.json` and `litetree/head.safetensors`. For a Hub snapshot, add `--revision <commit>`. The scorer verifies the matched rank-128 adapter, learned head and frozen base embedding at startup. The default BF16 base is pinned to [the revision used for the recording](https://huggingface.co/Qwen/Qwen3.8-27B/tree/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0). Use `--model` for a local or Hub base, and `--model-revision` to choose a Hub revision.
-
-```bash
-python -m pip install 'pillow==13.0.0'
-python -m solospec.litetree_replay --revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --trace fibonacci.html --gif fibonacci.gif
-```
-
-Open `fibonacci.html` to replay the measured token arrivals. Omit `--gif` to skip Pillow and font rendering. If needed, pass a monospace TrueType font with `--font`.
-
-On one GB300, both decoders produced the same 101 output tokens and the same EOS. Greedy AR took 8.98 s and SoloSpec took 7.83 s across 8 tree-verification calls. The block average excludes the first token, which comes from prefill. The replay starts each draft with the verifier’s next token and masks the other 31 positions. It recomputes each verified prefix. The SGLang implementation reuses state and carries verifier predictions into the next draft.
-
-![Greedy Qwen3.8-27B Fibonacci generation. Each color on the right shows one verified block.](assets/qwen38-fibonacci.gif)
-
-## Run and replay with the rank-512 adapter
-
-For the earlier rank-512 adapter, `python -m solospec.sampled_replay --greedy --trace fibonacci.html` records the same prompt with chain verification. You can also pass an arbitrary prompt to the decoder.
+From the repository root, run a prompt and write a standalone HTML replay.
 
 ```bash
 python -m solospec.decode \
@@ -45,17 +28,34 @@ python -m solospec.decode \
   --max-new-tokens 48 --trace decode.html --check
 ```
 
-Open `decode.html` in a browser and press **Play**. Each highlight shows the text added by one autoregressive step or one verifier call. The clock includes prefill and any first-run kernel overhead. The HTML contains the prompt and output, with no model or network dependency.
+Open `decode.html` and press **Play**. Each highlight shows the text added by an autoregressive step or a verification round. The replay clock includes prefill and any first-run kernel compilation. The trace includes the tree nodes, the accepted path and both terminal token IDs. The `--check` flag exits with an error if any visible token or terminal ID differs. On one GB300, this prompt produced the same 37 visible tokens and EOS in two SoloSpec verification rounds.
 
-The integer-list example was tested on one NVIDIA GB300 with PyTorch 2.9.0, CUDA 13.0, Transformers 5.8.1 and PEFT 0.14.0. The rank-512 adapter produced the same 37 greedy token IDs as the base model in two verifier calls for this prompt.
+For an interactive session, run `python -m solospec.decode --check` and enter one prompt at a time. The model and head stay loaded between prompts. An empty prompt exits.
 
-Omit `--prompt` and `--trace` to enter prompts interactively without reloading the model. An empty prompt exits. Both chain commands load the [rank-512 checkpoint at its original revision](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/3bf490d9ffa3299740a0d436d933e90bf1565fd3). Pass `--adapter` to use a different Hub ID or a local adapter saved by the training example. For a custom Hub adapter, `--adapter-revision` selects a specific revision.
+Both commands pin the BF16 base and the released checkpoint. The loader checks the LoRA weights, learned head and frozen base embedding at startup. Use `--pair` for a local copy or a Hub repository with the same weights, and `--revision` to choose a Hub commit. The existing `--adapter` option also recognizes a local checkpoint containing `litetree/`. A complete copy includes `adapter_config.json`, `adapter_model.safetensors`, `litetree/config.json` and `litetree/head.safetensors`. Use `--model` and `--model-revision` for the base. [BF16 base revision](https://huggingface.co/Qwen/Qwen3.8-27B/tree/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0) · [SoloSpec checkpoint revision](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/2e1c77c5e46b2553cb15bafde6ea8a33852eb879)
 
-To export this greedy comparison as a compact GIF, install Pillow. The GIF shows six seconds of playback followed by a pause, and its clock shows the original measured time.
+## Reproduce the Fibonacci demo
+
+The prompt is “Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring.” Both decoders use greedy decoding with the BF16 base. LiteTree scores candidates from the paired adapter and builds a 32-node tree. The base verifies all root-to-leaf paths in one batch. The recorder checks every output token ID, including the first EOS selected from the base model’s configured stop IDs. When a run reaches its token limit, the trace records a null terminal ID.
 
 ```bash
 python -m pip install 'pillow==13.0.0'
-python -m solospec.replay_gif decode.html decode.gif
+python -m solospec.litetree_replay --trace fibonacci.html --gif fibonacci.gif
 ```
 
-The rank-512 chain decoder uses two-pass verification with prediction carryover. Paper throughput measurements use separately configured serving engines, precisions, and tree settings. For FP8 serving, see the [SGLang setup and launcher](../serving/sglang_qwen38/README.md). For online training, see the [Qwen3.8 training walkthrough](TRAINING.md).
+The recorder warms both decoding paths and writes the HTML after checking the token IDs. Omit `--gif` to skip Pillow and font rendering. If needed, pass a monospace TrueType font with `--font`.
+
+On one GB300, both decoders produced the same 101 output tokens and the same EOS. Greedy AR took 8.98 s and SoloSpec took 7.83 s across 8 tree-verification calls. The block average excludes the first token, which comes from prefill. The replay starts each draft with the verifier’s next token and masks the other 31 positions. It recomputes each verified prefix. The SGLang implementation reuses state and carries verifier predictions into the next draft.
+
+![Greedy Qwen3.8-27B Fibonacci generation. Each color on the right shows one verified block.](assets/qwen38-fibonacci.gif)
+
+## Decode with a custom LoRA
+
+Pass the adapter directory produced by the online trainer. This uses chain verification with prediction carryover, so you can check a new LoRA before training a matching tree head.
+
+```bash
+python -m solospec.decode --adapter runs/qwen38-smoke \
+  --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
+```
+
+A custom adapter on the Hub can also be selected with `--adapter` and `--adapter-revision`. [Train and reload an adapter](TRAINING.md) · [Serve Qwen3.8-27B with SGLang](../serving/sglang_qwen38/README.md)

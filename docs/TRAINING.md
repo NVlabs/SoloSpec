@@ -1,6 +1,6 @@
 # Train a Qwen3.8-27B draft adapter online
 
-This single-GPU walkthrough takes plain-text prompts and generates its own continuations during training. It alternates draft and verification on the same BF16 base. The adapter learns from the frozen verifier on the tokens encountered during those rollouts. The default rank of 16 is for experimentation. The LiteTree adapter uses rank 128. The earlier chain adapter uses rank 512.
+This single-GPU walkthrough takes plain-text prompts and generates its own continuations during training. It alternates draft and verification on the same BF16 base. The adapter learns from the frozen verifier on the tokens encountered during those rollouts. A fresh adapter defaults to rank 16. The released Qwen3.8-27B SoloSpec checkpoint uses rank 128.
 
 ## Train a fresh LoRA
 
@@ -22,7 +22,7 @@ Use a new directory for each adapter. Each step reports loss, accepted draft tok
 Use `--init-adapter` to start from the rank-128 SoloSpec LoRA, keeping its trained weights, target modules, rank and scaling. The verifier stays frozen. Training starts a new optimizer and writes the updated LoRA to a new directory.
 
 ```bash
-python -m solospec.train --prompts prompts.txt --steps 2 \
+python -m solospec.train --prompts prompts.txt --steps 1 \
   --init-adapter nvidia/Qwen3.8-27B-SoloSpec --init-adapter-revision 2e1c77c5e46b2553cb15bafde6ea8a33852eb879 --output runs/qwen38-continued
 python -m solospec.decode --adapter runs/qwen38-continued \
   --prompt "Tell me the next number after seven." --max-new-tokens 12 --check
@@ -30,13 +30,13 @@ python -m solospec.decode --adapter runs/qwen38-continued \
 
 Pass a local adapter directory or use `--init-adapter-revision` to select a Hub commit. Use the chain decoder above to validate the continued LoRA. In a clean GB300 run, one on-policy step updated all 128 LoRA tensors. A fresh SoloSpec process and a standard PEFT reload each reproduced the seven held-out greedy token IDs.
 
-The rank-128 reference checkpoint started from an SVD compression of the rank-512 adapter. Its distributed training run used a dequantized FP8 base, mixed thinking-on and thinking-off prompts, and a learning-rate schedule over 120,000 steps. The final weights are a weighted merge of 17 checkpoints from steps 112,000–120,000. The command above continues the merged LoRA on the BF16 base, one thinking-off prompt at a time, with a fresh optimizer.
+The released LoRA began with an SVD initialization. Its distributed training run used a dequantized FP8 base, mixed thinking-on and thinking-off prompts, and a learning-rate schedule over 120,000 steps. The final weights are a weighted merge of 17 checkpoints from steps 112,000–120,000. The command above continues the merged LoRA on the BF16 base, one thinking-off prompt at a time, with a fresh optimizer.
 
-## Train a matching LiteTree head
+## Train a matching head
 
 The head learns the candidate rankings of a specific LoRA. To train a head for a changed adapter, use draft-tree captures from that adapter. `python -m solospec.litetree_train step` consumes those captures, updates a copy of the head and reloads its saved weights for validation. The [head training guide](LITETREE_TRAINING.md) gives the capture format and commands.
 
-The bundled capture command, Fibonacci demo and SGLang launcher check the original adapter and head hashes. A custom pair needs a capture and serving integration that loads its own validated weights. Chain inference with `solospec.decode --adapter` works directly with a continued LoRA.
+The bundled capture command, default PyTorch inference and SGLang launcher verify the released adapter and head by hash. A custom pair needs a capture and serving integration that loads its own validated weights. Chain inference with `solospec.decode --adapter` works directly with a continued LoRA.
 
 ## What one step does
 
