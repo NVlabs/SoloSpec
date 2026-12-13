@@ -14,7 +14,7 @@ The Agent handoff chip opens the section below the Model zoo. Each topic links t
 
 Both download URLs, `downloads/SoloSpec.zip` and `downloads/SoloSpec-SGLang.zip`, serve the same complete source tree, including the Qwen3-8B training example, Qwen3.8-27B inference, licenses and attributions. Build the ZIP with `git archive --format=zip --prefix=SoloSpec/ <public-main-commit>`. The static Git endpoint at `source/` serves a single snapshot with the same Git tree as that commit.
 
-This revision packages [`9bd8137ebb74`](https://github.com/NVlabs/SoloSpec/tree/9bd8137ebb743583ba04212b3764168943a869cb).
+This revision packages [`5dc7fcf96457`](https://github.com/NVlabs/SoloSpec/tree/5dc7fcf964576a615e48cfa9a04cb6fff2c627ea).
 
 The Model zoo in `index.html` has one row per base model. In each decoding-mode column, ✅ accompanies the LoRA parameter count for an evaluated adapter. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **TBD** for the others. Record releases in the `news` array in `project.js`, newest first. Date checkpoint announcements from the public Hugging Face release commit. Direct readers to the current model card or `/tree/main` file listing and keep exact weight revisions in reproducible commands. After changing a script or stylesheet, update its `?v=` value in `index.html` to the first 12 hexadecimal digits of its SHA-256. GitHub Pages serves these tracked files directly.
 
@@ -25,7 +25,7 @@ GitHub, NVIDIA and Hugging Face icons use the respective [GitHub](https://brand.
 ## Figures and animation
 
 - `animation.html` plays the three-stage, 15-second animation. A short token example connects the draft, causal verification, and committed output. The draft and verifier show their attention masks. The frozen and trainable markers refer to what changes during training.
-- The Training recipe section in `index.html` describes on-policy sample generation, the verifier’s supervision, adapter placement, and rank compression for serving.
+- The Training recipe section in `index.html` describes on-policy sample generation, the verifier’s supervision and adapter placement.
 - Selecting a technique title expands its animation beneath the title. Select it again to collapse it. The five animations have separate scene files in `clips/`. Each defines its step titles, captions, and moving SVG elements. `techniques.js` supplies playback, scrubbing, keyboard controls, and reduced-motion behavior.
 - `results.js` contains the reported benchmark values. The chart covers seven main targets. Each workload selector lists observations reported for the chosen target, metric, and GPU. Drafter-size labels distinguish adapter-only counts from counts that include LiteTree.
 - Font licenses are in `assets/`.

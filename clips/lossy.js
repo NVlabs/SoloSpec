@@ -147,7 +147,7 @@
     steps: [
       {
         title: "Draft with lower-precision weights",
-        caption: "On the FP8 Qwen3.8-27B checkpoint, the drafter uses NVFP4 copies of the linear weights and output head, with LoRA folded in. The verifier reads the original FP8 weights.",
+        caption: "The drafter can use a lower-precision copy of the weights with the adapter folded in. The verifier reads the original target weights.",
       },
       {
         title: "Read fewer experts per draft block",

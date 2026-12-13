@@ -135,7 +135,7 @@
   <div class="section-prose">
     <p>We freeze the pretrained model and fit a LoRA adapter to selected attention projections and, in hybrid models, recurrent projections. For on-policy training, we take prompts from sources including the Nemotron post-training and Nemotron-Cascade-2 datasets. The current adapter generates continuations in the same draft–verify loop used at inference. The tokens the verifier commits become the prefix for the next block. The verifier’s predictions for unused positions can also seed the next draft.</p>
     <p>The frozen verifier supplies the training targets for the accepted prefix and the first rejected position. Later positions belong to a continuation the decoder has discarded. We use cross-entropy to learn the verifier’s preferred token. Our expected-length objective also uses the overlap between the draft and verifier distributions along the prefix, so improving an early prediction increases the expected number of tokens accepted from the block.</p>
-    <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank. Training at a higher rank and then compressing the learned update with singular value decomposition (SVD) gave better acceptance than training directly at the serving rank.</p>
+    <p>In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank.</p>
   </div>
   <p class="training-walkthrough"><a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">PyTorch training by model</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/LITETREE_TRAINING.md#capture-one-draft-tree">Fit the tree scorer for Qwen3.8-27B</a></p>
 </section>
@@ -176,7 +176,7 @@
       <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
       <span class="ss-results-unit" data-ss-unit></span>
       <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these thinking-on results. The exact two-pass checkpoint used for GPQA-Diamond and LiveCodeBench is unconfirmed.</span>
-      <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark one-pass result uses an earlier adapter.</span>
+      <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark measurement uses the paper’s one-pass research configuration.</span>
     </div>
     <div class="ss-results-plot" data-ss-plot></div>
     <div class="ss-results-axis" data-ss-axis aria-hidden="true"></div>
@@ -324,6 +324,6 @@
   <script src="clips/tree.js?v=485673885bfc"></script>
   <script src="clips/one.js?v=3e6c569b3f42"></script>
   <script src="clips/loss.js?v=409d0db0c360"></script>
-  <script src="clips/lossy.js?v=f1576bd85b13"></script>
+  <script src="clips/lossy.js?v=659a1c37b851"></script>
 </body>
 </html>
