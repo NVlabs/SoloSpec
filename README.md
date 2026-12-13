@@ -1,6 +1,6 @@
 # SoloSpec
 
-SoloSpec lets a language model draft and verify with the same weights. A LoRA adapter proposes several tokens in parallel. With the adapter disabled, the target verifies the proposal and commits an accepted prefix.
+SoloSpec lets a language model draft and verify with the same weights. A LoRA adapter proposes several tokens in parallel, and the frozen target verifies which tokens to keep. Two-pass SoloSpec runs drafting and verification in sequence. One-pass SoloSpec verifies the current proposal while drafting the next in the same forward pass.
 
 [![How SoloSpec works. A draft adapter proposes four tokens in parallel, then the base model verifies the block.](docs/assets/how-solospec-works.gif)](https://nvlabs.github.io/SoloSpec/#demo)
 
@@ -9,6 +9,7 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 | What you want to run | Start here |
 | --- | --- |
 | Download a checkpoint | [Hugging Face collection](https://huggingface.co/collections/nvidia/solospec-releases) · [Model zoo](https://nvlabs.github.io/SoloSpec/#zoo) |
+| Choose a Qwen3.8-27B checkpoint | [Two-pass (default)](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#checkpoint) · [One-pass adapter and head](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/f47cc6638fd677064678d5e48528802c78ce1617/one-pass) |
 | Serve a model | [Serving integrations by engine and model](serving/README.md) |
 | Train or continue a draft adapter | [Training guides by model](train/README.md) |
 | Run inference in PyTorch | [PyTorch examples by model](serving/README.md#pytorch) |
@@ -29,7 +30,7 @@ python -m solospec.litetree_replay --trace fibonacci.html
 
 This PyTorch demo is for visualization. Optimized inference engines run faster. [Reproduce the demo](docs/PYTORCH.md#reproduce-the-fibonacci-demo).
 
-To continue training the released adapter, put one prompt per line in `prompts.txt`. These commands run an on-policy update, then reload the saved LoRA and check it against greedy decoding on a held-out prompt. The [training guide](docs/TRAINING.md) also covers fresh adapters and the separate step for training the tree scorer.
+To continue training the released two-pass adapter, put one prompt per line in `prompts.txt`. These commands run an on-policy update, then reload the saved LoRA and check it against greedy decoding on a held-out prompt. The [training guide](docs/TRAINING.md) also covers fresh adapters and the separate step for training the tree scorer.
 
 ```bash
 printf '%s\n' "Explain why the sky is blue in one sentence." "What is 2 plus 3?" > prompts.txt

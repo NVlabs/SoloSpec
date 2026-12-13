@@ -1,6 +1,6 @@
 # Train a Qwen3.8-27B draft adapter online
 
-Train a SoloSpec draft adapter on your own prompts with one GPU and the frozen BF16 Qwen3.8-27B model.
+Train a two-pass SoloSpec draft adapter on your own prompts with one GPU and the frozen BF16 Qwen3.8-27B model.
 
 ## Train a fresh LoRA
 
