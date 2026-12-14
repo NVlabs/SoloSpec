@@ -60,6 +60,7 @@ def main():
 
     verify_request_runtime(runtime / 'sglang/python/sglang/srt', 'gemma', 'setup.sh --diffusiongemma')
     runtime_files = {
+        'srt/managers/tp_worker.py': '9b238254d9037e53a50246bfd8f54d8281292d02983d75f45b3176cab0b012ae',
         'srt/dllm/mixin/scheduler.py': 'd3e3e8b1028e23e8ce71fe0d7b2caef60eafd30060ed0fd5f4c60f556e036042',
         'srt/dllm/algorithm/linear_spec.py': '839b63ad58b82cce4443cfc71c556ee6d246e4a8bb0d9d804f64d22dc8107d26',
         'srt/models/gemma_dllm.py': '5a6d24d5fcc20f4dbf2ae6c6b9cbb9e8739b48a52eccd12e6b3fb228f7dd8a75',
@@ -79,6 +80,9 @@ def main():
                SGLANG_DLLM_CARRY='1', SGLANG_DLLM_TREE='0', SGLANG_DLLM_EAGER_BAKE='1',
                SGLANG_DLLM_LINEAR_T1_FULL_Q_REJECTION='1', SGLANG_DLLM_LINEAR_T1_Q_MODE='full',
                SGLANG_DLLM_DETERMINISTIC_SAMPLING='1')
+    if args.autoregressive:
+        # The causal control uses the same position-indexed sampler as the speculative routes.
+        env["SGLANG_DLLM_GEMMA_AR_REQUEST_SEEDS"] = "1"
     if args.tree:
         env.update(SGLANG_DLLM_TREE='1', SGLANG_DLLM_TREE_T1_TARGET_SAMPLE_BRIDGE='1',
                    SGLANG_DLLM_TREE_T1_FUSED_TARGET_SAMPLE='1', SGLANG_DLLM_TREE_T1_FULL_Q_REJECTION='0',
@@ -86,11 +90,14 @@ def main():
     output = args.output.resolve()
     model = output / 'causal-model'
     prepare_view(args.model, args.stock, model)
+    context_length = 4096
+    block_size = 32
+    kv_tokens = context_length if args.autoregressive else context_length + block_size
     argv = [sys.executable, '-u', '-m', 'sglang.launch_server', '--model-path', str(model),
             '--tp-size', '1', '--host', '127.0.0.1', '--port', str(args.port),
             '--random-seed', '1234', '--mem-fraction-static', '0.70', '--max-running-requests', '1',
             '--watchdog-timeout', '1800',
-            '--context-length', '4096', '--max-total-tokens', '4096', '--attention-backend', 'triton',
+            '--context-length', str(context_length), '--max-total-tokens', str(kv_tokens), '--attention-backend', 'triton',
             '--kv-cache-dtype', 'bfloat16', '--moe-runner-backend', 'flashinfer_cutlass',
             '--sampling-backend', 'pytorch',
             '--disable-flashinfer-autotune', '--disable-radix-cache', '--page-size', '1', '--disable-overlap-schedule',
@@ -100,12 +107,12 @@ def main():
         # GemmaSelfSpec would load this optional file from an unrelated run automatically.
         if (args.adapter / 'mask_delta.pt').exists():
             raise ValueError('Use the released DiffusionGemma adapter directory without a separate mask delta')
-        config = {'block_size': 32, 'mask_id': 4, 'causal_context': True,
+        config = {'block_size': block_size, 'mask_id': 4, 'causal_context': True,
                   'lora_path': str(args.adapter.resolve()), 'lora_mode': 'draft_only',
                   'stats_file': str(output / 'stats.jsonl'), 'out_k': 8,
                   'carry_source': 'verify', 'carry_temperature': 1.0, 'official_ngram': False}
         if args.tree:
-            config.update(tree_draft_bl=32, tree_branch_k=8, out_k=10)
+            config.update(tree_draft_bl=block_size, tree_branch_k=8, out_k=10)
         config_path = output / 'algorithm.json'
         config_path.write_text(json.dumps(config, indent=2) + '\n')
         argv += ['--dllm-algorithm', 'GemmaSelfSpec', '--dllm-algorithm-config', str(config_path), '--no-dllm-fdfo']

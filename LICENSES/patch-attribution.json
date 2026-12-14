@@ -1385,16 +1385,6 @@
     "upstream_notices": []
   },
   {
-    "patch": "sglang-qwen-request-seed.patch",
-    "path": "python/sglang/srt/managers/tokenizer_manager.py",
-    "change": "modified",
-    "nvidia_changes_license": "Apache-2.0",
-    "upstream_notices": [
-      "# Copyright 2023-2024 SGLang Team",
-      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
-    ]
-  },
-  {
     "patch": "sglang-request-controls.patch",
     "path": "python/sglang/srt/entrypoints/http_server.py",
     "change": "modified",
@@ -1468,5 +1458,110 @@
     "change": "modified",
     "nvidia_changes_license": "Apache-2.0",
     "upstream_notices": []
+  },
+  {
+    "patch": "sglang-request-seed-dispatch.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-qwen-ignore-eos.patch",
+    "path": "python/sglang/srt/dllm/algorithm/linear_spec.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-ignore-eos.patch",
+    "path": "python/sglang/srt/model_executor/forward_batch_info.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");",
+      "    # adapted from https://github.com/vllm-project/vllm/blob/d14e98d924724b284dc5eaf8070d935e214e50c0/vllm/sequence.py#L1103"
+    ]
+  },
+  {
+    "patch": "sglang-verify-capacity.patch",
+    "path": "python/sglang/srt/managers/tp_worker.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-qwen-twopass-capacity.patch",
+    "path": "python/sglang/srt/dllm/config.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-twopass-capacity.patch",
+    "path": "python/sglang/srt/managers/tp_worker.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-qwen-twopass-capacity.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-parallel-seed.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-sampling-seed-range.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-qwen-shared-seed-check.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-ar-request-seeds.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
   }
 ]
