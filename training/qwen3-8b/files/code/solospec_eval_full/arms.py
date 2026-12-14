@@ -1,15 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-"""The two decoding loops this package measures.
+"""PyTorch reference loops for two-pass SoloSpec and autoregressive decoding.
 
 run_two_pass_verifier_carry  SoloSpec: per block, one draft pass (LoRA on, bidirectional within the block) proposes
                              `width` tokens, one verify pass (LoRA off, causal) accepts the longest correct prefix,
                              and the verifier's top-k distributions of the unverified positions carry over as the soft
                              inputs of the next draft block.
 run_arm_ar                   The matched autoregressive baseline: one token per forward of the same model.
-
-Both run the frozen model in one eager loop, so their tokens/s ratio is a matched speedup (not production speed).
 """
 
 from __future__ import annotations
@@ -80,17 +78,15 @@ def solospec_sdpa_attention_forward(
     )
     return output.transpose(1, 2).contiguous(), None
 
-# MUST be registered: the loops pass solospec_draft_bidirectional / solospec_verify_lower_right_causal as forward
-# kwargs, and stock SDPA would silently swallow them in **kwargs.
+# Stock SDPA ignores the draft and verify attention-mask arguments passed by these loops.
 ALL_ATTENTION_FUNCTIONS.register("sdpa", solospec_sdpa_attention_forward)
 
 
-# T>0 truncation of the target distribution (top-k, then top-p), snapshotted at import: the evaluator exports these
-# from the config before it imports this module.
+# Sampled decoding applies top-k before top-p. Set both environment variables before importing this module.
 _TOP_P = float(os.environ.get("SAMPLING_TOP_P", "1.0") or 1.0)
 _TOP_K = int(os.environ.get("SAMPLING_TOP_K", "0") or 0)
 
-# True while the router is in the draft lane; MoE draft-routing hooks (vendored_block_shared) read it.
+# True while the router uses LoRA for drafting.
 DRAFT_LANE = {"draft": False}
 
 
@@ -532,11 +528,9 @@ def run_arm_ar(
     base, tok, prefix_ids, max_new, eos_id, router, *, temperature=0.0,
     seed=1234,
 ):
-    """Matched autoregressive baseline: one token per forward, base weights.
+    """Decode one token per forward pass with the adapter disabled.
 
-    The denominator for any speedup claim. Runs in THIS eager loop, so its tok/s is not production throughput
-    either -- but the ratio against the speculative loop is measured under identical conditions. At T > 0 it samples
-    the same truncated target distribution (_full_q) that the two-pass loop is lossless against.
+    At positive temperature, `_full_q` applies the same top-k and top-p filters as the two-pass verifier.
     """
     sampling = bool(temperature and temperature > 0.0)
     generator = torch.Generator(device="cpu").manual_seed(int(seed))

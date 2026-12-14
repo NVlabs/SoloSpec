@@ -4,8 +4,8 @@ model: Qwen/Qwen3-8B             # revision b968826d
 output_dir: runs/qwen3_8b
 
 # Prompts: 20 % Nemotron post-training v2 (5 % each split), 80 % Nemotron-Cascade-2 prompt pools (40 % each).
-# The two Cascade-2 pools are local save_to_disk directories built from nvidia/Nemotron-Cascade-2-SFT-Data and
-# -RL-data (see README); a .jsonl with a `messages` field works the same way.
+# Set the two Cascade-2 paths below to local prompt pools built from nvidia/Nemotron-Cascade-2-SFT-Data
+# and nvidia/Nemotron-Cascade-2-RL-data. Each path can be a save_to_disk directory or a JSONL file with a messages field.
 data:
   - {path: "hf://datasets/nvidia/Nemotron-Post-Training-Dataset-v2/data/math-*.parquet", weight: 0.05}
   - {path: "hf://datasets/nvidia/Nemotron-Post-Training-Dataset-v2/data/code-*.parquet", weight: 0.05}
