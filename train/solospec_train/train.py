@@ -241,11 +241,21 @@ def accept(proposal, verify_logits):
     return greedy, n_accept, bonus
 
 
-def active_set(n_accept, block_len):
-    """Paper: the active set. The accepted positions 1..n and the first rejected one, n + 1 (if inside the block).
-    Later positions are never checked by the verifier, so they get no loss."""
-    positions = torch.arange(block_len, device=n_accept.device)
-    return (positions >= 1) & (positions <= n_accept.unsqueeze(1) + 1)
+def block_boundaries(proposal, n_accept, bonus, remaining, eos_id):
+    """Return committed content rows, supervised draft positions and terminal slots for this block.
+
+    The pending token is position 0. A draft decision that predicts EOS is supervised if it is within the
+    request budget, but EOS itself is never a content token. A bonus after a rejection is pending for the
+    next block unless it is EOS. Its draft position is supervised only if that position was reachable.
+    """
+    width = proposal.shape[1]
+    positions = torch.arange(width, device=proposal.device)
+    first_eos = torch.where(proposal == eos_id, positions, width).amin(dim=1)
+    verified = 1 + n_accept
+    kept = torch.minimum(torch.minimum(verified, first_eos), remaining)
+    active = (positions > 0) & (positions <= kept[:, None]) & (positions < remaining[:, None])
+    finished = (kept < verified) | (kept == remaining) | (bonus == eos_id)
+    return kept, active, finished
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -290,34 +300,23 @@ def training_step(model, family, slots, cfg, eos_id, loss_scale):
     greedy, n_accept, bonus = accept(proposal, verify_logits)
 
     # Loss on the active set. Draft row j and verifier row j - 1 both describe block position j.
-    active = active_set(n_accept, block_len)
+    remaining = (cfg.max_new_tokens - n_accept.new_tensor(slots.generated)).clamp_min(0)
+    kept, active, finished = block_boundaries(proposal, n_accept, bonus, remaining, eos_id)
     teacher = torch.cat([verify_logits[:, :1], verify_logits[:, :-1]], dim=1)
     targets = torch.cat([greedy[:, :1], greedy[:, :-1]], dim=1)
     el = el_loss(draft_logits, teacher, active)
     ce = ce_loss(draft_logits, targets, active, cfg.ce_position_decay)
     (loss_scale * (cfg.el_weight * el + cfg.ce_weight * ce)).backward()
 
-    tokens = commit(slots, family, proposal, n_accept, bonus, verify_logits, cfg, eos_id)
-    return {'el': el.item(), 'ce': ce.item(), 'blocks': len(n_accept),
-            'accept_len': int(n_accept.sum()) + len(n_accept), 'tokens': tokens}
-
-
-@torch.no_grad()
-def commit(slots, family, proposal, n_accept, bonus, verify_logits, cfg, eos_id):
-    """Append the pending token and the accepted draft tokens to each slot, finish slots that reached EOS or
-    max_new_tokens, and set up the next block: the bonus token is pending, the carry fills the rest."""
-    n_keep = torch.zeros_like(n_accept)
-    for s in range(len(n_accept)):
-        new = proposal[s, :1 + int(n_accept[s])].tolist()
-        hit_eos = eos_id in new
-        if hit_eos:
-            new = new[:new.index(eos_id)]
-        n_keep[s] = len(new)
-        slots.generated[s] += len(new)
-        slots.finished[s] = hit_eos or slots.generated[s] >= cfg.max_new_tokens or int(bonus[s]) == eos_id
-    family.commit(slots.cache, n_keep)
-    slots.input_ids, slots.input_probs = carry(verify_logits, n_keep, bonus, cfg.carry_topk, family.mask_id)
-    return int(n_keep.sum())
+    counts = kept.tolist()
+    with torch.no_grad():
+        family.commit(slots.cache, kept)
+    slots.generated = [generated + count for generated, count in zip(slots.generated, counts)]
+    slots.finished = finished.tolist()
+    slots.input_ids, slots.input_probs = carry(verify_logits, kept, bonus, cfg.carry_topk, family.mask_id)
+    tokens = sum(counts)
+    return {'el': el.item(), 'ce': ce.item(), 'blocks': len(counts),
+            'accept_len': tokens, 'tokens': tokens}
 
 
 # ----------------------------------------------------------------------------------------------------------------

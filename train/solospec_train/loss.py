@@ -41,7 +41,8 @@ def el_loss(draft_logits, verify_logits, active):
     expected_len = (torch.cumprod(a, dim=1) * active).sum(1)
     n = active.sum(1)
     has_rows = n > 0
-    return (1.0 - expected_len[has_rows] / n[has_rows]).mean()
+    # A block with no reachable draft position contributes neither loss nor gradient.
+    return (1.0 - expected_len[has_rows] / n[has_rows]).sum() / has_rows.sum().clamp_min(1)
 
 
 def ce_loss(draft_logits, targets, active, position_decay):
