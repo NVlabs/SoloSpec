@@ -78,3 +78,17 @@ curl -fsS http://127.0.0.1:8000/v1/completions -H 'Content-Type: application/jso
 python3 serving/vllm/nemotron-lightning/trace_tree.py --trace "$DATA/lightning-tree.jsonl" \
   --response "$DATA/lightning-completion.json" --require-branch
 ```
+
+## Worker tuning
+
+The Lightning recipe composes pinned revisions from the upstream vLLM pull requests. The learned-tree PR is a draft and its worker can fall back to a chain. Use the request trace above to confirm the verifier received a branched tree. In the draft worker, check that every row uses the same six selected experts per retained MoE layer and that verification uses the target’s ordinary routing. After a forced rejection, compare KV, convolution and recurrent state with a fresh prefill. [Base worker](https://github.com/vllm-project/vllm/pull/71887) · [Optimized MoE path](https://github.com/vllm-project/vllm/pull/71888) · [Learned-tree implementation](https://github.com/vllm-project/vllm/pull/71391)
+
+The upstream fast-path benchmark on GB200 reported 1,247.8 tokens/s per user at an accepted length of 7.88 for the stock worker and 1,432.3 at 7.46 for the optimized worker. Those runs used 300 GSM8K requests at concurrency one. [Upstream benchmark configuration](https://github.com/vllm-project/vllm/pull/71888)
+
+From the fast-path PR checkout with its GPU test dependencies installed, run the worker tests and check the skip summary for the backend you intend to serve. [Pinned tests](https://github.com/vllm-project/vllm/tree/f49c23c6d0d1f20a8776bbb2f7e09f2a7fecb5d8/tests/models/nemotron_h)
+
+```bash
+python -m pytest -q -rs tests/models/nemotron_h/test_solospec_draft.py \
+  tests/models/nemotron_h/test_solospec_mamba.py \
+  tests/models/nemotron_h/test_solospec_moe.py
+```

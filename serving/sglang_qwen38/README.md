@@ -35,11 +35,11 @@ python3 check_litetree.py --stats "$PWD/run/stats.jsonl"
 python3 check_litetree.py --stats "$PWD/run/stats.jsonl" --temperature 1 --seed 1234
 ```
 
-Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail.
+Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail. The trace identifies the configured provider and counts emitted tokens per block. To check the parents delivered to verification after changing the worker, capture those indices at both scoring and verification. Run `python3 test_check_litetree.py` to exercise the checker’s missing-round and fallback cases.
 
 To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The checker places a stop token inside a verified block and tries output limits just before, at and after the token. A stop before the limit must return `stop` with the requested ID. Reaching the limit returns `length`. Use `--prompt` to test another prompt.
 
-Sampled text can vary across server launches even with the same seed.
+For sampled requests, omitting the seed draws a fresh seed for each request. Set `sampling_seed` on the native API or `seed` on the OpenAI-compatible API to repeat a run on the same server. Results can vary across server launches. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. The SoloSpec route returns HTTP 400 for active token bias, minimum length, repetition penalties or constrained output grammars. [Request parameters and defaults](../README.md#request-controls) · [Request-control checks](check_request_controls.py)
 
 ### GB200 coding benchmark
 

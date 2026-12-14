@@ -16,7 +16,7 @@ hf download google/diffusiongemma-26B-A4B-it \
 hf download google/gemma-4-26B-A4B-it config.json tokenizer.json tokenizer_config.json chat_template.jinja \
   --revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52 --local-dir weights/gemma4-config
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec adapter_model.safetensors adapter_config.json \
-  --revision ab18a69696f6a0a3f3a9e730a4be987872cc5db2 --local-dir weights/diffusiongemma-adapter
+  --revision 9d1e816531eeee4d280f39502976efd86e678574 --local-dir weights/diffusiongemma-adapter
 
 # Verify the downloaded BF16 shard bytes once.
 (cd weights/diffusiongemma-bf16 && sha256sum -c ../../serving/diffusiongemma/bf16-shards.sha256)
@@ -46,7 +46,7 @@ hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4 \
 hf download google/gemma-4-26B-A4B-it config.json generation_config.json tokenizer.json tokenizer_config.json chat_template.jinja \
   --revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52 --local-dir weights/gemma4-config
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec adapter_model.safetensors adapter_config.json \
-  --revision ab18a69696f6a0a3f3a9e730a4be987872cc5db2 --local-dir weights/diffusiongemma-adapter
+  --revision 9d1e816531eeee4d280f39502976efd86e678574 --local-dir weights/diffusiongemma-adapter
 bash serving/sglang_qwen38/setup.sh --diffusiongemma "$PWD/runtime-gemma"
 
 python3 serving/diffusiongemma/launch_sglang.py \
@@ -73,7 +73,7 @@ python3 serving/diffusiongemma/check_sglang.py \
   --prompt 'What is 2 + 2? Answer only with the digit.'
 ```
 
-For sampled requests, the checker compares two runs on the same server. The chain and tree use different sampling algorithms and can return different text at the same seed.
+The chain and tree return HTTP 400 for active token bias, minimum length, repetition penalties or constrained output grammars. For sampled requests, the checker compares two runs on the same server. The chain and tree use different sampling algorithms and can return different text at the same seed. The request checker also verifies the tokenizer’s BOS ID and context limit. For the default launch, pass `--expected-bos-token-id 2 --expected-context-length 4096`. [Request parameters and defaults](../README.md#request-controls) · [Request-control checks](../sglang_qwen38/check_request_controls.py)
 
 ### Long-prompt greedy comparison
 

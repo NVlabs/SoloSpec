@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from serving.sglang_qwen38.launch import TARGET, TARGET_REVISION, TARGET_SHA256
+from serving.sglang_qwen38.request_runtime import verify_request_runtime
 
 
 PAIR_FILES = {
@@ -24,7 +25,7 @@ PAIR_FILES = {
 RUNTIME_FILES = {
     "dllm/mixin/scheduler.py": "59d2f1b18852ad0bf4f5769cfdf2b08719192f0192bd1d9db07a96bd2371b68a",
     "layers/attention/linear/gdn_backend.py": "e2b6281c1db2e75cf9c162bf6bdd86117e9fa07a45a6e365dc607f790a5cd0e1",
-    "dllm/algorithm/linear_spec.py": "762abc292f9358f4bd9161acaa7e2e966e3d1a75903bedaadcd8559d07e2811c",
+    "dllm/algorithm/linear_spec.py": "9b06b0204dec9e6592848c1b67626d7fb3545209de870c611157fed558a2d591",
     "layers/logits_processor.py": "72b1aafa87bbc7dcf8027d8c10b9ad4aa910af37708b9b7a67df2e63330051ab",
     "models/qwen3_5_dllm.py": "456b59d0061bdd954a264017dd1ce27d8ebdb507c5e25ea933acdc411231c06e",
 }
@@ -69,6 +70,7 @@ def main():
     if not (flashinfer / "flashinfer").is_dir():
         parser.error(f"FlashInfer is missing from {runtime}. Run {setup}.")
     verify(python / "sglang/srt", RUNTIME_FILES, f"the one-pass SGLang build from {setup}")
+    verify_request_runtime(python / "sglang/srt", "qwen", setup)
     pair = resolve_pair(args.pair)
 
     from huggingface_hub import constants, snapshot_download

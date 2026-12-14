@@ -30,6 +30,9 @@ TARGET_SHA256 = {
 
 
 def main():
+    sys.path.insert(0, str(HERE.parents[1]))
+    from serving.sglang_qwen38.request_runtime import verify_request_runtime
+
     sys.path.insert(0, str(HERE.parents[1] / "pytorch"))
     from solospec import ADAPTER_ID
 
@@ -54,6 +57,7 @@ def main():
     scheduler = sglang / "python/sglang/srt/dllm/mixin/scheduler.py"
     if not scheduler.is_file() or hashlib.sha256(scheduler.read_bytes()).hexdigest() != SCHEDULER_SHA256:
         parser.error(f"Expected the corrected block-stop scheduler at {scheduler}. Run {setup} and relaunch.")
+    verify_request_runtime(sglang / "python/sglang/srt", "qwen", setup)
 
     from huggingface_hub import constants, snapshot_download
     from solospec.litetree_head import file_sha256, resolve_pair

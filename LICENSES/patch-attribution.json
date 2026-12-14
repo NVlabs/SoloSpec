@@ -1345,5 +1345,87 @@
     "change": "modified",
     "nvidia_changes_license": "Apache-2.0",
     "upstream_notices": []
+  },
+  {
+    "patch": "sglang-gemma-window.patch",
+    "path": "python/sglang/srt/models/gemma_dllm.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-gemma-window.patch",
+    "path": "python/sglang/srt/layers/attention/triton_backend.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-gemma-window.patch",
+    "path": "python/sglang/kernels/ops/attention/extend_attention.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-tree-sampling.patch",
+    "path": "python/sglang/srt/dllm/algorithm/linear_spec.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-request-seed.patch",
+    "path": "python/sglang/srt/dllm/algorithm/linear_spec.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-request-seed.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-request-controls.patch",
+    "path": "python/sglang/srt/entrypoints/http_server.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-request-controls.patch",
+    "path": "python/sglang/srt/entrypoints/openai/serving_tokenize.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-request-controls.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sampling.patch",
+    "path": "python/sglang/srt/dllm/algorithm/linear_spec.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
   }
 ]

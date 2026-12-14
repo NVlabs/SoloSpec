@@ -29,6 +29,13 @@ case ${1:-} in
     )
     shift ;;
 esac
+if [[ $PROFILE != DiffusionGemma ]]; then
+  EXTRA_PATCHES+=("$HERE/patches/sglang-qwen-request-seed.patch")
+  if [[ $PROFILE == Qwen3.8-27B-one-pass ]]; then
+    EXTRA_PATCHES+=("$HERE/../sglang_qwen38_onepass/sampling.patch")
+  fi
+fi
+EXTRA_PATCHES+=("$HERE/patches/sglang-request-controls.patch")
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
   echo "Usage: bash setup.sh [--diffusiongemma|--qwen-onepass] [DEST]" >&2
   exit 2
@@ -92,11 +99,14 @@ fi
   for patch in "$BASE_PATCH" "${EXTRA_PATCHES[@]}"; do
     if matches_index; then start=$(git write-tree); fi
     git apply --cached --whitespace=nowarn "$patch"
+    # The two-pass tree is also a prefix of one-pass. A reused one-pass
+    # destination must match at or after its own first patch.
+    if [[ $patch == */onepass.patch && -d "$DEST/flashinfer_0615" ]]; then start=; fi
   done
   if ! matches_index; then
     # One-pass uses its own directory. Recognized historical runtimes are also
     # valid two-pass or Gemma installs, even when their patched trees differ.
-    if [[ $PROFILE == Qwen3.8-27B-one-pass && -d "$DEST/flashinfer_0615" ]]; then
+    if [[ $PROFILE == Qwen3.8-27B-one-pass && -d "$DEST/flashinfer_0615" && -z $start ]]; then
       echo "This directory already contains a SoloSpec runtime. Choose a separate one-pass destination." >&2
       exit 1
     fi

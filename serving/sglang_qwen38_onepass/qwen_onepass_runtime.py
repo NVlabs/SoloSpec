@@ -11,6 +11,36 @@ from safetensors.torch import load_file
 from head import DEPTH, K, MASK_ID, OnePassScorer
 
 
+def sample_target_rows(logits, sampling_info, generator, request_index=0):
+    """Draw prefill or verifier tokens with the pinned ordinary target's sampler."""
+    from sglang.srt.utils.async_probe import sanitize_nan_logits
+
+    logits = logits.float()
+    sanitize_nan_logits(logits, "sampler: next_token_logits")
+    probs = torch.softmax(logits / sampling_info.temperatures[request_index], dim=-1)
+    if not (sampling_info.need_top_k_sampling or sampling_info.need_top_p_sampling or sampling_info.need_min_p_sampling):
+        return torch.multinomial(probs, 1, generator=generator).squeeze(-1)
+
+    # FlashInfer measures nucleus mass on the full softmax and handles ties
+    # at both cutoffs. SGLang uses sequential renormalization only for min-p.
+    rows = probs.shape[0]
+    top_ks = sampling_info.top_ks[request_index].expand(rows).contiguous()
+    top_ps = sampling_info.top_ps[request_index].expand(rows).contiguous()
+    if sampling_info.need_min_p_sampling:
+        from flashinfer.sampling import min_p_sampling_from_probs
+        from sgl_kernel import top_k_renorm_prob, top_p_renorm_prob
+
+        probs = top_p_renorm_prob(top_k_renorm_prob(probs, top_ks), top_ps)
+        min_ps = sampling_info.min_ps[request_index].expand(rows).contiguous()
+        return min_p_sampling_from_probs(probs, min_ps, generator=generator).long()
+
+    from flashinfer.sampling import top_k_top_p_sampling_from_probs
+
+    return top_k_top_p_sampling_from_probs(
+        probs.contiguous(), top_ks, top_ps, filter_apply_order="joint", generator=generator,
+    ).long()
+
+
 def set_draft_attention(mask):
     """Keep the verifier ancestry and install the trained attention pattern for P' and D."""
     full = mask.view(64, -1)

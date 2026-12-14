@@ -54,6 +54,11 @@ def main():
     mode.add_argument('--tree', action='store_true', help='Verify a 32-node, top-8 candidate tree')
     args = parser.parse_args()
     runtime = args.runtime.resolve(strict=True)
+    public_serving = Path(__file__).resolve().parents[1] / 'sglang_qwen38'
+    sys.path.insert(0, str(public_serving))
+    from request_runtime import verify_request_runtime
+
+    verify_request_runtime(runtime / 'sglang/python/sglang/srt', 'gemma', 'setup.sh --diffusiongemma')
     runtime_files = {
         'srt/dllm/mixin/scheduler.py': 'd3e3e8b1028e23e8ce71fe0d7b2caef60eafd30060ed0fd5f4c60f556e036042',
         'srt/dllm/algorithm/linear_spec.py': '839b63ad58b82cce4443cfc71c556ee6d246e4a8bb0d9d804f64d22dc8107d26',
@@ -68,7 +73,6 @@ def main():
            if not key.startswith(('SGLANG_DLLM_', 'SGLANG_TRITON_EXTEND_'))}
     # The first FlashInfer build compiles the GB200 MoE kernels during warmup.
     env.setdefault('SGLANG_WARMUP_TIMEOUT', '1800')
-    public_serving = Path(__file__).resolve().parents[1] / 'sglang_qwen38'
     env['PYTHONPATH'] = os.pathsep.join(str(p.resolve(strict=True)) for p in (
         public_serving / 'runtime_overrides', runtime / 'flashinfer_0615', runtime / 'sglang' / 'python'))
     env.update(SGLANG_ENABLE_JIT_DEEPGEMM='0', SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK='1',
