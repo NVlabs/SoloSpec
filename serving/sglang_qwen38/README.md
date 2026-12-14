@@ -43,23 +43,6 @@ Omit the seed for a fresh sample. To repeat a run on the same server, pass a sig
 
 Use `min_p=0` and `top_k` from 1 to 64, or `top_k=-1` for the full vocabulary. The server returns HTTP 400 before generation for nonzero `min_p` or `64 < top_k < vocab_size`. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. Run `python3 check_request_controls.py --qwen-two-pass` to test these limits. [Other request controls](../README.md#request-controls)
 
-### GB200 coding benchmark
-
-We compared SoloSpec with ordinary SGLang autoregressive decoding (AR) on 71 SPEED-Bench Qual coding prompts using the same NVFP4 target. Ten entries in the public dataset are templates that require their upstream problem statement or starter code. The benchmark used the filled prompts. [SPEED-Bench](https://huggingface.co/datasets/nvidia/SPEED-Bench)
-
-Each run used one GB200, batch size one, thinking off, temperature 1, top-k 20, top-p 0.95 and a 1,024-token limit. Request seeds ran from 1234 to 1304 in prompt order. The two sampling implementations produced different texts on all 71 prompts.
-
-| Runtime | Completion tokens | Decode tokens/s | End-to-end tokens/s |
-| --- | ---: | ---: | ---: |
-| Ordinary SGLang AR | 27,133 | 168.29 (1.00×) | 155.65 (1.00×) |
-| SoloSpec patch, first GB200 | 28,005 | 541.88 (3.22×) | 403.55 (2.59×) |
-| SoloSpec patch, second GB200 | 28,005 | 540.00 (3.21×) | 402.51 (2.59×) |
-| Our GB200 reference run, research runtime | 28,005 | 546.78 | — |
-
-Decode throughput divides API completion tokens by the summed time after the first returned content. End-to-end throughput includes time to first content. The multiples compare each patch run with ordinary AR on these 71 prompts. The paper’s charts use a tuned AR baseline for each hardware and workload combination.
-
-Both patch runs matched all 71 completion texts from our GB200 reference run. Each used the learned head for all 2,735 verifier rounds, averaging 10.24 API completion tokens per round. The original RTX PRO 6000 research run on the same prompts and seed sequence returned 29,589 tokens. Its 3,087 rounds averaged 9.59 API completion tokens or 9.652 server-counted block tokens.
-
 ## Runtime details
 
 The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. [Scoring provider](litetree_provider.py) · [PyTorch Fibonacci demo](../../docs/PYTORCH.md#reproduce-the-fibonacci-demo)
