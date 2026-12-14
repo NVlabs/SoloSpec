@@ -9,7 +9,7 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 | What you want to run | Start here |
 | --- | --- |
 | Download a checkpoint | [Hugging Face collection](https://huggingface.co/collections/nvidia/solospec-releases) · [Model zoo](https://nvlabs.github.io/SoloSpec/#zoo) |
-| Choose a Qwen3.8-27B checkpoint | [Two-pass (default)](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#checkpoint) · [One-pass adapter and head](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/f47cc6638fd677064678d5e48528802c78ce1617/one-pass) |
+| Download the Qwen3.8-27B two-pass adapter and head | [Hugging Face model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#checkpoint) |
 | Serve a model | [Serving integrations by engine and model](serving/README.md) |
 | Train or continue a draft adapter | [Training guides by model](train/README.md) |
 | Run inference in PyTorch | [PyTorch examples by model](serving/README.md#pytorch) |
