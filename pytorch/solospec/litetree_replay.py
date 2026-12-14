@@ -13,11 +13,8 @@ from . import ADAPTER_ID, BASE_ID
 from .adapters import load_model
 from .litetree_head import ADAPTER_SHA256, HEAD_SHA256, load_scorer, resolve_pair
 from .litetree_kernels import build_tree
-from .replay import save_replay
+from .replay import FIBONACCI_PROMPT as PROMPT, save_replay
 from .rollout import encode_prompt, eos_token_ids, split_at_eos
-
-
-PROMPT = "Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring."
 
 
 def _clock(device):

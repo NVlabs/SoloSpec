@@ -8,6 +8,9 @@ import json
 from pathlib import Path
 
 
+FIBONACCI_PROMPT = "Write a Python function that returns the n-th Fibonacci number using memoization, with a short docstring."
+
+
 def save_replay(run, destination):
     template = Path(__file__).with_name("trace.html").read_text(encoding="utf-8")
     data = json.dumps(run, ensure_ascii=True).replace("<", "\\u003c")

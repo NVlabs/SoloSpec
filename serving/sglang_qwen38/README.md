@@ -43,6 +43,32 @@ Omit the seed for a fresh sample. To repeat a run on the same server, pass a sig
 
 Use `min_p=0` and `top_k` from 1 to 64, or `top_k=-1` for the full vocabulary. The server returns HTTP 400 before generation for nonzero `min_p` or `64 < top_k < vocab_size`. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. Run `python3 check_request_controls.py --qwen-two-pass` to test these limits. [Other request controls](../README.md#request-controls)
 
+## Reproduce the Fibonacci demo
+
+Run these commands from the repository root inside the serving container with one GPU. Choose a new output directory for each recording. [Container setup](#environment)
+
+```bash
+recipe="$PWD/serving/sglang_qwen38"
+bash "$recipe/setup.sh" "$recipe/runtime"
+model=$(python3 -c 'from huggingface_hub import snapshot_download; print(snapshot_download("nvidia/Qwen3.8-27B-NVFP4", revision="482ca0f3832238542f8f5295dde86b5f22711d80"))')
+python3 -m pip install 'pillow==13.0.0'
+bash "$recipe/run_fibonacci_demo.sh" "$recipe/runtime" "$model" "$PWD/runs/sglang-fibonacci"
+```
+
+The script starts ordinary SGLang AR, warms it with a different prompt, records the Fibonacci request, and then does the same for SoloSpec on the same GPU. It writes both token streams, `fibonacci.svg` and `fibonacci.gif` to the output directory. The recorder checks the target, adapter and learned head by hash and matches each colored block to a two-pass verification record.
+
+Both runs use the same prompt token IDs, NVFP4 target, batch size 1, temperature 1, top-k 20, top-p 1, seed 1234 and a 256-token cap, with thinking off. Both use batch-one decode CUDA graphs and disable the radix cache. The AR baseline uses SGLang’s deterministic PyTorch sampler with overlap scheduling enabled. AR and SoloSpec draw random numbers differently. Kernel rounding can also affect close token scores.
+
+In the recorded run on one GB300, AR returned 87 tokens in 1.230 s (70.7 tokens/s). SoloSpec returned 118 tokens in 0.404 s (292.1 tokens/s) across 12 verified blocks. SGLang clipped the last block from 20 verified tokens to 18 at EOS (ID 248046). Both rates count the tokens the client received and include prefill and streaming. [Recorded token streams](../../docs/assets/qwen38-sglang-fibonacci/)
+
+To replay the published recording on a CPU, install Pillow as above and render the saved streams from the repository root.
+
+```bash
+data=docs/assets/qwen38-sglang-fibonacci
+python3 serving/sglang_qwen38/fibonacci_demo.py render \
+  --ar "$data/ar.json" --solospec "$data/solospec.json" --gif fibonacci.gif --svg fibonacci.svg
+```
+
 ## Runtime details
 
 The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. [Scoring provider](litetree_provider.py) · [PyTorch Fibonacci demo](../../docs/PYTORCH.md#reproduce-the-fibonacci-demo)
