@@ -15,7 +15,8 @@ Use these guides to run SoloSpec in PyTorch, SGLang or vLLM.
 | Model | Configuration | Run it |
 | --- | --- | --- |
 | DiffusionGemma 26B-A4B | NVFP4 target, chain or tree verification | [Launch and compare with autoregressive decoding on GB200](diffusiongemma/README.md#sglang-on-gb200) · [Model card](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) |
-| Qwen3.8-27B | NVFP4 target on GB200 | [Two-pass server (default)](sglang_qwen38/README.md#serve-qwen38-27b) · [One-pass server](sglang_qwen38_onepass/README.md) · [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
+| Qwen3.8-27B | Two-pass, NVFP4 target on GB200 | [Launch the server](sglang_qwen38/README.md#serve-qwen38-27b) · [Two-pass model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
+| Qwen3.8-27B | One-pass, NVFP4 target on GB200 | [Run the engine with local weights](sglang_qwen38_onepass/README.md) |
 
 ## vLLM
 
