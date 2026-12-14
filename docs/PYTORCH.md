@@ -32,7 +32,7 @@ Open `decode.html` and press **Play**. Each highlight shows the text added by an
 
 For an interactive session, run `python -m solospec.decode --check` and enter one prompt at a time. The model and head stay loaded between prompts. An empty prompt exits.
 
-Both commands pin the BF16 base and the released checkpoint. The loader checks the LoRA weights, learned head and frozen base embedding at startup. Use `--pair` for a local copy or a Hub repository with the same weights, and `--revision` to choose a Hub commit. The existing `--adapter` option also recognizes a local checkpoint containing `litetree/`. A complete copy includes `adapter_config.json`, `adapter_model.safetensors`, `litetree/config.json` and `litetree/head.safetensors`. Use `--model` and `--model-revision` for the base. [BF16 base revision](https://huggingface.co/Qwen/Qwen3.8-27B/tree/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0) · [SoloSpec checkpoint files](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main)
+Both commands pin the BF16 base and the released checkpoint. The loader checks the LoRA weights, learned head and frozen base embedding at startup. Use `--pair` for a local copy or a Hub repository with the same weights, and `--revision` to choose a Hub commit. `--adapter` also accepts a local checkpoint directory containing `litetree/`. A complete copy includes `adapter_config.json`, `adapter_model.safetensors`, `litetree/config.json` and `litetree/head.safetensors`. Use `--model` and `--model-revision` for the base. [BF16 base revision](https://huggingface.co/Qwen/Qwen3.8-27B/tree/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0) · [SoloSpec checkpoint files](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main)
 
 ## Reproduce the Fibonacci demo
 

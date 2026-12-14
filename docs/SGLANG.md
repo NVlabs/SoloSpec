@@ -4,7 +4,7 @@ Start with one request on an idle server. Collect a greedy trace from ordinary a
 
 ## Check the tree delivered to verification
 
-Join scheduler and worker events by request ID and round. For each verifier call, compare the scorer’s parents with the active rows, positions and mask the verifier consumed. Confirm that the accepted path was committed. Include a branched tree and a forced rejection. A startup log establishes which scorer loaded. A per-round comparison establishes which tree ran.
+Join scheduler and worker events by request ID and round. For each verifier call, compare the scorer’s parents with the active rows, positions and mask the verifier consumed. Confirm that the accepted path was committed. Include a branched tree and a forced rejection.
 
 Test each sampling control on a prompt where it changes ordinary AR output. Try a strong token bias, a repetition penalty and a grammar with a single valid answer. Check that unsupported settings return an error before streaming starts and that a valid request still works afterward. [Request-control examples](../serving/README.md#request-controls)
 

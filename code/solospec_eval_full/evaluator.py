@@ -65,7 +65,7 @@ def main():
     output = {"solospec": result}
     if args.compare_ar:
         ar = run_arm_ar(base, tok, prefix, args.max_new_tokens, tok.eos_token_id, router)
-        # The two original report formats differ in whether a terminal EOS is counted.
+        # AR includes the terminal EOS in generated_ids. The two-pass decoder stops before it.
         ids = ar["generated_ids"]
         content_ids = ids[:-1] if ids and ids[-1] == tok.eos_token_id else ids
         output.update(autoregressive=ar, matching_content_token_ids=result["generated_ids"] == content_ids)

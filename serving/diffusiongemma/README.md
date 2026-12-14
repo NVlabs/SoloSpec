@@ -29,7 +29,9 @@ PYTHONPATH="$PWD/code" python serving/diffusiongemma/run_pytorch.py \
 
 With greedy decoding, `--check` compares every generated token and the stop token with ordinary autoregressive decoding (AR). With `--temperature 1 --seed 1234 --check`, it compares two sampled requests at the same seed. In both modes it checks that the adapter changes the draft logits. The JSON includes the text, token IDs and number of tokens committed per verifier call.
 
-For a local adapter saved by the earlier SoloSpec PyTorch trainer, use `--trained-adapter` with its original `training.json` receipt. To evaluate a newly trained Model Optimizer adapter, use its evaluator with the recipe and base used for training. [Model Optimizer setup and evaluation](../../docs/TRAINING.md#nvidia-model-optimizer)
+For a local text-attention LoRA, use `--trained-adapter /path/to/adapter` in place of the `--adapter` argument above. The directory must contain `adapter_model.safetensors`, `adapter_config.json`, and a `training.json` with the rank and SHA-256 hashes for both adapter files and both model configurations.
+
+For adapters trained with NVIDIA Model Optimizer, use its evaluator with the same recipe and base model. [Model Optimizer setup and evaluation](../../docs/TRAINING.md#nvidia-model-optimizer)
 
 <a name="sglang-on-gb200"></a>
 

@@ -1,6 +1,7 @@
-# One-GPU quick start for Qwen3-8B: the main recipe with public prompts only (Nemotron post-training v2, four
-# splits), 16 slots and 32 blocks per optimizer step, stopping after 300 of the 30K schedule's steps. About 5 min on
-# one 97 GB RTX PRO 6000 (plus the first prompt download); README "Quick start" shows the AL it reaches.
+# One-GPU Qwen3-8B quick start with four Nemotron Post-Training Dataset v2 prompt splits.
+# Run the first 300 steps of the full schedule with 16 slots and 32 blocks per step.
+# This took about 5 minutes on a 97 GB RTX PRO 6000 after the prompt download.
+# Read accept_len in the output directory’s metrics.jsonl for tokens committed per verifier call.
 model: Qwen/Qwen3-8B
 output_dir: runs/qwen3_8b_quickstart
 data:
