@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Serve the one-pass Qwen3.8-27B SoloSpec checkpoint on one GB200."""
+"""Serve one-pass Qwen3.8-27B SoloSpec with local weights on one GB200."""
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -11,11 +12,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from pytorch.solospec import ADAPTER_ID
 from serving.sglang_qwen38.launch import TARGET, TARGET_REVISION, TARGET_SHA256
 
 
-PAIR_REVISION = "f47cc6638fd677064678d5e48528802c78ce1617"
 PAIR_FILES = {
     "adapter_config.json": "76e88668a2737fdf0f177db4e0ea89c604520877a5e61d59fb47df13bdc8ae95",
     "adapter_model.safetensors": "e5dae222e361f380cd86f2d2daa5503652e2a3fe312017b5749352c268615808",
@@ -32,39 +31,27 @@ RUNTIME_FILES = {
 
 
 def verify(directory, hashes, source):
-    from pytorch.solospec.litetree_head import file_sha256
+    for name, expected in hashes.items():
+        path = directory / name
+        with path.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        if actual != expected:
+            raise ValueError(f"{path} does not match {source}.")
 
-    for name, digest in hashes.items():
-        file = directory / name
-        if not file.is_file() or file_sha256(file) != digest:
-            raise ValueError(f"{file} does not match {source}.")
 
-
-def resolve_pair(source, revision):
-    from huggingface_hub import constants, snapshot_download
-
+def resolve_pair(source):
     pair = Path(source).expanduser()
-    if pair.is_dir():
-        if revision:
-            raise ValueError("Use --revision with a Hugging Face repository ID.")
-        if (pair / "one-pass").is_dir():
-            pair = pair / "one-pass"
-    elif pair.is_absolute() or str(source).startswith(("./", "../", "~")):
-        raise FileNotFoundError(f"Checkpoint directory does not exist: {pair}")
-    else:
-        if revision is None and str(source) == ADAPTER_ID:
-            revision = PAIR_REVISION
-        snapshot = snapshot_download(source, revision=revision, local_files_only=constants.HF_HUB_OFFLINE,
-                                     allow_patterns=[f"one-pass/{name}" for name in PAIR_FILES])
-        pair = Path(snapshot) / "one-pass"
-    verify(pair, PAIR_FILES, "the matched Qwen3.8-27B one-pass checkpoint")
+    if not pair.is_dir():
+        raise FileNotFoundError(f"Local adapter and head directory does not exist: {pair}")
+    if (pair / "one-pass").is_dir():
+        pair = pair / "one-pass"
+    verify(pair, PAIR_FILES, "the expected local adapter and head")
     return pair.resolve()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pair", default=ADAPTER_ID, help="One-pass checkpoint directory or Hugging Face repository ID.")
-    parser.add_argument("--revision", help="Hugging Face revision of the repository containing one-pass/.")
+    parser.add_argument("--pair", type=Path, required=True, help="Local directory containing the matching adapter and LiteTree head.")
     parser.add_argument("--model-dir", type=Path, help=f"Local snapshot of {TARGET}@{TARGET_REVISION}.")
     parser.add_argument("--runtime", type=Path, default=HERE / "runtime", help="Directory built by setup.sh --qwen-onepass.")
     parser.add_argument("--output", type=Path, required=True, help="Write the server configuration and per-request trace here.")
@@ -82,7 +69,7 @@ def main():
     if not (flashinfer / "flashinfer").is_dir():
         parser.error(f"FlashInfer is missing from {runtime}. Run {setup}.")
     verify(python / "sglang/srt", RUNTIME_FILES, f"the one-pass SGLang build from {setup}")
-    pair = resolve_pair(args.pair, args.revision)
+    pair = resolve_pair(args.pair)
 
     from huggingface_hub import constants, snapshot_download
 
