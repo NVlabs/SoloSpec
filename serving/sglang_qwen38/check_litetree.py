@@ -11,8 +11,9 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 
-def read_generation(stream, rid, limit):
+def read_generation(stream, rid, limit, *, on_update=None):
     previous_ids = []
+    previous_text = ""
     block_lengths = []
     final = None
     done = False
@@ -29,6 +30,9 @@ def read_generation(stream, rid, limit):
         if final is not None:
             raise ValueError("Received output after the terminal generation event.")
         event = json.loads(data)
+        if "error" in event:
+            error = event["error"]
+            raise ValueError(f"SGLang generation failed: {error.get('message', error) if isinstance(error, dict) else error}")
         meta = event["meta_info"]
         ids = event["output_ids"]
         if meta["id"] != rid:
@@ -37,8 +41,12 @@ def read_generation(stream, rid, limit):
                 or type(meta["completion_tokens"]) is not int or len(ids) != meta["completion_tokens"]
                 or len(ids) > limit or ids[:len(previous_ids)] != previous_ids):
             raise ValueError("Expected cumulative output IDs matching the reported token counts.")
-        if len(ids) > len(previous_ids):
-            block_lengths.append(len(ids) - len(previous_ids))
+        count = len(ids) - len(previous_ids)
+        if count:
+            block_lengths.append(count)
+        if on_update is not None and (count or event["text"] != previous_text):
+            on_update(event, ids[len(previous_ids):])
+            previous_text = event["text"]
         previous_ids = ids
         reason = meta["finish_reason"]
         if reason is not None:
@@ -52,7 +60,7 @@ def read_generation(stream, rid, limit):
     return final, block_lengths
 
 
-def check_rounds(stats, offset, rid, reply, block_lengths, *, require_interior_stop=False):
+def check_rounds(stats, offset, rid, reply, block_lengths, *, require_interior_stop=False, on_round=None):
     records = []
     with stats.open("rb") as stream:
         if offset:
@@ -79,6 +87,8 @@ def check_rounds(stats, offset, rid, reply, block_lengths, *, require_interior_s
         if (type(committed) is not int or committed < emitted
                 or (index < len(records) - 1 and committed != emitted)):
             raise ValueError(f"The token count in route record {index + 1} disagrees with the emitted block.")
+        if on_round is not None:
+            on_round(record)
     if require_interior_stop and (not block_lengths or not 1 < block_lengths[-1] < records[-1]["tokens"]):
         raise ValueError("The stop token needs a predecessor and a verified successor in its own final block.")
     return len(records)
