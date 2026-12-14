@@ -59,5 +59,43 @@ class RequestSeedTest(unittest.TestCase):
             self.assertIsNone(req.sampling_params.sampling_seed)
 
 
+    def test_seeded_choices_have_repeatable_streams(self):
+        max_seed = (1 << 63) - 1
+        for seed, expected in ((1234, [1234, 1235, 1236]), (-2, [-2, -1, 0]),
+                               (max_seed, [max_seed, -1 << 63, (-1 << 63) + 1])):
+            with self.subTest(seed=seed):
+                shared = self.params(top_k=20, sampling_seed=seed)
+                for _ in range(2):
+                    seeds = []
+                    for index in range(3):
+                        request = self.request(shared)
+                        self.assign(self.manager, request, sample_index=index)
+                        seeds.append(request.sampling_params.sampling_seed)
+                    self.assertEqual(seeds, expected)
+                    self.assertEqual(shared.sampling_seed, seed)
+
+    def test_choice_indices_preserve_greedy_and_ar_parameters(self):
+        for algorithm, top_k in (("LinearSpec", 1), (None, 20)):
+            self.manager.server_args.dllm_algorithm = algorithm
+            shared = self.params(top_k=top_k, sampling_seed=1234)
+            request = self.request(shared)
+            self.assign(self.manager, request, sample_index=2)
+            self.assertIs(request.sampling_params, shared)
+            self.assertEqual(shared.sampling_seed, 1234)
+
+    def test_gemma_sample_seeds(self):
+        self.manager.server_args.dllm_algorithm = "GemmaSelfSpec"
+        shared = self.params(top_k=20)
+        with patch("sglang.srt.managers.tokenizer_manager.secrets.randbits", side_effect=[17, 31]):
+            a, b = self.request(shared), self.request(shared)
+            self.assign(self.manager, a)
+            self.assign(self.manager, b, sample_index=1)
+        self.assertEqual([a.sampling_params.sampling_seed, b.sampling_params.sampling_seed], [17, 31])
+        self.assertIsNone(shared.sampling_seed)
+        explicit = self.request(self.params(top_k=20, sampling_seed=144))
+        self.assign(self.manager, explicit, sample_index=2)
+        self.assertEqual(explicit.sampling_params.sampling_seed, 146)
+
+
 if __name__ == "__main__":
     unittest.main()

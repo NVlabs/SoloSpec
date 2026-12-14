@@ -30,7 +30,7 @@ case ${1:-} in
     shift ;;
 esac
 if [[ $PROFILE != DiffusionGemma ]]; then
-  EXTRA_PATCHES+=("$HERE/patches/sglang-qwen-request-seed.patch")
+  EXTRA_PATCHES+=("$HERE/patches/sglang-qwen-request-seed.patch" "$HERE/patches/sglang-request-seed-dispatch.patch")
   if [[ $PROFILE == Qwen3.8-27B-one-pass ]]; then
     EXTRA_PATCHES+=("$HERE/../sglang_qwen38_onepass/sampling.patch")
   fi
@@ -41,6 +41,20 @@ if [[ $PROFILE == Qwen3.8-27B ]]; then
     "$HERE/patches/sglang-qwen-twopass-controls.patch"
     "$HERE/patches/sglang-qwen-twopass-seed-kernel.patch"
   )
+fi
+case "$PROFILE" in
+  DiffusionGemma)
+    EXTRA_PATCHES+=("$HERE/../diffusiongemma/sglang-verify-capacity.patch" "$HERE/patches/sglang-request-seed-dispatch.patch") ;;
+  Qwen3.8-27B)
+    EXTRA_PATCHES+=("$HERE/patches/sglang-qwen-twopass-capacity.patch") ;;
+  Qwen3.8-27B-one-pass)
+    EXTRA_PATCHES+=("$HERE/patches/sglang-qwen-ignore-eos.patch") ;;
+esac
+EXTRA_PATCHES+=("$HERE/patches/sglang-parallel-seed.patch" "$HERE/patches/sglang-sampling-seed-range.patch")
+if [[ $PROFILE == DiffusionGemma ]]; then
+  EXTRA_PATCHES+=("$HERE/../diffusiongemma/sglang-ar-request-seeds.patch")
+elif [[ $PROFILE == Qwen3.8-27B ]]; then
+  EXTRA_PATCHES+=("$HERE/patches/sglang-qwen-shared-seed-check.patch")
 fi
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
   echo "Usage: bash setup.sh [--diffusiongemma|--qwen-onepass] [DEST]" >&2

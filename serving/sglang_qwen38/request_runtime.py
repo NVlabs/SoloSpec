@@ -6,9 +6,9 @@ import hashlib
 
 def verify_request_runtime(srt_dir, profile, setup):
     tokenizer_manager = {
-        "qwen-two-pass": "458d09e9c4172eea4f66c67412f7f72a49c980fb46e65d64c37716758e2bee59",
-        "qwen-one-pass": "2a919a729573967c3f12a085a1b5b221ce237782f7e4db5cec23304e32d2ff2b",
-        "gemma": "2d6cf1bd9493f859ed6579c71d6d9c02210fa1ab7750bf0d0f6edb72ecae84a3",
+        "qwen-two-pass": "c33441a04c9537c18b06d4d0fbd4931739ee763fa12d81d36cee5d60cb427c17",
+        "qwen-one-pass": "eb96ae91f7cb868d29a2a614babf47de84bcc1f95dd07344ad0b35fa92bd6ccc",
+        "gemma": "167b8bc329bb2e7925e67c31f32b0f7fb61b3191dee32790d16a1457b7310e9c",
     }
     files = {
         "entrypoints/http_server.py": "505accbf9f2c07ea2c6da78b3fd1d4b6a386dda1a659cd2d8208b5fce5234d24",
@@ -17,6 +17,8 @@ def verify_request_runtime(srt_dir, profile, setup):
     }
     if profile == "qwen-two-pass":
         files.update({
+            "dllm/config.py": "d3b7cd1cab3f67dd8c89e9ca03b68ce4ebc167ce3cf74d30b8c88165a2aef7db",
+            "managers/tp_worker.py": "9d524a6298a10176d15f7adca2e4eacc42efe22afad074766cc231a7cbcafdd0",
             "entrypoints/anthropic/serving.py": "1371e2109c23428080ebd1bb4d17fca1a082bce6210bbd543747baa7f3ca8caf",
             "entrypoints/ollama/serving.py": "a8aedb1502a7c7971c881c6ac4ddd831ebc0ff16520931af2237eb53722ac40b",
             "entrypoints/openai/serving_responses.py": "9deb0e91fc22dd9089e963826587ee4e843ab117a4c0de0863a1b250f8264554",

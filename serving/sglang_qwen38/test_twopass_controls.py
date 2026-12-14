@@ -59,16 +59,19 @@ class TwoPassControlsTest(unittest.TestCase):
                 self.validate(self.request(text=["a", "b"], sampling_params=[allowed, entry]))
 
     def test_seed_type_range_and_defaults(self):
-        for seed in (None, -(2**63), -1, 0, 1, 2**63 - 1):
-            with self.subTest(seed=seed):
-                self.validate(self.request(text="a", sampling_params={"sampling_seed": seed}))
-        for seed in (-(2**63) - 1, 2**63, True, 1.0, 1.5, "1", [], {}):
-            with self.subTest(seed=seed), self.assertRaisesRegex(ValueError, "sampling_seed.*64-bit"):
-                self.validate(self.request(text=["a", "b"], sampling_params=[{}, {"sampling_seed": seed}]))
-        self.manager.preferred_sampling_params = {"sampling_seed": 2**63}
-        self.validate(self.request(text="a", sampling_params={"sampling_seed": None}))
-        with self.assertRaisesRegex(ValueError, "sampling_seed"):
-            self.validate(self.request(text="a", sampling_params={}))
+        for algorithm in ("LinearSpec", "GemmaSelfSpec", None):
+            self.manager.server_args.dllm_algorithm = algorithm
+            self.manager.preferred_sampling_params = None
+            for seed in (None, -(2**63), -1, 0, 1, 2**63 - 1):
+                with self.subTest(seed=seed):
+                    self.validate(self.request(text="a", sampling_params={"sampling_seed": seed}))
+            for seed in (-(2**63) - 1, 2**63, True, 1.0, 1.5, "1", [], {}):
+                with self.subTest(seed=seed), self.assertRaisesRegex(ValueError, "sampling_seed.*64-bit"):
+                    self.validate(self.request(text=["a", "b"], sampling_params=[{}, {"sampling_seed": seed}]))
+            self.manager.preferred_sampling_params = {"sampling_seed": 2**63}
+            self.validate(self.request(text="a", sampling_params={"sampling_seed": None}))
+            with self.assertRaisesRegex(ValueError, "sampling_seed"):
+                self.validate(self.request(text="a", sampling_params={}))
 
     def test_anthropic_modes_return_the_same_invalid_request_envelope(self):
         from sglang.srt.entrypoints.anthropic.serving import AnthropicServing

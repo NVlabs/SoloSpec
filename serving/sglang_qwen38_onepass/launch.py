@@ -25,7 +25,8 @@ PAIR_FILES = {
 RUNTIME_FILES = {
     "dllm/mixin/scheduler.py": "59d2f1b18852ad0bf4f5769cfdf2b08719192f0192bd1d9db07a96bd2371b68a",
     "layers/attention/linear/gdn_backend.py": "e2b6281c1db2e75cf9c162bf6bdd86117e9fa07a45a6e365dc607f790a5cd0e1",
-    "dllm/algorithm/linear_spec.py": "9b06b0204dec9e6592848c1b67626d7fb3545209de870c611157fed558a2d591",
+    "dllm/algorithm/linear_spec.py": "7850190915891ea2db3732ad2a69c365837de512374144ca1c0c5db90ea8dd3d",
+    "model_executor/forward_batch_info.py": "847cf194ec316e6b6baa9e8cdf6cfb4fbe479a9ec219ff63e30c323ba8877a07",
     "layers/logits_processor.py": "72b1aafa87bbc7dcf8027d8c10b9ad4aa910af37708b9b7a67df2e63330051ab",
     "models/qwen3_5_dllm.py": "456b59d0061bdd954a264017dd1ce27d8ebdb507c5e25ea933acdc411231c06e",
 }

@@ -32,6 +32,8 @@ On the native generation, OpenAI completions and chat completions endpoints, Qwe
 
 Stop tokens, an empty bias map, neutral penalties and plain-text responses work with speculative decoding. [Live request checker](sglang_qwen38/check_request_controls.py)
 
+For sampled requests with `n > 1`, choice zero uses the supplied seed. Each later choice increments the seed by one, wrapping from the largest signed 64-bit integer to the smallest.
+
 For Qwen two-pass sampling, use `min_p=0` and `top_k` from 1 to 64, or `top_k=-1` for the full vocabulary.
 
 ## vLLM
