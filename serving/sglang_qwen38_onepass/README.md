@@ -2,20 +2,19 @@
 
 [Download source (ZIP)](../../downloads/SoloSpec-SGLang.zip) · [GitHub guide](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38_onepass/README.md)
 
-Serve the one-pass adapter and LiteTree head from `one-pass/` in the Qwen3.8-27B SoloSpec checkpoint repository. The server uses one GB200, the NVFP4 target and one active request at a time. For the default two-pass server, use the [two-pass guide](../sglang_qwen38/).
+This SGLang integration runs one-pass decoding with a local LoRA adapter and matching LiteTree head. It uses one GB200, the NVFP4 target and one active request at a time.
 
 ## Start the server
 
-Start the pinned Linux arm64 GB200 container described in the [SGLang environment instructions](../sglang_qwen38/#environment). From the repository root inside that container, run
+Start the pinned Linux arm64 container in the [SGLang environment instructions](../sglang_qwen38/#environment). Set `PAIR_DIR` to the directory containing your local adapter and head inside the container. From the repository root, run
 
 ```bash
+PAIR_DIR=/path/to/local/pair
 bash serving/sglang_qwen38/setup.sh --qwen-onepass serving/sglang_qwen38_onepass/runtime
-python3 serving/sglang_qwen38_onepass/launch.py --output "$PWD/onepass-run"
+python3 serving/sglang_qwen38_onepass/launch.py --pair "$PAIR_DIR" --output "$PWD/onepass-run"
 ```
 
-The launcher downloads the one-pass adapter and head at revision `f47cc6638fd677064678d5e48528802c78ce1617` and checks their hashes. It also verifies the patched SGLang modules and the pinned NVFP4 target. The first start compiles kernels. [One-pass checkpoint](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/f47cc6638fd677064678d5e48528802c78ce1617/one-pass) · [NVFP4 target](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4/tree/482ca0f3832238542f8f5295dde86b5f22711d80)
-
-For local weights, add `--pair /path/to/one-pass --model-dir /path/to/NVFP4`. A snapshot directory containing `one-pass/` also works. Use `--revision` to select another Hub revision containing the same pair.
+The launcher verifies the local files and the patched SGLang modules. It downloads the pinned NVFP4 target unless you pass a local target directory with `--model-dir`. The first start compiles kernels. [NVFP4 target](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4/tree/482ca0f3832238542f8f5295dde86b5f22711d80)
 
 ## Check a request
 
@@ -34,4 +33,4 @@ When both filters are active, SGLang applies top-k and top-p jointly to the firs
 
 Each decode block runs one target-model forward over 64 physical rows. The first 32 rows verify a tree with the base weights. One row repeats the pending token, and the last 31 rows carry the row-selective LoRA updates. Each verifier node attends to its committed prefix and its own ancestry. The draft rows attend to the verifier and draft rows. The two recurrent lanes start from the committed prefix, and the server commits only the accepted verifier path.
 
-The next block uses top-8 soft embeddings for the draft rows. The LiteTree head scores up to 20 candidate IDs per position from the draft logits, aligned hidden states and frozen target embeddings. Best-first selection produces a 32-node verifier tree. The sampled mode draws from the target distribution at the verifier nodes with the requested temperature, top-k and top-p. [Scorer](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/serving/sglang_qwen38_onepass/head.py) · [Tree builder](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/serving/sglang_qwen38_onepass/qwen_onepass_runtime.py) · [SGLang patch](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/serving/sglang_qwen38_onepass/onepass.patch)
+The next block uses top-8 soft embeddings for the draft rows. The LiteTree head scores up to 20 candidate IDs per position from the draft logits, aligned hidden states and frozen target embeddings. Best-first selection produces a 32-node verifier tree. The sampled mode draws from the target distribution at the verifier nodes with the requested temperature, top-k and top-p. [Scorer](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/sglang_qwen38_onepass/head.py) · [Tree builder](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/sglang_qwen38_onepass/qwen_onepass_runtime.py) · [SGLang patch](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/sglang_qwen38_onepass/onepass.patch)

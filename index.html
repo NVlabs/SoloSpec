@@ -174,7 +174,7 @@
       <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
       <span class="ss-results-unit" data-ss-unit></span>
       <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these thinking-on results. The exact two-pass checkpoint used for GPQA-Diamond and LiveCodeBench is unconfirmed.</span>
-      <span class="ss-results-unit" data-ss-spark hidden>The paper used an earlier one-pass checkpoint on DGX Spark. The mean decode speedup covers 16K, 32K and 128K.</span>
+      <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark one-pass results use an earlier paper configuration. The mean decode speedup covers 16K, 32K and 128K.</span>
     </div>
     <div class="ss-results-plot" data-ss-plot></div>
     <div class="ss-results-axis" data-ss-axis aria-hidden="true"></div>
@@ -204,12 +204,11 @@
         </td>
         <td>
           <span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span>
-          <span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Released, </span>(404M)</span>
-            <a class="zoo-files" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main/one-pass" aria-label="One-pass files for Qwen3.8-27B">One-pass files</a></span>
+          <span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span> (402M, paper result)</span>
         </td>
         <td>
           <span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span>
-          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" aria-label="Qwen3.8-27B model card for both checkpoints on Hugging Face">
+          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" aria-label="Qwen3.8-27B two-pass model card on Hugging Face" title="Two-pass model card">
             <svg width="26" height="24" viewBox="0 0 95 88" aria-hidden="true" focusable="false"><use href="#hugging-face-mark"/></svg>
           </a>
         </td>
@@ -322,7 +321,7 @@
     </div></section>
   </main>
   <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=f22e32f568be"></script>
+  <script src="project.js?v=6d9053c3935e"></script>
   <script src="site.js?v=3f8cdd111bc4"></script>
   <script src="results.js?v=66dd99b22a48"></script>
   <script src="techniques.js?v=eb0a9e0c41d9"></script>

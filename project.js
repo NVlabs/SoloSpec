@@ -2,17 +2,6 @@
 window.soloSpecProject = {
   news: [
     {
-      date: "2026-12-13",
-      displayDate: "December 13, 2026",
-      title: "Qwen3.8-27B one-pass checkpoint released",
-      text: "The one-pass schedule verifies one block while drafting the next. Download the one-pass adapter and its matching LiteTree head together.",
-      links: [
-        { label: "One-pass SGLang guide", href: "serving/sglang_qwen38_onepass/#start-the-server" },
-        { label: "One-pass checkpoint files", href: "https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main/one-pass" },
-        { label: "Hugging Face model card", href: "https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" },
-      ],
-    },
-    {
       date: "2026-12-12",
       displayDate: "December 12, 2026",
       title: "Nemotron 3.5 Lightning and DiffusionGemma checkpoints released",

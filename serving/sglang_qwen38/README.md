@@ -1,6 +1,6 @@
 # Qwen3.8-27B SoloSpec on SGLang
 
-[Download source (ZIP)](../../downloads/SoloSpec-SGLang.zip) · [GitHub guide](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md) · [One-pass guide](../sglang_qwen38_onepass/)
+[Download source (ZIP)](../../downloads/SoloSpec-SGLang.zip) · [GitHub guide](https://github.com/NVlabs/SoloSpec/blob/main/serving/sglang_qwen38/README.md) · [One-pass engine for local weights](../sglang_qwen38_onepass/)
 
 Serve Qwen3.8-27B with SoloSpec and the NVFP4 target on one GB200. [Model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec)
 
@@ -62,9 +62,9 @@ Both patch runs matched all 71 completion texts from our GB200 reference run. Ea
 
 ## Runtime details
 
-The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. [Scoring provider](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/serving/sglang_qwen38/litetree_provider.py) · [PyTorch Fibonacci demo](https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo)
+The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. [Scoring provider](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/sglang_qwen38/litetree_provider.py) · [PyTorch Fibonacci demo](https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo)
 
-The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. [Upstream SGLang revision](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) · [Patches](https://github.com/NVlabs/SoloSpec/tree/8480824226bb43c57bebc2497361719d5243009d/serving/sglang_qwen38/patches) · [Block-stop patch](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/serving/diffusiongemma/sglang-block-stop.patch) · [Container import hooks](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/serving/sglang_qwen38/runtime_overrides/sitecustomize.py)
+The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. [Upstream SGLang revision](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) · [Patches](https://github.com/NVlabs/SoloSpec/tree/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/sglang_qwen38/patches) · [Block-stop patch](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/diffusiongemma/sglang-block-stop.patch) · [Container import hooks](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/serving/sglang_qwen38/runtime_overrides/sitecustomize.py)
 
 ## Credits
 
@@ -72,5 +72,5 @@ The SGLang and FlashInfer changes were written by Pavlo Molchanov (NVIDIA). SGLa
 are Apache-2.0 licensed. The patches are distributed under those projects' license terms.
 
 Upstream copyrights and third-party license exceptions remain applicable. See
-[THIRD-PARTY.txt](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/THIRD-PARTY.txt), [LICENSES/](https://github.com/NVlabs/SoloSpec/tree/8480824226bb43c57bebc2497361719d5243009d/LICENSES), and the
-[patch attribution inventory](https://github.com/NVlabs/SoloSpec/blob/8480824226bb43c57bebc2497361719d5243009d/LICENSES/patch-attribution.json).
+[THIRD-PARTY.txt](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/THIRD-PARTY.txt), [LICENSES/](https://github.com/NVlabs/SoloSpec/tree/8df81c4fbe374c7015f9e648edcc5218da423d43/LICENSES), and the
+[patch attribution inventory](https://github.com/NVlabs/SoloSpec/blob/8df81c4fbe374c7015f9e648edcc5218da423d43/LICENSES/patch-attribution.json).
