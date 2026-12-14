@@ -23,13 +23,18 @@ Run:  python -m solospec_train.train configs/qwen3_8b.yaml [key=value ...]
       torchrun --nproc_per_node 2 -m solospec_train.train configs/qwen3_8b.yaml [key=value ...]
       python -m solospec_train.train configs/qwen3_8b.yaml resume=runs/qwen3_8b/step_1500    (continue a run)
 """
-import glob
+import fcntl
 import json
 import math
 import os
+import pickle
+import shutil
 import sys
 import time
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import torch
 import torch.distributed as dist
@@ -342,15 +347,164 @@ def optimizer_step(optimizer, params, cfg, step, world):
     return lr, float(grad_norm)
 
 
+def checkpoints(output_dir):
+    return {int(path.name[5:]): path for path in Path(output_dir).glob('step_*')
+            if path.name[5:].isascii() and path.name[5:].isdigit() and path.is_dir() and not path.is_symlink()}
+
+
+def interrupted_checkpoint_fallback(existing):
+    """Find the last readable trainer state when an interrupted legacy save left two checkpoint directories."""
+    newest = max(existing)
+    state_files = [(step, existing[step] / 'trainer_state.pt') for step in sorted(existing, reverse=True)]
+    if not any(path.is_file() for step, path in state_files if step < newest):
+        return None           # a completed save retires every older optimizer state
+    for step, path in state_files:
+        if not path.is_file():
+            continue
+        try:
+            # Check the archive and state metadata without copying large Adam tensors into host memory.
+            state = torch.load(path, weights_only=True, map_location='cpu', mmap=True)
+        except (OSError, EOFError, RuntimeError, ValueError, pickle.UnpicklingError):
+            continue
+        if not isinstance(state, dict) or type(state.get('step')) is not int or state['step'] != step:
+            continue
+        optimizer = state.get('optimizer')
+        if isinstance(optimizer, dict) and {'state', 'param_groups'} <= optimizer.keys():
+            return existing[step] if step < newest else None
+    return None
+
+
+def restore_metrics(output_dir, step):
+    """Keep the latest attempt through the restored step and archive every displaced or normalized record."""
+    path = Path(output_dir) / 'metrics.jsonl'
+    if not path.exists():
+        return
+    with path.open('rb') as metrics:
+        retained = []
+        normalized = {}
+        has_nonfinite = False
+
+        # The public trainer wrote NaN and Infinity when a gradient or loss was non-finite.
+        def replace_nonfinite(_):
+            nonlocal has_nonfinite
+            has_nonfinite = True
+            return None
+
+        offset = 0
+        for line in iter(metrics.readline, b''):
+            has_nonfinite = False
+            try:
+                record = json.loads(line, parse_constant=replace_nonfinite)
+                record_step = record['step']
+                if type(record_step) is not int:
+                    raise ValueError('Expected an integer step')
+            except (ValueError, TypeError, KeyError) as exc:
+                if line.endswith(b'\n'):
+                    raise ValueError(f'Invalid metrics record in {path}. Resume with a separate output_dir.') from exc
+                # A process can stop partway through its final record.
+                break
+
+            if record_step <= step:
+                # Older trainers appended to the log after a restart, so a
+                # later attempt can supersede several already logged steps.
+                while retained and retained[-1][0] >= record_step:
+                    retained.pop()
+                if has_nonfinite:
+                    normalized[offset] = (json.dumps(record, allow_nan=False) + '\n').encode()
+                retained.append((record_step, offset, len(line), has_nonfinite or line.endswith(b'\n')))
+            offset += len(line)
+
+        size = metrics.seek(0, os.SEEK_END)
+        removed = size - sum(length for _, _, length, _ in retained)
+        needs_newline = bool(retained and not retained[-1][3])
+        if not removed and not needs_newline and not normalized:
+            return
+        if path.is_symlink():
+            raise ValueError(f'Cannot rewind shared metrics at {path}. Resume with a separate output_dir.')
+
+        with TemporaryDirectory(dir=path.parent) as tmp:
+            staged = Path(tmp) / 'metrics.jsonl'
+            metrics.seek(0)
+            with staged.open('wb') as clean, NamedTemporaryFile(
+                    dir=path.parent, prefix='metrics-rolled-back-', suffix='.log', delete=False) as archive:
+                try:
+                    for _, start, length, _ in retained:
+                        while metrics.tell() < start:
+                            superseded = metrics.readline()
+                            if not superseded:
+                                raise OSError(f'{path} changed while restoring metrics')
+                            archive.write(superseded)
+                        line = metrics.read(length)
+                        if len(line) != length:
+                            raise OSError(f'{path} changed while restoring metrics')
+                        if start in normalized:
+                            archive.write(line)
+                            line = normalized[start]
+                        clean.write(line)
+                    shutil.copyfileobj(metrics, archive)
+                    if needs_newline:
+                        clean.write(b'\n')
+                    for handle in (clean, archive):
+                        handle.flush()
+                        os.fsync(handle.fileno())
+                    shutil.copymode(path, staged)
+                    os.replace(staged, path)
+                except OSError:
+                    Path(archive.name).unlink()
+                    raise
+            if removed or normalized:
+                print(f'[solospec] preserved original metrics in {archive.name}', file=sys.stderr)
+            else:
+                Path(archive.name).unlink()
+
+
+@contextmanager
+def training_output(cfg, rank, world):
+    """Keep independent runs from appending to the same metrics and pruning each other's optimizer state."""
+    with ExitStack() as resources:
+        error = [None]
+        if rank == 0:
+            root = Path(cfg.output_dir).resolve()
+            try:
+                root.mkdir(parents=True, exist_ok=True)
+                lock = resources.enter_context((root / '.training.lock').open('a'))
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    raise ValueError(f'Another trainer is writing to {root}. Choose a separate output_dir.')
+                existing = checkpoints(root)
+                if existing or (root / 'metrics.jsonl').exists():
+                    if existing and cfg.resume:
+                        fallback = interrupted_checkpoint_fallback(existing)
+                        if fallback is not None:
+                            raise ValueError(f'The optimizer state in {existing[max(existing)]} is missing or unreadable. '
+                                             f'Resume with resume={fallback} and a fresh output_dir.')
+                    if not (existing and cfg.resume and Path(cfg.resume).resolve() == existing[max(existing)]):
+                        raise ValueError(f'{root} already contains training output. Resume its latest checkpoint '
+                                         'or use a fresh output_dir.')
+            except (OSError, ValueError) as exc:
+                error[0] = str(exc)
+        if world > 1:
+            dist.broadcast_object_list(error, src=0)
+        if error[0] is not None:
+            raise RuntimeError(error[0])
+        yield
+
+
 def save_checkpoint(model, optimizer, output_dir, step):
-    """step_N/ holds the adapter and, for `resume`, the optimizer state. Only the newest checkpoint keeps the
-    optimizer state (twice the adapter's size)."""
-    path = os.path.join(output_dir, f'step_{step}')
-    model.save_pretrained(path)
-    torch.save({'step': step, 'optimizer': optimizer.state_dict()}, os.path.join(path, 'trainer_state.pt'))
-    for old in glob.glob(os.path.join(output_dir, 'step_*', 'trainer_state.pt')):
-        if os.path.dirname(old) != path:
-            os.remove(old)
+    """Publish the adapter and optimizer together, then retire only older optimizer states."""
+    root = Path(output_dir)
+    path = root / f'step_{step}'
+    existing = checkpoints(root)
+    if existing and max(existing) >= step:
+        raise FileExistsError(f'{root} already has a checkpoint at or after step {step}.')
+    with TemporaryDirectory(prefix='.checkpoint-', dir=root) as temporary:
+        staged = Path(temporary) / 'adapter'
+        model.save_pretrained(staged)
+        torch.save({'step': step, 'optimizer': optimizer.state_dict()}, staged / 'trainer_state.pt')
+        staged.rename(path)
+    for older in existing.values():
+        (older / 'trainer_state.pt').unlink(missing_ok=True)
 
 
 def main():
@@ -365,6 +519,15 @@ def main():
         torch.cuda.set_device(device)
     else:
         rank, world, device = 0, 1, torch.device('cuda')
+    try:
+        with training_output(cfg, rank, world):
+            train(cfg, rank, world, device)
+    finally:
+        if world > 1:
+            dist.destroy_process_group()
+
+
+def train(cfg, rank, world, device):
     accumulation = cfg.blocks_per_step // (cfg.slots_per_gpu * world)
     assert accumulation * cfg.slots_per_gpu * world == cfg.blocks_per_step, \
         'blocks_per_step must be a multiple of slots_per_gpu x GPUs'
@@ -382,14 +545,17 @@ def main():
     stream = PromptStream(cfg.data, tokenizer, family, cfg.max_prompt_len, cfg.think_prob,
                           cfg.seed + 1000 * rank + 1_000_000 * cfg.start_step)
     slots = Slots(cfg.slots_per_gpu, cfg, family, device)
-    os.makedirs(cfg.output_dir, exist_ok=True)
     if rank == 0:
         print(f'[solospec] {cfg.model} | {world} GPU(s) x {cfg.slots_per_gpu} slots x {accumulation} accumulation '
               f'= {cfg.blocks_per_step} blocks/step | LoRA params {sum(p.numel() for p in lora_params) / 1e6:.1f}M'
               + (f' | resumed from {cfg.resume} at step {cfg.start_step}' if cfg.resume else ''), flush=True)
 
     last_step = cfg.total_steps if cfg.run_steps is None else min(cfg.total_steps, cfg.start_step + cfg.run_steps)
+    if rank == 0 and cfg.resume and cfg.start_step < last_step:
+        if Path(cfg.resume).resolve().parent == Path(cfg.output_dir).resolve():
+            restore_metrics(cfg.output_dir, cfg.start_step)
     window, window_start = {}, time.time()
+    skipped_updates = 0
     for step in range(cfg.start_step + 1, last_step + 1):
         for _ in range(accumulation):
             prompts = slots.refill(model, family, stream, family.eos_id)
@@ -398,9 +564,12 @@ def main():
             for key, value in stats.items():
                 window[key] = window.get(key, 0) + value
         lr, grad_norm = optimizer_step(optimizer, lora_params, cfg, step, world)
+        if not math.isfinite(grad_norm):          # gradients already agree across ranks
+            skipped_updates += 1
         window['steps'] = window.get('steps', 0) + 1
 
-        if step % cfg.log_every == 0 or step == cfg.start_step + 1:
+        checkpoint_due = step % cfg.save_every == 0 or step == last_step
+        if step % cfg.log_every == 0 or step == cfg.start_step + 1 or checkpoint_due:
             keys = sorted(window)
             totals = torch.tensor([float(window[k]) for k in keys], device=device)
             if world > 1:
@@ -409,23 +578,23 @@ def main():
             iterations = total['steps'] * accumulation      # el / ce are summed once per iteration per GPU
             record = {'step': step, 'el': total['el'] / iterations, 'ce': total['ce'] / iterations,
                       'accept_len': total['accept_len'] / total['blocks'], 'lr': lr, 'grad_norm': grad_norm,
+                      'skipped_updates': skipped_updates,
                       's_per_step': (time.time() - window_start) / window['steps'],
                       'blocks': int(total['blocks']), 'prompts': int(total['prompts']),
                       'tokens': int(total['tokens']), 'mem_gb': torch.cuda.max_memory_allocated(device) / 1e9}
             if rank == 0:
                 print(f"step {step:6d} | el {record['el']:.4f} ce {record['ce']:.4f} | AL {record['accept_len']:.3f}"
-                      f" | lr {lr:.2e} gnorm {grad_norm:.3f} | {record['s_per_step']:.2f} s/step"
+                      f" | lr {lr:.2e} gnorm {grad_norm:.3f} skipped {skipped_updates} | {record['s_per_step']:.2f} s/step"
                       f" | blocks {record['blocks']} prompts {record['prompts']} tokens {record['tokens']}"
                       f" | {record['mem_gb']:.1f} GB", flush=True)
                 with open(os.path.join(cfg.output_dir, 'metrics.jsonl'), 'a') as f:
-                    f.write(json.dumps(record) + '\n')
+                    values = {k: v if math.isfinite(v) else None for k, v in record.items()}
+                    f.write(json.dumps(values, allow_nan=False) + '\n')
             window, window_start = {}, time.time()
+            skipped_updates = 0
 
-        if rank == 0 and (step % cfg.save_every == 0 or step == last_step):
+        if rank == 0 and checkpoint_due:
             save_checkpoint(model, optimizer, cfg.output_dir, step)
-
-    if world > 1:
-        dist.destroy_process_group()
 
 
 if __name__ == '__main__':

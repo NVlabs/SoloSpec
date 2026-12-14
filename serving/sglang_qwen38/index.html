@@ -53,56 +53,15 @@ python3 check_litetree.py --stats &quot;$PWD/run/stats.jsonl&quot; --temperature
 <p>To check stop handling, run <code>python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"</code> in the same shell. The checker places a stop token inside a verified block and tries output limits just before, at and after the token. A stop before the limit must return <code>stop</code> with the requested ID. Reaching the limit returns <code>length</code>. Use <code>--prompt</code> to test another prompt.</p>
 <p>Omit the seed for a fresh sample. To repeat a run on the same server, pass a signed 64-bit integer as native <code>sampling_seed</code>, OpenAI completion or chat <code>seed</code>, or Ollama <code>options.seed</code>. Results can vary across server launches.</p>
 <p>Use <code>min_p=0</code> and <code>top_k</code> from 1 to 64, or <code>top_k=-1</code> for the full vocabulary. The server returns HTTP 400 before generation for nonzero <code>min_p</code> or <code>64 &lt; top_k &lt; vocab_size</code>. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. Run <code>python3 check_request_controls.py --qwen-two-pass</code> to test these limits. <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md#request-controls">Other request controls</a></p>
-<h3 id="gb200-coding-benchmark">GB200 coding benchmark</h3>
-<p>We compared SoloSpec with ordinary SGLang autoregressive decoding (AR) on 71 SPEED-Bench Qual coding prompts using the same NVFP4 target. Ten entries in the public dataset are templates that require their upstream problem statement or starter code. The benchmark used the filled prompts. <a href="https://huggingface.co/datasets/nvidia/SPEED-Bench">SPEED-Bench</a></p>
-<p>Each run used one GB200, batch size one, thinking off, temperature 1, top-k 20, top-p 0.95 and a 1,024-token limit. Request seeds ran from 1234 to 1304 in prompt order. The two sampling implementations produced different texts on all 71 prompts.</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table"><table>
-<thead>
-<tr>
-<th>Runtime</th>
-<th style="text-align: right;">Completion tokens</th>
-<th style="text-align: right;">Decode tokens/s</th>
-<th style="text-align: right;">End-to-end tokens/s</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Ordinary SGLang AR</td>
-<td style="text-align: right;">27,133</td>
-<td style="text-align: right;">168.29 (1.00×)</td>
-<td style="text-align: right;">155.65 (1.00×)</td>
-</tr>
-<tr>
-<td>SoloSpec patch, first GB200</td>
-<td style="text-align: right;">28,005</td>
-<td style="text-align: right;">541.88 (3.22×)</td>
-<td style="text-align: right;">403.55 (2.59×)</td>
-</tr>
-<tr>
-<td>SoloSpec patch, second GB200</td>
-<td style="text-align: right;">28,005</td>
-<td style="text-align: right;">540.00 (3.21×)</td>
-<td style="text-align: right;">402.51 (2.59×)</td>
-</tr>
-<tr>
-<td>Our GB200 reference run, research runtime</td>
-<td style="text-align: right;">28,005</td>
-<td style="text-align: right;">546.78</td>
-<td style="text-align: right;">—</td>
-</tr>
-</tbody>
-</table></div>
-<p>Decode throughput divides API completion tokens by the summed time after the first returned content. End-to-end throughput includes time to first content. The multiples compare each patch run with ordinary AR on these 71 prompts. The paper’s charts use a tuned AR baseline for each hardware and workload combination.</p>
-<p>Both patch runs matched all 71 completion texts from our GB200 reference run. Each used the learned head for all 2,735 verifier rounds, averaging 10.24 API completion tokens per round. The original RTX PRO 6000 research run on the same prompts and seed sequence returned 29,589 tokens. Its 3,087 rounds averaged 9.59 API completion tokens or 9.652 server-counted block tokens.</p>
 <h2 id="runtime-details">Runtime details</h2>
-<p>The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. <a href="https://github.com/NVlabs/SoloSpec/blob/ceca31a925925fd4482de8db3db36f308094b268/serving/sglang_qwen38/litetree_provider.py">Scoring provider</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo">PyTorch Fibonacci demo</a></p>
-<p>The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. <a href="https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c">Upstream SGLang revision</a> · <a href="https://github.com/NVlabs/SoloSpec/tree/ceca31a925925fd4482de8db3db36f308094b268/serving/sglang_qwen38/patches">Patches</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/ceca31a925925fd4482de8db3db36f308094b268/serving/diffusiongemma/sglang-block-stop.patch">Block-stop patch</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/ceca31a925925fd4482de8db3db36f308094b268/serving/sglang_qwen38/runtime_overrides/sitecustomize.py">Container import hooks</a></p>
+<p>The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. <a href="https://github.com/NVlabs/SoloSpec/blob/054ba23889a14c2757ccd1f12d75d0833759fdb0/serving/sglang_qwen38/litetree_provider.py">Scoring provider</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo">PyTorch Fibonacci demo</a></p>
+<p>The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. <a href="https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c">Upstream SGLang revision</a> · <a href="https://github.com/NVlabs/SoloSpec/tree/054ba23889a14c2757ccd1f12d75d0833759fdb0/serving/sglang_qwen38/patches">Patches</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/054ba23889a14c2757ccd1f12d75d0833759fdb0/serving/diffusiongemma/sglang-block-stop.patch">Block-stop patch</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/054ba23889a14c2757ccd1f12d75d0833759fdb0/serving/sglang_qwen38/runtime_overrides/sitecustomize.py">Container import hooks</a></p>
 <h2 id="credits">Credits</h2>
 <p>The SGLang and FlashInfer changes were written by Pavlo Molchanov (NVIDIA). SGLang and FlashInfer
 are Apache-2.0 licensed. The patches are distributed under those projects' license terms.</p>
 <p>Upstream copyrights and third-party license exceptions remain applicable. See
-<a href="https://github.com/NVlabs/SoloSpec/blob/ceca31a925925fd4482de8db3db36f308094b268/THIRD-PARTY.txt">THIRD-PARTY.txt</a>, <a href="https://github.com/NVlabs/SoloSpec/tree/ceca31a925925fd4482de8db3db36f308094b268/LICENSES">LICENSES/</a>, and the
-<a href="https://github.com/NVlabs/SoloSpec/blob/ceca31a925925fd4482de8db3db36f308094b268/LICENSES/patch-attribution.json">patch attribution inventory</a>.</p>
+<a href="https://github.com/NVlabs/SoloSpec/blob/054ba23889a14c2757ccd1f12d75d0833759fdb0/THIRD-PARTY.txt">THIRD-PARTY.txt</a>, <a href="https://github.com/NVlabs/SoloSpec/tree/054ba23889a14c2757ccd1f12d75d0833759fdb0/LICENSES">LICENSES/</a>, and the
+<a href="https://github.com/NVlabs/SoloSpec/blob/054ba23889a14c2757ccd1f12d75d0833759fdb0/LICENSES/patch-attribution.json">patch attribution inventory</a>.</p>
   </main>
 </body>
 </html>
