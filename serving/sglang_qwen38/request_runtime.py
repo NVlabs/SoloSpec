@@ -6,7 +6,7 @@ import hashlib
 
 def verify_request_runtime(srt_dir, profile, setup):
     tokenizer_manager = {
-        "qwen-two-pass": "2ce7504f8de10b1bb72a3a6ec03a324bd8ca47eeb407313a77a7fedc70b98011",
+        "qwen-two-pass": "458d09e9c4172eea4f66c67412f7f72a49c980fb46e65d64c37716758e2bee59",
         "qwen-one-pass": "2a919a729573967c3f12a085a1b5b221ce237782f7e4db5cec23304e32d2ff2b",
         "gemma": "2d6cf1bd9493f859ed6579c71d6d9c02210fa1ab7750bf0d0f6edb72ecae84a3",
     }
@@ -17,6 +17,8 @@ def verify_request_runtime(srt_dir, profile, setup):
     }
     if profile == "qwen-two-pass":
         files.update({
+            "entrypoints/anthropic/serving.py": "8da692ed198df885d0dec56c9b648bbf300e71f6a5690ecced2cf2e52eb49409",
+            "entrypoints/ollama/serving.py": "0b2f930585fbfb2b7d2c8a1838c7556a4f6b56652b4049ae10fdecc24b005ef8",
             "entrypoints/openai/serving_responses.py": "9deb0e91fc22dd9089e963826587ee4e843ab117a4c0de0863a1b250f8264554",
             "dllm/algorithm/linear_spec.py": "e8cb392fa8fc86ea0fcaaea1de957c79abf8ab709ba306da62af8da20f07e8f3",
             "layers/hedge_accept.py": "a235635f7f9a73aa5c7ffd4bc9437f2f76816998ef5d4279887a4ec365e29e7c",

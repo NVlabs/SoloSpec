@@ -127,6 +127,7 @@ fi
         *:a58d0b417dcd80b811c025be59c094e8a9f7997d | \
         Qwen3.8-27B:ada5115bb5ef69d65a3cddff4426c2798b04863b | \
         Qwen3.8-27B:5e280c04bff8da3bceb806fd2b3c634e9f82161f | \
+        Qwen3.8-27B:2bcadd889decc148c4fd660bc38f3fa4eeb3f14b | \
         DiffusionGemma:32bad6da22c3d50ae00a3cdf3b77f2485446f290 | \
         DiffusionGemma:c5db3c5563074f2de8e54169d818e73f341d2d4f | \
         DiffusionGemma:a0b4f413d1b8594ebcb07549b4d782946cd857ff) ;;

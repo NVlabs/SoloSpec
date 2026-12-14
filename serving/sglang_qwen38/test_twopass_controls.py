@@ -19,14 +19,13 @@ class TwoPassControlsTest(unittest.TestCase):
         self.request = GenerateReqInput
         self.vocab_size = 248320
         self.config = SimpleNamespace(architectures=["Qwen3_5ForConditionalGeneration"])
-        self.manager = SimpleNamespace(
-            server_args=SimpleNamespace(dllm_algorithm="LinearSpec"),
-            model_config=SimpleNamespace(vocab_size=self.vocab_size, hf_config=self.config),
-            preferred_sampling_params=None,
-            sampling_params_class=SamplingParams,
-        )
-        self.validate = TokenizerManager.validate_solospec_sampling.__get__(self.manager)
-        self.generate = TokenizerManager.generate_request.__get__(self.manager)
+        self.manager = object.__new__(TokenizerManager)
+        self.manager.server_args = SimpleNamespace(dllm_algorithm="LinearSpec")
+        self.manager.model_config = SimpleNamespace(vocab_size=self.vocab_size, hf_config=self.config)
+        self.manager.preferred_sampling_params = None
+        self.manager.sampling_params_class = SamplingParams
+        self.validate = self.manager.validate_solospec_sampling
+        self.generate = self.manager.generate_request
         bridge = patch.dict("os.environ", {"SGLANG_DLLM_TREE_T1_TARGET_SAMPLE_BRIDGE": "1"})
         bridge.start()
         self.addCleanup(bridge.stop)
@@ -57,6 +56,28 @@ class TwoPassControlsTest(unittest.TestCase):
         for entry, control in (({"min_p": None}, "top_k"), ({"temperature": 0}, "min_p")):
             with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, control):
                 self.validate(self.request(text=["a", "b"], sampling_params=[allowed, entry]))
+
+    def test_seed_type_range_and_defaults(self):
+        for seed in (None, -(2**63), -1, 0, 1, 2**63 - 1):
+            with self.subTest(seed=seed):
+                self.validate(self.request(text="a", sampling_params={"sampling_seed": seed}))
+        for seed in (-(2**63) - 1, 2**63, True, 1.0, 1.5, "1", [], {}):
+            with self.subTest(seed=seed), self.assertRaisesRegex(ValueError, "sampling_seed.*64-bit"):
+                self.validate(self.request(text=["a", "b"], sampling_params=[{}, {"sampling_seed": seed}]))
+        self.manager.preferred_sampling_params = {"sampling_seed": 2**63}
+        self.validate(self.request(text="a", sampling_params={"sampling_seed": None}))
+        with self.assertRaisesRegex(ValueError, "sampling_seed"):
+            self.validate(self.request(text="a", sampling_params={}))
+
+    def test_ollama_forwards_only_the_active_profiles_controls(self):
+        from sglang.srt.entrypoints.ollama.serving import OllamaServing
+
+        handler = OllamaServing(self.manager)
+        options = {"seed": 1, "top_k": 64, "min_p": 0, "num_predict": 8}
+        adapted = handler._prepare_generate_request(SimpleNamespace(options=options, stream=True), text="a")
+        self.assertEqual(adapted.sampling_params, {"sampling_seed": 1, "top_k": 64, "min_p": 0, "max_new_tokens": 8})
+        self.manager.server_args.dllm_algorithm = None
+        self.assertEqual(handler._convert_options_to_sampling_params(options), {"seed": 1, "top_k": 64, "max_new_tokens": 8})
 
     def test_batch_rejected_before_normalization_or_dispatch(self):
         self.manager.auto_create_handle_loop = Mock()

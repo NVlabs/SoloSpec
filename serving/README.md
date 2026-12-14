@@ -20,7 +20,7 @@ Use these guides to run SoloSpec in PyTorch, SGLang or vLLM.
 
 ### Request controls
 
-The Qwen and DiffusionGemma SGLang servers reject the settings below with HTTP 400 before generation or streaming starts. Use ordinary autoregressive decoding for requests that need them.
+On the native generation, OpenAI completions and chat completions endpoints, Qwen and DiffusionGemma reject the settings below with HTTP 400 before generation or streaming starts. Use ordinary autoregressive decoding for requests that need them.
 
 | Setting | Rejected values |
 | --- | --- |

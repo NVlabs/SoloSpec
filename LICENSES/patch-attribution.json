@@ -1430,6 +1430,20 @@
   },
   {
     "patch": "sglang-qwen-twopass-controls.patch",
+    "path": "python/sglang/srt/entrypoints/anthropic/serving.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-twopass-controls.patch",
+    "path": "python/sglang/srt/entrypoints/ollama/serving.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-twopass-controls.patch",
     "path": "python/sglang/srt/entrypoints/openai/serving_responses.py",
     "change": "modified",
     "nvidia_changes_license": "Apache-2.0",
