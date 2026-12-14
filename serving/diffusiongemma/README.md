@@ -12,7 +12,7 @@ Run from the SoloSpec repository root. On an NVIDIA GB300, use Python 3.12, CUDA
 python -m pip install 'pillow==13.0.0'
 hf download google/diffusiongemma-26B-A4B-it \
   --revision cd40195554d3cfcb56f34b9adfb66efc790ed5b6 \
-  --include '*.safetensors' '*.json' --local-dir weights/diffusiongemma-bf16
+  --local-dir weights/diffusiongemma-bf16
 hf download google/gemma-4-26B-A4B-it config.json tokenizer.json tokenizer_config.json chat_template.jinja \
   --revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52 --local-dir weights/gemma4-config
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec adapter_model.safetensors adapter_config.json \
@@ -44,7 +44,7 @@ Open the [tested GB200 container](../sglang_qwen38/README.md#environment) and ru
 ```bash
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4 \
   --revision ec4ff3df205028f4e81c954c2227f9312b3ec2ea \
-  --include '*.safetensors' '*.json' '*.jinja' --local-dir weights/diffusiongemma-nvfp4
+  --local-dir weights/diffusiongemma-nvfp4
 hf download google/gemma-4-26B-A4B-it config.json generation_config.json tokenizer.json tokenizer_config.json chat_template.jinja \
   --revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52 --local-dir weights/gemma4-config
 hf download nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec adapter_model.safetensors adapter_config.json \
