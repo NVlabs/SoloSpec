@@ -1,0 +1,49 @@
+diff --git a/python/sglang/srt/entrypoints/openai/serving_responses.py b/python/sglang/srt/entrypoints/openai/serving_responses.py
+index 973123d..4a60563 100644
+--- a/python/sglang/srt/entrypoints/openai/serving_responses.py
++++ b/python/sglang/srt/entrypoints/openai/serving_responses.py
+@@ -364,6 +364,8 @@ class OpenAIServingResponses(OpenAIServingChat):
+                         extra_key=self._compute_extra_key(request),
+                         background=request.background,
+                     )
++                    # Streams and background jobs return before their generator starts.
++                    self.tokenizer_manager.validate_solospec_sampling(adapted_request)
+ 
+                     generator = self._generate_with_builtin_tools(
+                         request.request_id,
+diff --git a/python/sglang/srt/managers/tokenizer_manager.py b/python/sglang/srt/managers/tokenizer_manager.py
+index e738c1e..d8cc3b4 100644
+--- a/python/sglang/srt/managers/tokenizer_manager.py
++++ b/python/sglang/srt/managers/tokenizer_manager.py
+@@ -625,10 +625,31 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
+     def validate_solospec_sampling(self, obj: GenerateReqInput) -> None:
+         if self.server_args.dllm_algorithm not in ("LinearSpec", "GemmaSelfSpec"):
+             return
++        qwen_two_pass = (
++            self.server_args.dllm_algorithm == "LinearSpec"
++            and os.environ.get("SGLANG_DLLM_TREE_T1_TARGET_SAMPLE_BRIDGE") == "1"
++            and self.model_config.hf_config.architectures[0] in (
++                "Qwen3_5ForConditionalGeneration", "Qwen3_5DllmForCausalLM",
++            )
++        )
+         params = obj.sampling_params
+         for entry in params if isinstance(params, list) else [params]:
+             values = {**(self.preferred_sampling_params or {}), **(entry or {})}
+             unsupported = []
++            if qwen_two_pass:
++                # Use SGLang's own greedy, null and full-vocabulary normalization.
++                try:
++                    sampling = self.sampling_params_class(**values)
++                except TypeError as exc:
++                    raise ValueError(f"Invalid sampling parameters: {exc}") from exc
++                if not isinstance(sampling.top_k, int) or not 1 <= sampling.top_k < 2**31:
++                    raise ValueError("top_k must be -1 or a positive 32-bit integer.")
++                if 64 < sampling.top_k < self.model_config.vocab_size:
++                    unsupported.append(
++                        f"top_k={sampling.top_k} on Qwen two-pass (use 1 to 64, or -1 for the full vocabulary)"
++                    )
++                if sampling.min_p != 0:
++                    unsupported.append("nonzero min_p on Qwen two-pass (use min_p=0)")
+             if values.get("logit_bias"):
+                 unsupported.append("logit_bias")
+             if values.get("min_new_tokens"):

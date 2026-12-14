@@ -36,6 +36,12 @@ if [[ $PROFILE != DiffusionGemma ]]; then
   fi
 fi
 EXTRA_PATCHES+=("$HERE/patches/sglang-request-controls.patch")
+if [[ $PROFILE == Qwen3.8-27B ]]; then
+  EXTRA_PATCHES+=(
+    "$HERE/patches/sglang-qwen-twopass-controls.patch"
+    "$HERE/patches/sglang-qwen-twopass-seed-kernel.patch"
+  )
+fi
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
   echo "Usage: bash setup.sh [--diffusiongemma|--qwen-onepass] [DEST]" >&2
   exit 2

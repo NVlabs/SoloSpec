@@ -1,5 +1,7 @@
 # One-pass Qwen3.8-27B SoloSpec on SGLang
 
+**Code only · checkpoint coming soon.**
+
 This SGLang integration runs one-pass decoding with a local LoRA adapter and matching LiteTree head. It uses one GB200, the NVFP4 target and one active request at a time.
 
 ## Start the server

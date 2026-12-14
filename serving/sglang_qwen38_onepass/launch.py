@@ -70,7 +70,7 @@ def main():
     if not (flashinfer / "flashinfer").is_dir():
         parser.error(f"FlashInfer is missing from {runtime}. Run {setup}.")
     verify(python / "sglang/srt", RUNTIME_FILES, f"the one-pass SGLang build from {setup}")
-    verify_request_runtime(python / "sglang/srt", "qwen", setup)
+    verify_request_runtime(python / "sglang/srt", "qwen-one-pass", setup)
     pair = resolve_pair(args.pair)
 
     from huggingface_hub import constants, snapshot_download

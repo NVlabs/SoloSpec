@@ -16,7 +16,7 @@ Use these guides to run SoloSpec in PyTorch, SGLang or vLLM.
 | --- | --- | --- |
 | DiffusionGemma 26B-A4B | NVFP4 target, chain or tree verification | [Launch and compare with autoregressive decoding](diffusiongemma/README.md#sglang) · [Model card](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) |
 | Qwen3.8-27B | Two-pass, NVFP4 target | [Launch the server](sglang_qwen38/README.md#serve-qwen38-27b) · [Two-pass model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
-| Qwen3.8-27B | One-pass, NVFP4 target | [Run the engine with local weights](sglang_qwen38_onepass/README.md) |
+| Qwen3.8-27B | One-pass, NVFP4 target | [Code only](sglang_qwen38_onepass/README.md) · checkpoint coming soon |
 
 ### Request controls
 
@@ -31,6 +31,8 @@ The Qwen and DiffusionGemma SGLang servers reject the settings below with HTTP 4
 | `regex`, `ebnf`, `json_schema`, `structural_tag` | A supplied grammar, including an OpenAI `response_format` or tool choice that produces one |
 
 Stop tokens, an empty bias map, neutral penalties and plain-text responses work with speculative decoding. [Live request checker](sglang_qwen38/check_request_controls.py)
+
+For Qwen two-pass sampling, use `min_p=0` and `top_k` from 1 to 64, or `top_k=-1` for the full vocabulary.
 
 ## vLLM
 

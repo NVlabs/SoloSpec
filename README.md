@@ -11,7 +11,7 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 | Download a checkpoint | [Hugging Face collection](https://huggingface.co/collections/nvidia/solospec) · [Model zoo](https://nvlabs.github.io/SoloSpec/#zoo) |
 | Download the Qwen3.8-27B two-pass adapter and head | [Hugging Face model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#checkpoint) |
 | Serve a model | [Serving integrations by engine and model](serving/README.md) |
-| Serve Qwen3.8-27B on SGLang | [Two-pass quick start](serving/sglang_qwen38/README.md) · [One-pass engine for local weights](serving/sglang_qwen38_onepass/README.md) |
+| Serve Qwen3.8-27B on SGLang | [Two-pass quick start](serving/sglang_qwen38/README.md) · [One-pass code](serving/sglang_qwen38_onepass/README.md) (checkpoint coming soon) |
 | Train a draft adapter | [Qwen3-8B online training in PyTorch](train/README.md) · [NVIDIA Model Optimizer setup and recipes](docs/TRAINING.md#nvidia-model-optimizer) for larger models |
 | Run inference in PyTorch | [PyTorch examples by model](serving/README.md#pytorch) |
 | Replay the Fibonacci demo | [Qwen3.8-27B quick start](#pytorch-quick-start-for-qwen38-27b) |
