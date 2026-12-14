@@ -6,8 +6,8 @@ import hashlib
 
 def verify_request_runtime(srt_dir, profile, setup):
     tokenizer_manager = {
-        "qwen": "17fcb77d43feed1bbdc28acb0285aca8dd04b251a1b180fa139e46e90f959306",
-        "gemma": "31408cafa5ac9213f4ed7ca7fc83d1fbd4d913f035a1099a4f262d86bf03ff8b",
+        "qwen": "2a919a729573967c3f12a085a1b5b221ce237782f7e4db5cec23304e32d2ff2b",
+        "gemma": "2d6cf1bd9493f859ed6579c71d6d9c02210fa1ab7750bf0d0f6edb72ecae84a3",
     }
     files = {
         "entrypoints/http_server.py": "505accbf9f2c07ea2c6da78b3fd1d4b6a386dda1a659cd2d8208b5fce5234d24",

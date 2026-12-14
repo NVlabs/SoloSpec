@@ -73,7 +73,7 @@ python3 serving/diffusiongemma/check_sglang.py \
   --prompt 'What is 2 + 2? Answer only with the digit.'
 ```
 
-The chain and tree return HTTP 400 for a nonempty `logit_bias` or a positive minimum generation length. Ordinary autoregressive mode supports these controls. For sampled requests, the checker compares two runs on the same server. The chain and tree use different sampling algorithms and can return different text at the same seed. The request checker also verifies the tokenizer’s BOS ID and context limit. For the default launch, pass `--expected-bos-token-id 2 --expected-context-length 4096`. [Request-control checks](../sglang_qwen38/check_request_controls.py)
+The chain and tree return HTTP 400 for active token bias, minimum length, repetition penalties or constrained output grammars. For sampled requests, the checker compares two runs on the same server. The chain and tree use different sampling algorithms and can return different text at the same seed. The request checker also verifies the tokenizer’s BOS ID and context limit. For the default launch, pass `--expected-bos-token-id 2 --expected-context-length 4096`. [Request parameters and defaults](../README.md#request-controls) · [Request-control checks](../sglang_qwen38/check_request_controls.py)
 
 ### Long-prompt greedy comparison
 

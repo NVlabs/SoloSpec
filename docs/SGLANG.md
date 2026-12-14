@@ -6,7 +6,9 @@ Start with one request on an idle server. Collect a greedy trace from ordinary a
 
 Join scheduler and worker events by request ID and round. For each verifier call, compare the scorer’s parents with the active rows, positions and mask the verifier consumed. Confirm that the accepted path was committed. Include a branched tree and a forced rejection. A startup log establishes which scorer loaded. A per-round comparison establishes which tree ran.
 
-Repeat with a sampled request. Check token bias, minimum length, and a stop token inside an accepted block. Compare raw output IDs and the finish reason for limits before, at and after the stop. Test the native endpoint when a streaming proxy coalesces blocks. [Worked serving checks](../serving/sglang_qwen38/README.md#serve-qwen38-27b)
+Test each sampling control on a prompt where it changes ordinary AR output. Try a strong token bias, a repetition penalty and a grammar with a single valid answer. Check that unsupported settings return an error before streaming starts and that a valid request still works afterward. [Request-control examples](../serving/README.md#request-controls)
+
+Place a stop token inside an accepted block and compare the raw output IDs and finish reason for limits before, at and after the stop. Use the native endpoint when a streaming proxy coalesces blocks. [Worked serving checks](../serving/sglang_qwen38/README.md#serve-qwen38-27b)
 
 ## Profile draft, verify and commit
 

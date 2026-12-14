@@ -28,10 +28,10 @@ index 6eaddc5..57b27eb 100644
              if request.messages is not None:
                  token_ids = self._tokenize_chat_request(request)
 diff --git a/python/sglang/srt/managers/tokenizer_manager.py b/python/sglang/srt/managers/tokenizer_manager.py
-index 60b35ea..7d753c5 100644
+index 60b35ea..c88f889 100644
 --- a/python/sglang/srt/managers/tokenizer_manager.py
 +++ b/python/sglang/srt/managers/tokenizer_manager.py
-@@ -621,6 +621,23 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
+@@ -621,6 +621,35 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
          self.sampling_params_class = SamplingParams
          self.signal_handler_class = SignalHandler
  
@@ -46,6 +46,18 @@ index 60b35ea..7d753c5 100644
 +                unsupported.append("logit_bias")
 +            if values.get("min_new_tokens"):
 +                unsupported.append("min_new_tokens (min_tokens in the OpenAI API)")
++            for name, neutral in (
++                ("presence_penalty", 0),
++                ("frequency_penalty", 0),
++                ("repetition_penalty", 1),
++            ):
++                if values.get(name) not in (None, neutral):
++                    unsupported.append(name)
++            # These four native fields all select a per-token grammar mask.
++            # OpenAI constrained response formats and tool choices lower to them.
++            for name in ("regex", "ebnf", "json_schema", "structural_tag"):
++                if values.get(name) is not None:
++                    unsupported.append(name)
 +            if unsupported:
 +                raise ValueError(
 +                    "SoloSpec does not support " + ", ".join(unsupported)
@@ -55,7 +67,7 @@ index 60b35ea..7d753c5 100644
      async def generate_request(
          self,
          obj: Union[GenerateReqInput, EmbeddingReqInput],
-@@ -628,6 +645,9 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
+@@ -628,6 +657,9 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
      ):
          self.auto_create_handle_loop()
  

@@ -18,6 +18,20 @@ Use these guides to run SoloSpec in PyTorch, SGLang or vLLM.
 | Qwen3.8-27B | Two-pass, NVFP4 target | [Launch the server](sglang_qwen38/README.md#serve-qwen38-27b) · [Two-pass model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) |
 | Qwen3.8-27B | One-pass, NVFP4 target | [Run the engine with local weights](sglang_qwen38_onepass/README.md) |
 
+### Request controls
+
+The Qwen and DiffusionGemma SGLang servers reject the settings below with HTTP 400 before generation or streaming starts. Use ordinary autoregressive decoding for requests that need them.
+
+| Setting | Rejected values |
+| --- | --- |
+| `logit_bias` | Nonempty token-bias map |
+| `min_new_tokens` (`min_tokens` on the OpenAI API) | Positive minimum length |
+| `presence_penalty`, `frequency_penalty` | Values other than 0 |
+| `repetition_penalty` | Values other than 1 |
+| `regex`, `ebnf`, `json_schema`, `structural_tag` | A supplied grammar, including an OpenAI `response_format` or tool choice that produces one |
+
+Stop tokens, an empty bias map, neutral penalties and plain-text responses work with speculative decoding. [Live request checker](sglang_qwen38/check_request_controls.py)
+
 ## vLLM
 
 | Model | Configuration | Run it |

@@ -3,6 +3,7 @@
 """Check request controls on an idle SoloSpec or ordinary SGLang HTTP server."""
 import argparse
 import json
+import re
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -18,6 +19,17 @@ def call(url, route, payload=None):
             return reply.status, json.load(reply)
     except HTTPError as error:
         return error.code, error.read().decode(errors="replace")
+
+
+def solospec_rejection(reply, name):
+    if not isinstance(reply, str):
+        return False
+    try:
+        payload = json.loads(reply)
+        message = payload.get("error", payload)["message"]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+    return message.startswith("SoloSpec does not support ") and name in message
 
 
 def check(url, ordinary=False, expected_context_length=None, expected_bos_token_id=None):
@@ -60,31 +72,80 @@ def check(url, ordinary=False, expected_context_length=None, expected_bos_token_
     stop_at = ids.index(stop) + 1
     record("stop", "/generate", native({**greedy, "stop_token_ids": [stop]}), 200,
            lambda r: r["output_ids"] == ids[:stop_at] and r["meta_info"]["finish_reason"]["type"] == "stop")
-    record("neutral", "/generate", native({**greedy, "logit_bias": {}, "min_new_tokens": 0}), 200,
+    neutral = {"logit_bias": {}, "min_new_tokens": 0, "presence_penalty": 0,
+               "frequency_penalty": 0, "repetition_penalty": 1, "regex": None,
+               "ebnf": None, "json_schema": None, "structural_tag": None}
+    record("neutral", "/generate", native({**greedy, **neutral}), 200,
            lambda r: r["output_ids"] == plain["output_ids"])
 
     for name, extra in (("greedy_bias", {}), ("sampled_bias", {"temperature": 1, "top_k": 20, "top_p": 0.95})):
         params = {**greedy, **extra, "logit_bias": {"1000": 100}}
         record(name, "/generate", native(params), 200 if ordinary else 400,
-               (lambda r: r["output_ids"] == [1000] * 8) if ordinary else (lambda r: "logit_bias" in r))
+               (lambda r: r["output_ids"] == [1000] * 8) if ordinary else (lambda r: solospec_rejection(r, "logit_bias")))
     minimum = {**greedy, "min_new_tokens": 7, "stop_token_ids": [stop]}
     record("minimum", "/generate", native(minimum), 200 if ordinary else 400,
-           (lambda r: len(r["output_ids"]) >= 7) if ordinary else (lambda r: "min_new_tokens" in r))
+           (lambda r: len(r["output_ids"]) >= 7) if ordinary else (lambda r: solospec_rejection(r, "min_new_tokens")))
+
+    penalties = {"presence_penalty": 2, "frequency_penalty": 2, "repetition_penalty": 2}
+    penalty_prompts = {"presence_penalty": ("Once upon a time", 9),
+                       "frequency_penalty": ("Repeat ha repeatedly without any other words: ha ha ha ha ha ha", 6)}
+    penalty_prompts["repetition_penalty"] = penalty_prompts["frequency_penalty"]
+    references = {}
+    for name, value in penalties.items():
+        text, cap = penalty_prompts[name]
+        params = {"temperature": 0, "max_new_tokens": cap}
+        if ordinary and text not in references:
+            baseline = record(name + "_reference", "/generate", {"text": text, "sampling_params": params},
+                              200, lambda r: bool(r["output_ids"]))
+            references[text] = baseline.get("output_ids") if isinstance(baseline, dict) else None
+        record(name, "/generate", {"text": text, "sampling_params": {**params, name: value}}, 200 if ordinary else 400,
+               (lambda r: bool(r["output_ids"]) and r["output_ids"] != references[text]) if ordinary
+               else (lambda r, key=name: solospec_rejection(r, key)))
+
+    regex = "Z{1,3}"
+    record("regex", "/generate", native({**greedy, "regex": regex}), 200 if ordinary else 400,
+           (lambda r: re.fullmatch(regex, r["text"]) is not None) if ordinary else (lambda r: solospec_rejection(r, "regex")))
 
     if not ordinary:
         record("mixed_batch", "/generate", {"text": [prompt, prompt], "sampling_params": [greedy, minimum]}, 400,
-               lambda r: "min_new_tokens" in r)
+               lambda r: solospec_rejection(r, "min_new_tokens"))
         record("native_stream", "/generate", {**native(minimum), "stream": True}, 400,
-               lambda r: "min_new_tokens" in r)
+               lambda r: solospec_rejection(r, "min_new_tokens"))
+        json_schema = {"type": "object", "properties": {}}
+        tag = {"type": "structural_tag", "structures": [{"begin": "<x>", "schema": json_schema, "end": "</x>"}],
+               "triggers": ["<x>"]}
+        grammar = {"regex": regex, "ebnf": 'root ::= "Z"', "json_schema": json.dumps(json_schema),
+                   "structural_tag": json.dumps(tag)}
+        for name, value in grammar.items():
+            record("native_stream_" + name, "/generate", {**native({**greedy, name: value}), "stream": True}, 400,
+                   lambda r, key=name: solospec_rejection(r, key))
         _, models = call(url, "/v1/models")
         model = models["data"][0]["id"]
         for route, body in (("/v1/completions", {"prompt": prompt}),
                             ("/v1/chat/completions", {"messages": [{"role": "user", "content": prompt}]})):
+            openai = {"model": model, **body, "max_tokens": 8}
+            record(route + "_unconstrained", route, {**openai, "max_tokens": 2, "response_format": {"type": "text"}},
+                   200, lambda r: bool(r.get("choices")))
+            controls = [(key, {key: value}) for key, value in {"min_tokens": 7, "logit_bias": {"1000": 100},
+                                                              **penalties, "regex": regex, "ebnf": grammar["ebnf"]}.items()]
+            controls.extend([
+                ("json_schema", {"response_format": {"type": "json_object"}}),
+                ("json_schema", {"response_format": {"type": "json_schema", "json_schema": {"name": "x", "schema": json_schema}}}),
+                ("structural_tag", {"response_format": tag}),
+            ])
+            if route == "/v1/chat/completions":
+                tool = {"type": "function", "function": {"name": "answer", "parameters": json_schema}}
+                record("unconstrained_tool_choice", route, {**openai, "max_tokens": 2, "tool_choice": "none", "tools": [tool]},
+                       200, lambda r: bool(r.get("choices")))
+                controls.append(("json_schema", {"tool_choice": "required", "tools": [tool]}))
             for stream in (False, True):
-                for name, value in (("min_tokens", 7), ("logit_bias", {"1000": 100})):
-                    label = route + ("_stream_" if stream else "_nonstream_") + name
-                    payload = {"model": model, **body, "stream": stream, "max_tokens": 8, name: value}
-                    record(label, route, payload, 400, lambda r, name=name: name in r)
+                for name, field in controls:
+                    key = next(iter(field))
+                    if key == "response_format":
+                        key += "_" + field[key]["type"]
+                    label = route + ("_stream_" if stream else "_nonstream_") + key
+                    record(label, route, {**openai, "stream": stream, **field}, 400,
+                           lambda r, name=name: solospec_rejection(r, name))
 
     if expected_context_length is not None or expected_bos_token_id is not None:
         tokenizations = {}
@@ -101,6 +162,9 @@ def check(url, ordinary=False, expected_context_length=None, expected_bos_token_
             records["tokenize_bos"] = {"passed": matched, "plain_ids": plain_ids, "with_bos": with_bos}
             if not matched:
                 failures.append("tokenize_bos")
+        record("tokenize_chat", "/v1/tokenize", {"messages": [{"role": "user", "content": prompt}]}, 200,
+               lambda r: r["count"] == len(r["tokens"]) > len(tokenizations[False]["tokens"])
+               and (expected_context_length is None or r["max_model_len"] == expected_context_length))
     record("healthy_after_controls", "/generate", native(greedy), 200, lambda r: r["output_ids"] == plain["output_ids"])
     record("healthy_stream", "/generate", {**native({"temperature": 0, "max_new_tokens": 2}), "stream": True},
            200, lambda chunks: bool(chunks) and all("output_ids" in chunk for chunk in chunks))
