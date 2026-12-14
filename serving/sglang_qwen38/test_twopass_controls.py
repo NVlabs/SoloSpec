@@ -70,6 +70,27 @@ class TwoPassControlsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sampling_seed"):
             self.validate(self.request(text="a", sampling_params={}))
 
+    def test_anthropic_modes_return_the_same_invalid_request_envelope(self):
+        from sglang.srt.entrypoints.anthropic.serving import AnthropicServing
+
+        adapted = self.request(text="a", sampling_params={"temperature": 1, "top_k": 65})
+        upstream = Mock(tokenizer_manager=self.manager)
+        upstream._validate_request.return_value = None
+        upstream._convert_to_internal_request.return_value = (adapted, None)
+        serving = object.__new__(AnthropicServing)
+        serving.openai_serving_chat = upstream
+        for handler in (serving._handle_non_streaming, serving._handle_streaming):
+            with self.subTest(handler=handler.__name__):
+                reply = asyncio.run(handler(None, None, None))
+                self.assertEqual(reply.status_code, 400)
+                body = json.loads(reply.body)
+                self.assertEqual(body["type"], "error")
+                self.assertEqual(body["error"]["type"], "invalid_request_error")
+                self.assertIn("top_k=65", body["error"]["message"])
+        upstream._handle_non_streaming_request.assert_not_called()
+        self.manager.server_args.dllm_algorithm = None
+        self.assertIsNone(serving._qwen_sampling_error(adapted))
+
     def test_ollama_forwards_only_the_active_profiles_controls(self):
         from sglang.srt.entrypoints.ollama.serving import OllamaServing
 

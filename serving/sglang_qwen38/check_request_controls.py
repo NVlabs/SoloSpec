@@ -23,13 +23,16 @@ def call(url, route, payload=None):
         return error.code, error.read().decode(errors="replace")
 
 
-def solospec_rejection(reply, name):
+def solospec_rejection(reply, name, *, anthropic=False):
     if not isinstance(reply, str):
         return False
     try:
         payload = json.loads(reply)
         error = payload.get("error", payload)
         message = error if isinstance(error, str) else error["message"]
+        if anthropic and (payload.get("type") != "error" or not isinstance(error, dict)
+                          or error.get("type") != "invalid_request_error"):
+            return False
     except (AttributeError, KeyError, TypeError, ValueError):
         return False
     if name == "sampling_seed":
@@ -191,7 +194,7 @@ def check(url, ordinary=False, expected_context_length=None, expected_bos_token_
             for stream in (False, True):
                 messages = {**chat, "temperature": 1, "max_tokens": 8, "stream": stream}
                 record(f"/v1/messages_{stream}_top_k", "/v1/messages", {**messages, "top_k": 65}, 400,
-                       lambda r: solospec_rejection(r, "top_k"))
+                       lambda r: solospec_rejection(r, "top_k", anthropic=True))
                 record(f"/v1/messages_{stream}_valid", "/v1/messages", {**messages, "top_k": 64}, 200,
                        (lambda chunks: any(c.get("type") == "message_stop" for c in chunks)) if stream
                        else (lambda r: r.get("type") == "message" and bool(r.get("content"))))

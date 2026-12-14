@@ -1,19 +1,42 @@
 diff --git a/python/sglang/srt/entrypoints/anthropic/serving.py b/python/sglang/srt/entrypoints/anthropic/serving.py
-index d846142..95914e1 100644
+index d846142..c4db8fd 100644
 --- a/python/sglang/srt/entrypoints/anthropic/serving.py
 +++ b/python/sglang/srt/entrypoints/anthropic/serving.py
-@@ -797,6 +797,15 @@ class AnthropicServing:
-                 exception_name=type(e).__name__,
-             )
+@@ -707,6 +707,17 @@ class AnthropicServing:
  
-+        manager = self.openai_serving_chat.tokenizer_manager
-+        if manager.uses_qwen_two_pass_sampling:
+         return chat_request
+ 
++    def _qwen_sampling_error(self, adapted_request) -> Optional[JSONResponse]:
++        manager = getattr(self.openai_serving_chat, "tokenizer_manager", None)
++        if getattr(manager, "uses_qwen_two_pass_sampling", False):
 +            try:
 +                manager.validate_solospec_sampling(adapted_request)
 +            except ValueError as e:
 +                return self._error_response(
 +                    status_code=400, error_type="invalid_request_error", message=str(e)
 +                )
++        return None
++
+     async def _handle_non_streaming(
+         self,
+         chat_request: ChatCompletionRequest,
+@@ -737,6 +748,9 @@ class AnthropicServing:
+             )
+             adapted_request.received_time = received_time
+ 
++            error = self._qwen_sampling_error(adapted_request)
++            if error is not None:
++                return error
+             # Get response from OpenAI handler
+             response = await self.openai_serving_chat._handle_non_streaming_request(
+                 adapted_request, processed_request, raw_request
+@@ -797,6 +811,10 @@ class AnthropicServing:
+                 exception_name=type(e).__name__,
+             )
+ 
++        error = self._qwen_sampling_error(adapted_request)
++        if error is not None:
++            return error
 +
          return StreamingResponse(
              self._generate_anthropic_stream(
