@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Reference LiteTree scorer for the packed Qwen one-pass checkpoint."""
+"""Reference LiteTree scorer for packed one-pass Qwen decoding."""
 
 import math
 
