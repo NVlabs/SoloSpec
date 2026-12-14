@@ -19,7 +19,7 @@ index d846142..95914e1 100644
              self._generate_anthropic_stream(
                  adapted_request,
 diff --git a/python/sglang/srt/entrypoints/ollama/serving.py b/python/sglang/srt/entrypoints/ollama/serving.py
-index 786ff43..227eb98 100644
+index 786ff43..258f936 100644
 --- a/python/sglang/srt/entrypoints/ollama/serving.py
 +++ b/python/sglang/srt/entrypoints/ollama/serving.py
 @@ -11,7 +11,7 @@ from typing import AsyncIterator, Union
@@ -64,8 +64,18 @@ index 786ff43..227eb98 100644
          """Handle /api/chat endpoint."""
          model_name = self.tokenizer_manager.served_model_name
  
-@@ -83,15 +98,9 @@ class OllamaServing:
+@@ -77,21 +92,19 @@ class OllamaServing:
+         ]
+ 
+         # Apply chat template using tokenizer
++        template_options = {}
++        if self.tokenizer_manager.uses_qwen_two_pass_sampling:
++            template_options["return_dict"] = False
+         prompt_ids = self.tokenizer_manager.tokenizer.apply_chat_template(
+             messages,
+             tokenize=True,
              add_generation_prompt=True,
++            **template_options,
          )
  
 -        # Convert options to sampling params
@@ -83,7 +93,40 @@ index 786ff43..227eb98 100644
  
          if request.stream:
              return await self._stream_chat_response(
-@@ -172,7 +181,7 @@ class OllamaServing:
+@@ -146,6 +159,15 @@ class OllamaServing:
+                 delta = text[len(previous_text) :]
+                 previous_text = text
+ 
++                # A completed SGLang chunk can still carry the last text delta.
++                if not is_done or (delta and self.tokenizer_manager.uses_qwen_two_pass_sampling):
++                    response = OllamaChatStreamResponse(
++                        model=model_name,
++                        created_at=self._get_timestamp(),
++                        message=OllamaMessage(role="assistant", content=delta),
++                        done=False,
++                    )
++                    yield orjson.dumps(response.model_dump()) + b"\n"
+                 if is_done:
+                     # Final chunk
+                     response = OllamaChatStreamResponse(
+@@ -155,15 +177,7 @@ class OllamaServing:
+                         done=True,
+                         done_reason="stop",
+                     )
+-                else:
+-                    response = OllamaChatStreamResponse(
+-                        model=model_name,
+-                        created_at=self._get_timestamp(),
+-                        message=OllamaMessage(role="assistant", content=delta),
+-                        done=False,
+-                    )
+-
+-                yield orjson.dumps(response.model_dump()) + b"\n"
++                    yield orjson.dumps(response.model_dump()) + b"\n"
+ 
+         return StreamingResponse(
+             generate_stream(),
+@@ -172,7 +186,7 @@ class OllamaServing:
  
      async def handle_generate(
          self, request: OllamaGenerateRequest, raw_request: Request
@@ -92,7 +135,7 @@ index 786ff43..227eb98 100644
          """Handle /api/generate endpoint."""
          model_name = self.tokenizer_manager.served_model_name
  
-@@ -181,6 +190,10 @@ class OllamaServing:
+@@ -181,6 +195,10 @@ class OllamaServing:
          if request.system:
              prompt = f"{request.system}\n\n{prompt}"
  
@@ -103,7 +146,7 @@ index 786ff43..227eb98 100644
          # Handle empty prompt - Ollama CLI sends empty requests on initialization
          if not prompt or not prompt.strip():
              empty_response = OllamaGenerateResponse(
-@@ -201,16 +214,6 @@ class OllamaServing:
+@@ -201,16 +219,6 @@ class OllamaServing:
                  )
              return empty_response
  
@@ -120,6 +163,39 @@ index 786ff43..227eb98 100644
          if request.stream:
              return await self._stream_generate_response(
                  gen_request, raw_request, model_name
+@@ -263,23 +271,23 @@ class OllamaServing:
+                 delta = text[len(previous_text) :]
+                 previous_text = text
+ 
+-                if is_done:
++                if not is_done or (delta and self.tokenizer_manager.uses_qwen_two_pass_sampling):
+                     response = OllamaGenerateStreamResponse(
+                         model=model_name,
+                         created_at=self._get_timestamp(),
+-                        response="",
+-                        done=True,
+-                        done_reason="stop",
++                        response=delta,
++                        done=False,
+                     )
+-                else:
++                    yield orjson.dumps(response.model_dump()) + b"\n"
++                if is_done:
+                     response = OllamaGenerateStreamResponse(
+                         model=model_name,
+                         created_at=self._get_timestamp(),
+-                        response=delta,
+-                        done=False,
++                        response="",
++                        done=True,
++                        done_reason="stop",
+                     )
+-
+-                yield orjson.dumps(response.model_dump()) + b"\n"
++                    yield orjson.dumps(response.model_dump()) + b"\n"
+ 
+         return StreamingResponse(
+             generate_stream(),
 diff --git a/python/sglang/srt/entrypoints/openai/serving_responses.py b/python/sglang/srt/entrypoints/openai/serving_responses.py
 index 973123d..4a60563 100644
 --- a/python/sglang/srt/entrypoints/openai/serving_responses.py

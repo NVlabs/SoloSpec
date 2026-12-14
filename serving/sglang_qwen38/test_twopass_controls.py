@@ -4,6 +4,7 @@
 
 import asyncio
 import importlib.util
+import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -78,6 +79,39 @@ class TwoPassControlsTest(unittest.TestCase):
         self.assertEqual(adapted.sampling_params, {"sampling_seed": 1, "top_k": 64, "min_p": 0, "max_new_tokens": 8})
         self.manager.server_args.dllm_algorithm = None
         self.assertEqual(handler._convert_options_to_sampling_params(options), {"seed": 1, "top_k": 64, "max_new_tokens": 8})
+
+    def test_ollama_streams_terminal_text_and_passes_chat_token_ids(self):
+        from sglang.srt.entrypoints.ollama.protocol import OllamaChatRequest, OllamaGenerateRequest
+        from sglang.srt.entrypoints.ollama.serving import OllamaServing
+
+        self.manager.served_model_name = "qwen"
+        self.manager.tokenizer = Mock()
+        self.manager.tokenizer.apply_chat_template.side_effect = (
+            lambda messages, **options: [10, 20] if options.get("return_dict") is False else {"input_ids": [10, 20]}
+        )
+
+        async def generate(req, raw_request):
+            if req.text is None:
+                self.assertEqual(req.input_ids, [10, 20])
+            self.assertEqual(req.sampling_params["sampling_seed"], 1)
+            yield {"text": "pre", "meta_info": {"finish_reason": None}}
+            yield {"text": "prefix", "meta_info": {"finish_reason": {"type": "length"}}}
+
+        self.manager.generate_request = generate
+        handler = OllamaServing(self.manager)
+        options = {"model": "qwen", "stream": True, "options": {"seed": 1, "top_k": 64}}
+
+        async def collect(call, request):
+            response = await call(request, None)
+            chunks = [json.loads(line) async for line in response.body_iterator]
+            return [(c["response"] if "response" in c else c["message"]["content"], c["done"]) for c in chunks]
+
+        for call, request in (
+            (handler.handle_generate, OllamaGenerateRequest(prompt="a", **options)),
+            (handler.handle_chat, OllamaChatRequest(messages=[{"role": "user", "content": "a"}], **options)),
+        ):
+            with self.subTest(route=call.__name__):
+                self.assertEqual(asyncio.run(collect(call, request)), [("pre", False), ("fix", False), ("", True)])
 
     def test_batch_rejected_before_normalization_or_dispatch(self):
         self.manager.auto_create_handle_loop = Mock()

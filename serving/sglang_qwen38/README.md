@@ -39,7 +39,7 @@ Run these checks against an idle server. Each one prints the generated text and 
 
 To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The checker places a stop token inside a verified block and tries output limits just before, at and after the token. A stop before the limit must return `stop` with the requested ID. Reaching the limit returns `length`. Use `--prompt` to test another prompt.
 
-For sampled requests, omitting the seed draws a fresh seed for each request. Set `sampling_seed` on the native API or `seed` on OpenAI completions and chat completions to repeat a run on the same server. Results can vary across server launches.
+Omit the seed for a fresh sample. To repeat a run on the same server, pass a signed 64-bit integer as native `sampling_seed`, OpenAI completion or chat `seed`, or Ollama `options.seed`. Results can vary across server launches.
 
 Use `min_p=0` and `top_k` from 1 to 64, or `top_k=-1` for the full vocabulary. The server returns HTTP 400 before generation for nonzero `min_p` or `64 < top_k < vocab_size`. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. Run `python3 check_request_controls.py --qwen-two-pass` to test these limits. [Other request controls](../README.md#request-controls)
 

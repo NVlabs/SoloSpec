@@ -18,7 +18,7 @@ def verify_request_runtime(srt_dir, profile, setup):
     if profile == "qwen-two-pass":
         files.update({
             "entrypoints/anthropic/serving.py": "8da692ed198df885d0dec56c9b648bbf300e71f6a5690ecced2cf2e52eb49409",
-            "entrypoints/ollama/serving.py": "0b2f930585fbfb2b7d2c8a1838c7556a4f6b56652b4049ae10fdecc24b005ef8",
+            "entrypoints/ollama/serving.py": "a8aedb1502a7c7971c881c6ac4ddd831ebc0ff16520931af2237eb53722ac40b",
             "entrypoints/openai/serving_responses.py": "9deb0e91fc22dd9089e963826587ee4e843ab117a4c0de0863a1b250f8264554",
             "dllm/algorithm/linear_spec.py": "e8cb392fa8fc86ea0fcaaea1de957c79abf8ab709ba306da62af8da20f07e8f3",
             "layers/hedge_accept.py": "a235635f7f9a73aa5c7ffd4bc9437f2f76816998ef5d4279887a4ec365e29e7c",

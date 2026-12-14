@@ -37,6 +37,10 @@ def solospec_rejection(reply, name):
     return message.startswith("SoloSpec does not support ") and name in message
 
 
+def ollama_text(reply):
+    return reply["response"] if "response" in reply else reply["message"]["content"]
+
+
 def check(url, ordinary=False, expected_context_length=None, expected_bos_token_id=None, qwen_two_pass=False):
     records = {}
     failures = []
@@ -183,6 +187,7 @@ def check(url, ordinary=False, expected_context_length=None, expected_bos_token_
                            lambda r, name=name: solospec_rejection(r, name))
 
             chat = {"model": model, "messages": [{"role": "user", "content": prompt}]}
+            ollama_references = {}
             for stream in (False, True):
                 messages = {**chat, "temperature": 1, "max_tokens": 8, "stream": stream}
                 record(f"/v1/messages_{stream}_top_k", "/v1/messages", {**messages, "top_k": 65}, 400,
@@ -196,9 +201,16 @@ def check(url, ordinary=False, expected_context_length=None, expected_bos_token_
                                                ("sampling_seed", "seed", 2**63)):
                         record(f"{route}_{stream}_{field}", route, {**body, "stream": stream, "options": {**options, field: value}},
                                400, lambda r, name=name: solospec_rejection(r, name))
-                    record(f"{route}_{stream}_valid", route, {**body, "stream": stream, "options": options},
-                           200, (lambda chunks: bool(chunks) and chunks[-1].get("done") is True) if stream
-                           else (lambda r: r.get("done") is True and r.get("eval_count", 0) > 0))
+                    label = f"{route}_{stream}_valid"
+                    payload = {**body, "stream": stream, "options": options}
+                    if stream:
+                        record(label, route, payload, 200, lambda chunks: bool(chunks) and chunks[-1].get("done") is True
+                               and "".join(ollama_text(c) for c in chunks) == ollama_references.get(route))
+                    else:
+                        reply = record(label, route, payload, 200, lambda r: r.get("done") is True
+                                       and r.get("eval_count", 0) > 0 and bool(ollama_text(r)))
+                        if label not in failures:
+                            ollama_references[route] = ollama_text(reply)
 
     if expected_context_length is not None or expected_bos_token_id is not None:
         tokenizations = {}
