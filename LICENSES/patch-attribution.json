@@ -1427,5 +1427,46 @@
     "change": "modified",
     "nvidia_changes_license": "Apache-2.0",
     "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-twopass-controls.patch",
+    "path": "python/sglang/srt/entrypoints/anthropic/serving.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-twopass-controls.patch",
+    "path": "python/sglang/srt/entrypoints/ollama/serving.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
+  },
+  {
+    "patch": "sglang-qwen-twopass-controls.patch",
+    "path": "python/sglang/srt/entrypoints/openai/serving_responses.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# SPDX-License-Identifier: Apache-2.0",
+      "# Adapted from vLLM's OpenAIServingResponses"
+    ]
+  },
+  {
+    "patch": "sglang-qwen-twopass-controls.patch",
+    "path": "python/sglang/srt/managers/tokenizer_manager.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": [
+      "# Copyright 2023-2024 SGLang Team",
+      "# Licensed under the Apache License, Version 2.0 (the \"License\");"
+    ]
+  },
+  {
+    "patch": "sglang-qwen-twopass-seed-kernel.patch",
+    "path": "python/sglang/srt/layers/hedge_accept.py",
+    "change": "modified",
+    "nvidia_changes_license": "Apache-2.0",
+    "upstream_notices": []
   }
 ]

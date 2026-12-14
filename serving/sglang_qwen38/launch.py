@@ -57,7 +57,7 @@ def main():
     scheduler = sglang / "python/sglang/srt/dllm/mixin/scheduler.py"
     if not scheduler.is_file() or hashlib.sha256(scheduler.read_bytes()).hexdigest() != SCHEDULER_SHA256:
         parser.error(f"Expected the corrected block-stop scheduler at {scheduler}. Run {setup} and relaunch.")
-    verify_request_runtime(sglang / "python/sglang/srt", "qwen", setup)
+    verify_request_runtime(sglang / "python/sglang/srt", "qwen-two-pass", setup)
 
     from huggingface_hub import constants, snapshot_download
     from solospec.litetree_head import file_sha256, resolve_pair

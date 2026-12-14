@@ -25,7 +25,7 @@ python3 launch.py --runtime "$PWD/runtime" --output "$PWD/run"
 
 The launcher downloads and verifies `nvidia/Qwen3.8-27B-SoloSpec` at `2e1c77c5e46b2553cb15bafde6ea8a33852eb879` and `nvidia/Qwen3.8-27B-NVFP4` at `482ca0f3832238542f8f5295dde86b5f22711d80`. The first launch compiles the kernels. To use local weights, pass the adapter and LiteTree head directory to `--pair` and the target directory to `--model-dir`. With a Hub ID, `--revision` selects the checkpoint revision. [Checkpoint files](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main) · [NVFP4 target](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4/tree/482ca0f3832238542f8f5295dde86b5f22711d80)
 
-Rerun the same setup command to upgrade an existing Qwen runtime. The launcher checks the digest of the scheduler that handles stop tokens inside verified blocks and prints the upgrade command if it differs.
+Rerun the same setup command to upgrade an existing Qwen runtime. The launcher checks the installed request handler, sampler and scheduler and prints the upgrade command if a file differs.
 
 Once the server is ready, run `docker exec -it solospec-qwen38 bash` from a second host terminal. In that shell, send a greedy request and a seeded sampling request.
 
@@ -39,7 +39,9 @@ Run these checks against an idle server. Each one prints the generated text and 
 
 To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The checker places a stop token inside a verified block and tries output limits just before, at and after the token. A stop before the limit must return `stop` with the requested ID. Reaching the limit returns `length`. Use `--prompt` to test another prompt.
 
-For sampled requests, omitting the seed draws a fresh seed for each request. Set `sampling_seed` on the native API or `seed` on the OpenAI-compatible API to repeat a run on the same server. Results can vary across server launches. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. The SoloSpec route returns HTTP 400 for active token bias, minimum length, repetition penalties or constrained output grammars. [Request parameters and defaults](../README.md#request-controls) · [Request-control checks](check_request_controls.py)
+Omit the seed for a fresh sample. To repeat a run on the same server, pass a signed 64-bit integer as native `sampling_seed`, OpenAI completion or chat `seed`, or Ollama `options.seed`. Results can vary across server launches.
+
+Use `min_p=0` and `top_k` from 1 to 64, or `top_k=-1` for the full vocabulary. The server returns HTTP 400 before generation for nonzero `min_p` or `64 < top_k < vocab_size`. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. Run `python3 check_request_controls.py --qwen-two-pass` to test these limits. [Other request controls](../README.md#request-controls)
 
 ### GB200 coding benchmark
 
