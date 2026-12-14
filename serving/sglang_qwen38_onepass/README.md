@@ -25,7 +25,7 @@ python3 serving/sglang_qwen38_onepass/check_onepass.py --stats "$PWD/onepass-run
 
 The checker compares each streamed block with the matching request ID in the trace. It prints the generated text, the number of packed forwards and the number of verified trees with multiple children at a node. The initial block starts from the pending target token and an empty proposal. The live drafter rows in that forward supply the first learned tree for the following block.
 
-The initial token and each verified token use the target sampler’s joint top-k and top-p rule. A nonempty `logit_bias` or a positive minimum generation length returns HTTP 400 in SoloSpec mode. [SGLang target sampler](https://github.com/sgl-project/sglang/blob/fec613184480bd6fc5bfc9967bfb24a6125f684c/python/sglang/srt/layers/sampler.py#L255-L262) · [Request-control checks](../sglang_qwen38/check_request_controls.py)
+At positive temperature, the initial token and each verifier token use ordinary SGLang’s joint top-k and top-p rule. A nonempty `logit_bias` or a positive minimum generation length returns HTTP 400 in SoloSpec mode. [SGLang target sampler](https://github.com/sgl-project/sglang/blob/fec613184480bd6fc5bfc9967bfb24a6125f684c/python/sglang/srt/layers/sampler.py#L255-L262) · [Request-control checks](../sglang_qwen38/check_request_controls.py)
 
 ## Packed forward
 

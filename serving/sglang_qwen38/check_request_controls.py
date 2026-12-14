@@ -20,7 +20,7 @@ def call(url, route, payload=None):
         return error.code, error.read().decode(errors="replace")
 
 
-def check(url, ordinary=False, expected_context_length=None):
+def check(url, ordinary=False, expected_context_length=None, expected_bos_token_id=None):
     records = {}
     failures = []
     prompt = "Complete the sequence: one, two, three,"
@@ -28,14 +28,19 @@ def check(url, ordinary=False, expected_context_length=None):
 
     def record(name, route, payload, status, accepts):
         actual, reply = call(url, route, payload)
-        passed = actual == status and accepts(reply)
-        data = {"status": actual, "passed": passed}
+        data = {"status": actual}
+        try:
+            passed = actual == status and accepts(reply)
+        except (AttributeError, IndexError, KeyError, TypeError) as exc:
+            data["unexpected_response"] = str(exc)
+            passed = False
+        data["passed"] = passed
         if isinstance(reply, dict):
             if "output_ids" in reply:
                 data["ids"] = reply["output_ids"]
-                data["finish"] = reply["meta_info"]["finish_reason"]
+                data["finish"] = reply.get("meta_info", {}).get("finish_reason")
             elif "tokens" in reply:
-                data.update(count=reply["count"], max_model_len=reply["max_model_len"])
+                data.update(count=reply.get("count"), max_model_len=reply.get("max_model_len"))
         elif isinstance(reply, str):
             data["error"] = reply
         if not passed:
@@ -50,9 +55,11 @@ def check(url, ordinary=False, expected_context_length=None):
                    lambda r: len(r.get("output_ids", [])) == 8)
     if "plain" in failures:
         return {"checks": records, "failed": failures}
-    stop = plain["output_ids"][1]
+    ids = plain["output_ids"]
+    stop = ids[1]
+    stop_at = ids.index(stop) + 1
     record("stop", "/generate", native({**greedy, "stop_token_ids": [stop]}), 200,
-           lambda r: r["output_ids"] == plain["output_ids"][:2] and r["meta_info"]["finish_reason"]["type"] == "stop")
+           lambda r: r["output_ids"] == ids[:stop_at] and r["meta_info"]["finish_reason"]["type"] == "stop")
     record("neutral", "/generate", native({**greedy, "logit_bias": {}, "min_new_tokens": 0}), 200,
            lambda r: r["output_ids"] == plain["output_ids"])
 
@@ -79,10 +86,21 @@ def check(url, ordinary=False, expected_context_length=None):
                     payload = {"model": model, **body, "stream": stream, "max_tokens": 8, name: value}
                     record(label, route, payload, 400, lambda r, name=name: name in r)
 
-    if expected_context_length is not None:
-        for with_special in (True, False):
-            record(f"tokenize_special_{with_special}", "/v1/tokenize", {"prompt": prompt, "add_special_tokens": with_special},
-                   200, lambda r: r["count"] == len(r["tokens"]) > 0 and r["max_model_len"] == expected_context_length)
+    if expected_context_length is not None or expected_bos_token_id is not None:
+        tokenizations = {}
+        for with_special in (False, True):
+            tokenizations[with_special] = record(
+                f"tokenize_special_{with_special}", "/v1/tokenize", {"prompt": prompt, "add_special_tokens": with_special},
+                200, lambda r: r["count"] == len(r["tokens"]) > 0
+                and (expected_context_length is None or r["max_model_len"] == expected_context_length),
+            )
+        if expected_bos_token_id is not None:
+            plain_ids = tokenizations[False].get("tokens", []) if isinstance(tokenizations[False], dict) else []
+            with_bos = tokenizations[True].get("tokens", []) if isinstance(tokenizations[True], dict) else []
+            matched = bool(plain_ids) and expected_bos_token_id not in plain_ids and with_bos == [expected_bos_token_id, *plain_ids]
+            records["tokenize_bos"] = {"passed": matched, "plain_ids": plain_ids, "with_bos": with_bos}
+            if not matched:
+                failures.append("tokenize_bos")
     record("healthy_after_controls", "/generate", native(greedy), 200, lambda r: r["output_ids"] == plain["output_ids"])
     record("healthy_stream", "/generate", {**native({"temperature": 0, "max_new_tokens": 2}), "stream": True},
            200, lambda chunks: bool(chunks) and all("output_ids" in chunk for chunk in chunks))
@@ -94,8 +112,9 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:30000")
     parser.add_argument("--ordinary", action="store_true", help="Check ordinary autoregressive generation.")
     parser.add_argument("--expected-context-length", type=int, help="Also check /v1/tokenize against this server limit.")
+    parser.add_argument("--expected-bos-token-id", type=int, help="Check that tokenization prepends this BOS ID exactly once.")
     args = parser.parse_args()
-    result = check(args.url, args.ordinary, args.expected_context_length)
+    result = check(args.url, args.ordinary, args.expected_context_length, args.expected_bos_token_id)
     print(json.dumps(result, indent=2))
     raise SystemExit(bool(result["failed"]))
 

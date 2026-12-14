@@ -6,7 +6,7 @@ import hashlib
 
 def verify_request_runtime(srt_dir, profile, setup):
     tokenizer_manager = {
-        "qwen": "5d52e0411ae5e1ee22ba4390f9dbabdf4217ca02fbebe813607f0ed5365f5165",
+        "qwen": "17fcb77d43feed1bbdc28acb0285aca8dd04b251a1b180fa139e46e90f959306",
         "gemma": "31408cafa5ac9213f4ed7ca7fc83d1fbd4d913f035a1099a4f262d86bf03ff8b",
     }
     files = {

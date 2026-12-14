@@ -39,7 +39,7 @@ Run these checks against an idle server. Each one prints the generated text and 
 
 To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The checker places a stop token inside a verified block and tries output limits just before, at and after the token. A stop before the limit must return `stop` with the requested ID. Reaching the limit returns `length`. Use `--prompt` to test another prompt.
 
-For sampled requests, omitting the seed draws a fresh seed for each request. Set `sampling_seed` on the native API or `seed` on the OpenAI-compatible API to repeat a run on the same server. Results can vary across server launches. The SoloSpec route returns HTTP 400 for a nonempty `logit_bias` or a positive minimum generation length. [Request-control checks](check_request_controls.py)
+For sampled requests, omitting the seed draws a fresh seed for each request. Set `sampling_seed` on the native API or `seed` on the OpenAI-compatible API to repeat a run on the same server. Results can vary across server launches. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. The SoloSpec route returns HTTP 400 for a nonempty `logit_bias` or a positive minimum generation length. [Request-control checks](check_request_controls.py)
 
 ### GB200 coding benchmark
 

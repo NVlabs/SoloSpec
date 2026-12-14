@@ -3,7 +3,6 @@
 """Exercise request admission with the pinned Qwen SGLang runtime on PYTHONPATH."""
 
 import importlib.util
-import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -20,9 +19,6 @@ class RequestSeedTest(unittest.TestCase):
         self.params = SamplingParams
         self.assign = TokenizerManager._assign_dllm_sampling_seed
         self.manager = SimpleNamespace(server_args=SimpleNamespace(dllm_algorithm="LinearSpec"))
-        env = patch.dict(os.environ, {"SGLANG_DLLM_DETERMINISTIC_SAMPLING": "1"})
-        env.start()
-        self.addCleanup(env.stop)
 
     def request(self, params):
         req = Mock(spec=self.request_type)
@@ -39,6 +35,13 @@ class RequestSeedTest(unittest.TestCase):
         self.assertEqual(first.sampling_params.sampling_seed, 13)
         self.assertEqual(second.sampling_params.sampling_seed, 29)
         self.assertIsNone(shared.sampling_seed)
+
+    def test_disabling_deterministic_batch_tensors_preserves_request_seeding(self):
+        with patch.dict("os.environ", {"SGLANG_DLLM_DETERMINISTIC_SAMPLING": "0"}):
+            req = self.request(self.params(temperature=0.8))
+            self.assign(self.manager, req)
+            self.assertIsInstance(req.sampling_params.sampling_seed, int)
+            self.assertLess(req.sampling_params.sampling_seed, 1 << 63)
 
     def test_explicit_seeds_greedy_and_ordinary_ar(self):
         for seed in (0, 42, 1234):

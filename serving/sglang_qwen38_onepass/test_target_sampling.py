@@ -77,6 +77,29 @@ class TargetSamplingTest(unittest.TestCase):
             walks.add((tuple(path), bonus))
         self.assertEqual(walks, {((0, 1, 3), 5), ((0, 2, 4), 6)})
 
+    def test_sampled_mask_is_a_bonus_at_the_last_real_node(self):
+        from head import MASK_ID
+        from sglang.srt.layers.tree_accept import allocate_tree_accept, tree_accept_out
+
+        device = torch.device("cuda:0")
+        tokens = torch.full((32,), MASK_ID, dtype=torch.long, device=device)
+        tokens[0] = 72
+        parents = torch.zeros(32, dtype=torch.int32, device=device)
+        parents[0] = -1
+        logits = torch.full((32, MASK_ID + 1), -100.0, device=device)
+        logits[:, MASK_ID] = 0
+        for live in (1, 2):
+            with self.subTest(live=live):
+                if live == 2:
+                    tokens[1] = 83
+                    parents[2:] = 1
+                    logits[0, MASK_ID], logits[0, 83] = -100, 0
+                preds = self.compare(logits, 2, 0.95)
+                committed, permutation, carry, meta = allocate_tree_accept(32, device)
+                tree_accept_out(preds, tokens, parents, committed, permutation, carry, meta, live, -1)
+                self.assertEqual(meta[:2].tolist(), [live, MASK_ID])
+                self.assertEqual(permutation[:live].tolist(), list(range(live)))
+
 
 if __name__ == "__main__":
     unittest.main()

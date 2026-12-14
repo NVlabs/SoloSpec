@@ -23,7 +23,7 @@ index 22c0427..44c9870 100644
      def _hedge_update_seed(self, model_runner, forward_batch):
          seed = self._hedge_seed_of(model_runner, forward_batch)
 diff --git a/python/sglang/srt/managers/tokenizer_manager.py b/python/sglang/srt/managers/tokenizer_manager.py
-index 60b35ea..7804c61 100644
+index 60b35ea..d438abc 100644
 --- a/python/sglang/srt/managers/tokenizer_manager.py
 +++ b/python/sglang/srt/managers/tokenizer_manager.py
 @@ -22,6 +22,7 @@ import json
@@ -34,14 +34,13 @@ index 60b35ea..7804c61 100644
  import signal
  import socket
  import sys
-@@ -1364,10 +1365,25 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
+@@ -1364,10 +1365,24 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
              )
          )
  
 +    def _assign_dllm_sampling_seed(self, tokenized_obj):
 +        if (
 +            self.server_args.dllm_algorithm == "LinearSpec"
-+            and os.environ.get("SGLANG_DLLM_DETERMINISTIC_SAMPLING") == "1"
 +            and isinstance(tokenized_obj, TokenizedGenerateReqInput)
 +            and tokenized_obj.sampling_params.top_k > 1
 +            and tokenized_obj.sampling_params.sampling_seed is None
@@ -60,7 +59,7 @@ index 60b35ea..7804c61 100644
          tokenized_obj.time_stats.set_api_server_dispatch_time()
          tokenized_obj = wrap_shm_features(tokenized_obj)
          time_stats = tokenized_obj.time_stats
-@@ -1386,6 +1402,7 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
+@@ -1386,6 +1401,7 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
          set_time_batch(tokenized_objs, "set_api_server_dispatch_time")
          time_stats = [tokenized_obj.time_stats for tokenized_obj in tokenized_objs]
          for tokenized_obj in tokenized_objs:

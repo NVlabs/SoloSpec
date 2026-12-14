@@ -14,7 +14,7 @@ Read top-down:
   3. Slots          persistent decoding slots; a finished slot is refilled with a new prompt
   4. Draft pass     LoRA on, bidirectional within the block, inputs = the carry or mask tokens
   5. Verify pass    LoRA off, causal: the verifier's greedy tokens decide what is accepted
-  6. Acceptance     accepted prefix + bonus token, and the active set the loss is computed on
+  6. Acceptance     accepted prefix, pending bonus, and the EOS and budget boundary for supervision
   7. Carry          the verifier's top-k distributions become the next block's draft inputs
   8. Training step  draft -> verify -> loss (loss.py) -> backward -> commit
   9. Main loop      optimizer (AdamW, cosine LR), logging, checkpoints, resume; 1 GPU or torchrun data parallel
@@ -218,7 +218,7 @@ def propose(draft_logits, pending):
 def verify_pass(model, family, slots, proposal):
     """Paper: the verify pass. The frozen model (LoRA off) reads the proposed block causally, as if decoding those
     tokens one by one. Row j of its logits is the target for block position j + 1. The block's KV rows stay in the
-    cache; `commit` keeps the accepted ones."""
+    cache until the training step commits the rows within the EOS and token-budget boundary."""
     block_len = proposal.shape[1]
     visible = torch.cat([slots.cache.valid, slots.cache.valid.new_ones(len(proposal), block_len)], dim=1)
     positions = slots.cache.positions(block_len)

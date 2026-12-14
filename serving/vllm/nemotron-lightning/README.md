@@ -81,7 +81,7 @@ python3 serving/vllm/nemotron-lightning/trace_tree.py --trace "$DATA/lightning-t
 
 ## Worker tuning
 
-The Lightning recipe composes pinned vLLM source revisions. In the draft worker, check that every row uses the same six selected experts per retained MoE layer and that verification uses the target’s ordinary routing. After a forced rejection, compare KV, convolution and recurrent state with a fresh prefill. [Base worker](https://github.com/vllm-project/vllm/pull/71887) · [Optimized MoE path](https://github.com/vllm-project/vllm/pull/71888) · [Learned-tree implementation](https://github.com/vllm-project/vllm/pull/71391)
+The Lightning recipe composes pinned revisions from the upstream vLLM pull requests. The learned-tree PR is a draft and its worker can fall back to a chain. Use the request trace above to confirm the verifier received a branched tree. In the draft worker, check that every row uses the same six selected experts per retained MoE layer and that verification uses the target’s ordinary routing. After a forced rejection, compare KV, convolution and recurrent state with a fresh prefill. [Base worker](https://github.com/vllm-project/vllm/pull/71887) · [Optimized MoE path](https://github.com/vllm-project/vllm/pull/71888) · [Learned-tree implementation](https://github.com/vllm-project/vllm/pull/71391)
 
 The upstream fast-path benchmark on GB200 reported 1,247.8 tokens/s per user at an accepted length of 7.88 for the stock worker and 1,432.3 at 7.46 for the optimized worker. Those runs used 300 GSM8K requests at concurrency one. [Upstream benchmark configuration](https://github.com/vllm-project/vllm/pull/71888)
 
