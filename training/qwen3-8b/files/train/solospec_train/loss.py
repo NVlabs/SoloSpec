@@ -3,9 +3,9 @@
 
 """The SoloSpec training loss: expected acceptance length (EL) plus a position-decayed cross-entropy.
 
-Both terms are computed on the *active set* of each block: the draft positions the verifier accepted, plus
-the first rejected position (the one the verifier corrects with its bonus token). Positions after the first
-rejection are never checked by the verifier in a two-pass step, so they get no loss.
+Both terms use the reachable draft decisions up to and including the first rejection or EOS, within the
+remaining generation budget. Position zero is the already-pending token. If it is EOS, or there is room
+only for the pending token, the block contributes zero draft loss.
 
     loss = el_weight * L_EL + ce_weight * L_CE                                (paper Eq. loss; 2.7 and 0.3)
 
@@ -41,7 +41,8 @@ def el_loss(draft_logits, verify_logits, active):
     expected_len = (torch.cumprod(a, dim=1) * active).sum(1)
     n = active.sum(1)
     has_rows = n > 0
-    return (1.0 - expected_len[has_rows] / n[has_rows]).mean()
+    # A block with no reachable draft position contributes neither loss nor gradient.
+    return (1.0 - expected_len[has_rows] / n[has_rows]).sum() / has_rows.sum().clamp_min(1)
 
 
 def ce_loss(draft_logits, targets, active, position_decay):

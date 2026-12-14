@@ -24,8 +24,9 @@ A. Third-party material in distributed source patches
 
 SGLang
   Use: Source excerpts and modifications in serving/sglang_qwen38/patches/sglang-solospec.patch; SGLang Team and contributors. Pinned upstream fec613184480bd6fc5bfc9967bfb24a6125f684c.
-  The supplemental sglang-litetree.patch, serving/diffusiongemma/sglang-block-stop.patch and
-  serving/sglang_qwen38_onepass/onepass.patch apply to that same patched SGLang revision.
+  Supplemental patches under serving/sglang_qwen38, serving/sglang_qwen38_onepass
+  and serving/diffusiongemma apply to the same pinned SGLang source. See the
+  per-file attribution inventory in LICENSES/patch-attribution.json.
   License: Apache-2.0
   License copy: LICENSES/SGLang.txt
   License source: https://raw.githubusercontent.com/sgl-project/sglang/fec613184480bd6fc5bfc9967bfb24a6125f684c/LICENSE

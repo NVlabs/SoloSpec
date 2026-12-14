@@ -14,7 +14,7 @@ The Agent handoff chip opens the section below the Model zoo. Each topic links t
 
 Both download URLs, `downloads/SoloSpec.zip` and `downloads/SoloSpec-SGLang.zip`, serve the same complete source tree, including the Qwen3-8B training example, Qwen3.8-27B inference, licenses and attributions. Build the ZIP with `git archive --format=zip --prefix=SoloSpec/ <public-main-commit>`. The static Git endpoint at `source/` serves a single snapshot with the same Git tree as that commit.
 
-This revision packages [`a9db7c9ab6a4`](https://github.com/NVlabs/SoloSpec/tree/a9db7c9ab6a49493c67d7983e6979de25899cf67).
+This revision packages [`0c91261fa8c2`](https://github.com/NVlabs/SoloSpec/tree/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1).
 
 The Model zoo in `index.html` has one row per base model. Use the downloadable adapter's LoRA parameter count for released modes and the evaluated configuration's count for other modes. The Qwen3.8-27B release links cover two-pass. Its one-pass entry reports the configuration evaluated in the paper. A black ✖ marks a mode with no reported result. The Checkpoint column links to each available model card and shows **Coming soon** for the others. Record releases in the `news` array in `project.js`, newest first. Date checkpoint announcements from the public Hugging Face release commit. Direct readers to the current model card or `/tree/main` file listing and keep exact weight revisions in reproducible commands. After changing a script or stylesheet, update its `?v=` value in `index.html` to the first 12 hexadecimal digits of its SHA-256. GitHub Pages serves these tracked files directly.
 

@@ -37,11 +37,11 @@ python3 check_litetree.py --stats "$PWD/run/stats.jsonl"
 python3 check_litetree.py --stats "$PWD/run/stats.jsonl" --temperature 1 --seed 1234
 ```
 
-Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail.
+Run these checks against an idle server. Each one prints the generated text and compares the token counts in the streamed output blocks with the learned-head trace for that request. Coalesced stream events or missing route records make the check fail. The trace identifies the configured provider and counts emitted tokens per block. To check the parents delivered to verification after changing the worker, capture those indices at both scoring and verification. Run `python3 test_check_litetree.py` to exercise the checker’s missing-round and fallback cases.
 
 To check stop handling, run `python3 check_litetree_stops.py --stats "$PWD/run/stats.jsonl"` in the same shell. The checker places a stop token inside a verified block and tries output limits just before, at and after the token. A stop before the limit must return `stop` with the requested ID. Reaching the limit returns `length`. Use `--prompt` to test another prompt.
 
-Sampled text can vary across server launches even with the same seed.
+For sampled requests, omitting the seed draws a fresh seed for each request. Set `sampling_seed` on the native API or `seed` on the OpenAI-compatible API to repeat a run on the same server. Results can vary across server launches. At verification, this two-pass runtime renormalizes the top-k probabilities before applying top-p. Ordinary SGLang applies both filters jointly. The SoloSpec route returns HTTP 400 for active token bias, minimum length, repetition penalties or constrained output grammars. [Request parameters and defaults](https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md#request-controls) · [Request-control checks](https://github.com/NVlabs/SoloSpec/blob/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/serving/sglang_qwen38/check_request_controls.py)
 
 ### GB200 coding benchmark
 
@@ -62,9 +62,9 @@ Both patch runs matched all 71 completion texts from our GB200 reference run. Ea
 
 ## Runtime details
 
-The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. [Scoring provider](https://github.com/NVlabs/SoloSpec/blob/a9db7c9ab6a49493c67d7983e6979de25899cf67/serving/sglang_qwen38/litetree_provider.py) · [PyTorch Fibonacci demo](https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo)
+The adapter drafts a block of tokens. The LiteTree head scores candidates using the draft hidden states and frozen target embeddings. The NVFP4 target verifies the selected branches with the adapter disabled. The PyTorch demo uses the same adapter and head with a BF16 target. [Scoring provider](https://github.com/NVlabs/SoloSpec/blob/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/serving/sglang_qwen38/litetree_provider.py) · [PyTorch Fibonacci demo](https://github.com/NVlabs/SoloSpec/blob/main/docs/PYTORCH.md#reproduce-the-fibonacci-demo)
 
-The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. [Upstream SGLang revision](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) · [Patches](https://github.com/NVlabs/SoloSpec/tree/a9db7c9ab6a49493c67d7983e6979de25899cf67/serving/sglang_qwen38/patches) · [Block-stop patch](https://github.com/NVlabs/SoloSpec/blob/a9db7c9ab6a49493c67d7983e6979de25899cf67/serving/diffusiongemma/sglang-block-stop.patch) · [Container import hooks](https://github.com/NVlabs/SoloSpec/blob/a9db7c9ab6a49493c67d7983e6979de25899cf67/serving/sglang_qwen38/runtime_overrides/sitecustomize.py)
+The installer applies the SoloSpec, learned scoring and block-stop patches to the pinned SGLang source. It also patches three Python files in FlashInfer 0.6.15. The container import hooks select the patched FlashInfer package and provide stubs for optional kernels missing from SGLang Kernel 0.4.6.post1. [Upstream SGLang revision](https://github.com/sgl-project/sglang/commit/fec613184480bd6fc5bfc9967bfb24a6125f684c) · [Patches](https://github.com/NVlabs/SoloSpec/tree/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/serving/sglang_qwen38/patches) · [Block-stop patch](https://github.com/NVlabs/SoloSpec/blob/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/serving/diffusiongemma/sglang-block-stop.patch) · [Container import hooks](https://github.com/NVlabs/SoloSpec/blob/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/serving/sglang_qwen38/runtime_overrides/sitecustomize.py)
 
 ## Credits
 
@@ -72,5 +72,5 @@ The SGLang and FlashInfer changes were written by Pavlo Molchanov (NVIDIA). SGLa
 are Apache-2.0 licensed. The patches are distributed under those projects' license terms.
 
 Upstream copyrights and third-party license exceptions remain applicable. See
-[THIRD-PARTY.txt](https://github.com/NVlabs/SoloSpec/blob/a9db7c9ab6a49493c67d7983e6979de25899cf67/THIRD-PARTY.txt), [LICENSES/](https://github.com/NVlabs/SoloSpec/tree/a9db7c9ab6a49493c67d7983e6979de25899cf67/LICENSES), and the
-[patch attribution inventory](https://github.com/NVlabs/SoloSpec/blob/a9db7c9ab6a49493c67d7983e6979de25899cf67/LICENSES/patch-attribution.json).
+[THIRD-PARTY.txt](https://github.com/NVlabs/SoloSpec/blob/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/THIRD-PARTY.txt), [LICENSES/](https://github.com/NVlabs/SoloSpec/tree/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/LICENSES), and the
+[patch attribution inventory](https://github.com/NVlabs/SoloSpec/blob/0c91261fa8c22c8a2a0e5e7adeee04ddece82ee1/LICENSES/patch-attribution.json).
