@@ -58,6 +58,8 @@ To decode its output, pass `--adapter runs/qwen3_8b_quickstart/step_300` to the 
 PYTHONPATH=train torchrun --nproc_per_node 2 -m solospec_train.train train/configs/qwen3_8b.yaml
 ```
 
+To continue a run, pass `resume=<latest-step-directory>` with the same `output_dir`. The newest complete checkpoint retains the optimizer in `trainer_state.pt`. To start a fresh optimizer from an older adapter, use `init_adapter=<step-directory>` and a new output directory. If an older trainer left an incomplete checkpoint, use the recovery path printed by the trainer with a fresh `output_dir`.
+
 ## License
 
 The NVIDIA training and inference source is distributed under MIT. The base model and any separately downloaded training data carry their own terms. [Source license](../LICENSE) · [Third-party notices](../THIRD-PARTY.txt)
