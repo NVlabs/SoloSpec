@@ -9,18 +9,26 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 
 ## News
 
-- **Dec 14, 2026** · Updated the [paper](https://nvlabs.github.io/SoloSpec/downloads/SoloSpec.pdf) and added the [Qwen3.8-27B SGLang demo](#sglang-demo-for-qwen38-27b).
-- **Dec 12, 2026** · Released [two-pass checkpoints](https://huggingface.co/collections/nvidia/solospec) for Qwen3.8, DiffusionGemma and Nemotron 3.5 Lightning.
+- **Dec 12, 2026** · Released [checkpoints](https://huggingface.co/collections/nvidia/solospec) for Qwen3.8, DiffusionGemma and Nemotron 3.5 Lightning.
 
 ## Model Zoo
 
-| Two-pass checkpoint | LoRA parameters | Inference |
-| --- | ---: | --- |
-| [Qwen3.8-27B](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) | 92M | [PyTorch](docs/PYTORCH.md) · [SGLang](serving/sglang_qwen38/README.md) |
-| [DiffusionGemma 26B-A4B](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) | 368M | [PyTorch](serving/diffusiongemma/README.md#pytorch) · [SGLang](serving/diffusiongemma/README.md#sglang) |
-| [Nemotron 3.5 Lightning 30B-A3B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec) | 293M | [PyTorch](serving/nemotron_lightning/README.md) · [vLLM](serving/vllm/nemotron-lightning/README.md) |
+Checkmarks show [evaluated configurations](https://nvlabs.github.io/SoloSpec/#zoo), with LoRA parameter counts in parentheses.
 
-[All evaluated models](https://nvlabs.github.io/SoloSpec/#zoo) · [Qwen3.8-27B one-pass code](serving/sglang_qwen38_onepass/README.md) (checkpoint coming soon)
+| Model | Two-pass | One-pass | Checkpoints | Inference |
+| --- | :---: | :---: | --- | --- |
+| Qwen3.8-27B | ✓ (92M) | ✓ (402M) | [Hugging Face](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) | [PyTorch](docs/PYTORCH.md) · [SGLang](serving/sglang_qwen38/README.md) |
+| DiffusionGemma 26B-A4B | ✓ (368M) | — | [Hugging Face](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) | [PyTorch](serving/diffusiongemma/README.md#pytorch) · [SGLang](serving/diffusiongemma/README.md#sglang) |
+| Nemotron 3.5 Lightning 30B-A3B | ✓ (293M) | — | [Hugging Face](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec) | [PyTorch](serving/nemotron_lightning/README.md) · [vLLM](serving/vllm/nemotron-lightning/README.md) |
+| Qwen3.6-35B-A3B | ✓ (260M) | — | Coming soon | — |
+| Qwen3.5-9B | ✓ (33.6M) | — | Coming soon | — |
+| Qwen3-8B | ✓ (123M) | — | Coming soon | — |
+| Gemma-4-31B | ✓ (360M) | ✓ (360M) | Coming soon | — |
+| Gemma-4-26B-A4B | ✓ (92M) | — | Coming soon | — |
+| Nemotron 3.5 Super VL 120B-A12B | ✓ (818M) | — | Coming soon | — |
+| Inkling-2-Mini | ✓ (171M) | — | Coming soon | — |
+
+[Qwen3.8-27B one-pass SGLang code](serving/sglang_qwen38_onepass/README.md) is available. The checkpoint is coming soon.
 
 ## Start here
 
