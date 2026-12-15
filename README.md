@@ -1,5 +1,8 @@
 # SoloSpec
 
+[![Paper](https://img.shields.io/badge/Paper-PDF-red)](https://nvlabs.github.io/SoloSpec/downloads/SoloSpec.pdf)
+[![Website](https://img.shields.io/badge/Project-Website-blue)](https://nvlabs.github.io/SoloSpec/)
+
 SoloSpec lets a language model draft and verify with the same weights. A LoRA adapter proposes several tokens in parallel, and the frozen target verifies which tokens to keep. Two-pass SoloSpec runs drafting and verification in sequence. One-pass SoloSpec verifies the current proposal while drafting the next in the same forward pass.
 
 [![How SoloSpec works. A draft adapter proposes four tokens in parallel, then the base model verifies the block.](docs/assets/how-solospec-works.gif)](https://nvlabs.github.io/SoloSpec/#demo)
