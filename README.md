@@ -7,14 +7,26 @@ SoloSpec lets a language model draft and verify with the same weights. A LoRA ad
 
 [![How SoloSpec works. A draft adapter proposes four tokens in parallel, then the base model verifies the block.](docs/assets/how-solospec-works.gif)](https://nvlabs.github.io/SoloSpec/#demo)
 
+## News
+
+- **Dec 14, 2026** · Updated the [paper](https://nvlabs.github.io/SoloSpec/downloads/SoloSpec.pdf) and added the [Qwen3.8-27B SGLang demo](#sglang-demo-for-qwen38-27b).
+- **Dec 12, 2026** · Released [two-pass checkpoints](https://huggingface.co/collections/nvidia/solospec) for Qwen3.8, DiffusionGemma and Nemotron 3.5 Lightning.
+
+## Model Zoo
+
+| Two-pass checkpoint | LoRA parameters | Inference |
+| --- | ---: | --- |
+| [Qwen3.8-27B](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec) | 92M | [PyTorch](docs/PYTORCH.md) · [SGLang](serving/sglang_qwen38/README.md) |
+| [DiffusionGemma 26B-A4B](https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec) | 368M | [PyTorch](serving/diffusiongemma/README.md#pytorch) · [SGLang](serving/diffusiongemma/README.md#sglang) |
+| [Nemotron 3.5 Lightning 30B-A3B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec) | 293M | [PyTorch](serving/nemotron_lightning/README.md) · [vLLM](serving/vllm/nemotron-lightning/README.md) |
+
+[All evaluated models](https://nvlabs.github.io/SoloSpec/#zoo) · [Qwen3.8-27B one-pass code](serving/sglang_qwen38_onepass/README.md) (checkpoint coming soon)
+
 ## Start here
 
 | What you want to run | Start here |
 | --- | --- |
-| Download a checkpoint | [Hugging Face collection](https://huggingface.co/collections/nvidia/solospec) · [Model zoo](https://nvlabs.github.io/SoloSpec/#zoo) |
-| Download the Qwen3.8-27B two-pass adapter and head | [Hugging Face model card](https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec#checkpoint) |
 | Serve a model | [Serving integrations by engine and model](serving/README.md) |
-| Serve Qwen3.8-27B on SGLang | [Two-pass quick start](serving/sglang_qwen38/README.md) · [One-pass code](serving/sglang_qwen38_onepass/README.md) (checkpoint coming soon) |
 | Train a draft adapter | [Qwen3-8B online training in PyTorch](train/README.md) · [NVIDIA Model Optimizer setup and recipes](docs/TRAINING.md#nvidia-model-optimizer) for larger models |
 | Run inference in PyTorch | [PyTorch examples by model](serving/README.md#pytorch) |
 | Replay the Qwen3.8-27B Fibonacci demo | [PyTorch](#pytorch-quick-start-for-qwen38-27b) · [SGLang](#sglang-demo-for-qwen38-27b) |
