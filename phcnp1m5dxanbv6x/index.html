@@ -90,6 +90,132 @@
             </a>
           </li>
         </ul>
+
+        <!-- Editorial SPEED-Bench Quality Speedup Showcase -->
+        <div class="hero-sb" aria-label="SPEED-Bench Quality decode speedups">
+          <div class="sb-bar">
+            <span class="sb-kicker">SPEED-Bench Quality</span>
+            <span class="sb-meta">NVFP4 · T = 1 · BS = 1 · Thinking off</span>
+          </div>
+
+          <div class="sb-grid">
+            <article class="sb-col">
+              <div class="sb-head">
+                <div class="sb-id">
+                  <span class="sb-dev is-gb300">NVIDIA GB300</span>
+                  <strong class="sb-model-name">Qwen3.8-27B</strong>
+                </div>
+                <div class="sb-kpis">
+                  <div class="sb-kpi">
+                    <span class="sb-kpi-val">3.34<span class="sb-x">×</span></span>
+                    <span class="sb-kpi-lbl">vs AR</span>
+                  </div>
+                  <span class="sb-kpi-sep" aria-hidden="true"></span>
+                  <div class="sb-kpi is-tok">
+                    <span class="sb-kpi-val">704</span>
+                    <span class="sb-kpi-lbl">tok/s</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sb-tracks">
+                <div class="sb-track is-ours">
+                  <span class="sb-lbl">OnePass</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:100%"></span></span>
+                  <span class="sb-val">704 <em>tok/s</em></span>
+                </div>
+                <div class="sb-track is-base">
+                  <span class="sb-lbl">DFlash2</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:92.5%"></span></span>
+                  <span class="sb-val">651 <em>tok/s</em></span>
+                </div>
+                <div class="sb-track is-ar">
+                  <span class="sb-lbl">AR</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:30.0%"></span></span>
+                  <span class="sb-val">211 <em>tok/s</em></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="sb-col">
+              <div class="sb-head">
+                <div class="sb-id">
+                  <span class="sb-dev is-gb300">NVIDIA GB300</span>
+                  <strong class="sb-model-name">Qwen-4-35B-A3B</strong>
+                </div>
+                <div class="sb-kpis">
+                  <div class="sb-kpi">
+                    <span class="sb-kpi-val">2.41<span class="sb-x">×</span></span>
+                    <span class="sb-kpi-lbl">vs AR</span>
+                  </div>
+                  <span class="sb-kpi-sep" aria-hidden="true"></span>
+                  <div class="sb-kpi is-tok">
+                    <span class="sb-kpi-val">876</span>
+                    <span class="sb-kpi-lbl">tok/s</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sb-tracks">
+                <div class="sb-track is-ours">
+                  <span class="sb-lbl">OnePass</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:100%"></span></span>
+                  <span class="sb-val">876 <em>tok/s</em></span>
+                </div>
+                <div class="sb-track is-base">
+                  <span class="sb-lbl">DFlash2</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:89.6%"></span></span>
+                  <span class="sb-val">785 <em>tok/s</em></span>
+                </div>
+                <div class="sb-track is-ar">
+                  <span class="sb-lbl">AR</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:41.4%"></span></span>
+                  <span class="sb-val">363 <em>tok/s</em></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="sb-col">
+              <div class="sb-head">
+                <div class="sb-id">
+                  <span class="sb-dev is-spark">NVIDIA DGX Spark</span>
+                  <strong class="sb-model-name">Qwen3.8-27B</strong>
+                </div>
+                <div class="sb-kpis">
+                  <div class="sb-kpi">
+                    <span class="sb-kpi-val">3.56<span class="sb-x">×</span></span>
+                    <span class="sb-kpi-lbl">vs AR</span>
+                  </div>
+                  <span class="sb-kpi-sep" aria-hidden="true"></span>
+                  <div class="sb-kpi is-tok">
+                    <span class="sb-kpi-val">43.9</span>
+                    <span class="sb-kpi-lbl">tok/s</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sb-tracks">
+                <div class="sb-track is-ours">
+                  <span class="sb-lbl">OnePass</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:100%"></span></span>
+                  <span class="sb-val">43.9 <em>tok/s</em></span>
+                </div>
+                <div class="sb-track is-base">
+                  <span class="sb-lbl">DFlash2</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:83.6%"></span></span>
+                  <span class="sb-val">36.7 <em>tok/s</em></span>
+                </div>
+                <div class="sb-track is-ar">
+                  <span class="sb-lbl">AR</span>
+                  <span class="sb-rail"><span class="sb-fill" style="width:28.0%"></span></span>
+                  <span class="sb-val">12.3 <em>tok/s</em></span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="sb-foot">
+            <span class="sb-note">Decode throughput in tok/s · GB300 (4 seeds) &amp; DGX Spark (seed 1234).</span>
+            <a class="sb-more" href="#results">Full results ↓</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -208,7 +334,7 @@
 
         <div class="fig-frame" data-onepass-demo>
           <div class="sim-stage-wrap">
-            <svg class="sim-svg" viewBox="0 0 820 386" role="img" aria-label="Animated Figure 1(b): One-pass self-speculation with 5-token PVD layout, Partial LoRA, VD-Attention wave, shift-and-pad, and dual feedback"></svg>
+            <svg class="sim-svg" viewBox="0 0 820 382" role="img" aria-label="Animated Figure 1(b): One-pass self-speculation with 5-token PVD layout, Partial LoRA, VD-Attention wave, shift-and-pad, and next-pass V sampling plus D top-k mixing"></svg>
           </div>
 
           <div class="sim-progress" data-sim-scrub title="Click to scrub timeline">
