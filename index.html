@@ -1,335 +1,321 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fcfcf8">
-  <meta name="description" content="SoloSpec turns a frozen language model into its own diffusion drafter. Explore the decoding method, benchmarks, and adapter checkpoints from NVIDIA.">
-  <title>SoloSpec | NVIDIA Research</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=b6947801bad5">
-  <link rel="stylesheet" href="results.css?v=4356d6bb4c36">
-  <link rel="stylesheet" href="techniques.css?v=8e3829b76e34">
-  <link rel="stylesheet" href="training.css?v=3688f33dd2c1">
-  <link rel="stylesheet" href="zoo.css?v=cd0c3fb8afab">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoloSpec-OnePass: Self-Speculative Decoding in One Pass</title>
+  <meta name="description" content="SoloSpec-OnePass unifies speculative verification and drafting in a single model and one forward pass via PVD layout, Partial LoRA, and VD-Attention.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="onepass.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="https://nv-dler.github.io/" aria-label="NVIDIA DLER group homepage"><img src="assets/nvidia.png" alt="NVIDIA"><span>DLER</span></a>
+    <div class="col header-inner">
+      <a class="brand" href="#">
+        <img src="assets/nvidia.png" alt="NVIDIA">
+        <span>SoloSpec-OnePass</span>
+      </a>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="#checkpoints">Resources</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#vd-attention">VD-Attention</a>
+        <a href="#citation">Citation</a>
+      </nav>
     </div>
   </header>
+
   <main id="main">
-    <section class="masthead wrap" id="overview" aria-labelledby="paper-title">
-      <h1 id="paper-title">SoloSpec</h1>
-      <p class="paper-subtitle">Turning Any LLM into Its Own Diffusion Drafter</p>
-      <ul class="paper-resources" id="resources" aria-label="Project resources">
-        <li>
-          <a class="resource-chip" href="downloads/SoloSpec.pdf">
-            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="none">
-  <path d="M6 2.75h8.25l4.75 4.8v13.7H6z" fill="#f1f7fa" stroke="#274657" stroke-width="1.55" stroke-linejoin="round"/>
-  <path d="M14.25 2.75v4.8H19" fill="#b4d4e4" stroke="#274657" stroke-width="1.55" stroke-linejoin="round"/>
-  <path d="M9 11.15h7M9 14.4h7M9 17.6h4.1" fill="none" stroke="#33546a" stroke-width="1.45" stroke-linecap="round"/>
-</svg>
-            <span class="resource-name">Paper</span>
-          </a>
-        </li>
-        <li>
-          <a class="resource-chip" href="https://github.com/NVlabs/SoloSpec">
-            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke="none">
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M16 0C7.16 0 0 7.16 0 16C0 23.08 4.58 29.06 10.94 31.18C11.74 31.32 12.04 30.84 12.04 30.42C12.04 30.04 12.02 28.78 12.02 27.44C8 28.18 6.96 26.46 6.64 25.56C6.46 25.1 5.68 23.68 5 23.3C4.44 23 3.64 22.26 4.98 22.24C6.24 22.22 7.14 23.4 7.44 23.88C8.88 26.3 11.18 25.62 12.1 25.2C12.24 24.16 12.66 23.46 13.12 23.06C9.56 22.66 5.84 21.28 5.84 15.16C5.84 13.42 6.46 11.98 7.48 10.86C7.32 10.46 6.76 8.82 7.64 6.62C7.64 6.62 8.98 6.2 12.04 8.26C13.32 7.9 14.68 7.72 16.04 7.72C17.4 7.72 18.76 7.9 20.04 8.26C23.1 6.18 24.44 6.62 24.44 6.62C25.32 8.82 24.76 10.46 24.6 10.86C25.62 11.98 26.24 13.4 26.24 15.16C26.24 21.3 22.5 22.66 18.94 23.06C19.52 23.56 20.02 24.52 20.02 26.02C20.02 28.16 20 29.88 20 30.42C20 30.84 20.3 31.34 21.1 31.18C27.42 29.06 32 23.06 32 16C32 7.16 24.84 0 16 0V0Z" fill="var(--resource-github-fill, #24292e)" stroke="none" />
-</svg>
-            <span class="resource-name">GitHub</span>
-          </a>
-        </li>
-        <li>
-          <a class="resource-chip" id="modelopt-resource" href="https://github.com/NVIDIA/Model-Optimizer/pulls?q=is%3Apr+author%3Ah-guo18+head%3Ahaoguo%2Fsolospec">
-            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 30.225 20" fill="none" stroke="none">
-  <path d="M129.832,124.085v-1.807c.175-.013.353-.022.533-.028,4.941-.155,8.183,4.246,8.183,4.246s-3.5,4.863-7.255,4.863a4.553,4.553,0,0,1-1.461-.234v-5.478c1.924.232,2.31,1.082,3.467,3.01l2.572-2.169a6.81,6.81,0,0,0-5.042-2.462,9.328,9.328,0,0,0-1,.059m0-5.968v2.7c.177-.014.355-.025.533-.032,6.871-.232,11.348,5.635,11.348,5.635s-5.142,6.253-10.5,6.253a7.906,7.906,0,0,1-1.383-.122v1.668a9.1,9.1,0,0,0,1.151.075c4.985,0,8.59-2.546,12.081-5.559.578.463,2.948,1.591,3.435,2.085-3.319,2.778-11.055,5.018-15.44,5.018-.423,0-.829-.026-1.228-.064v2.344h18.947v-20Zm0,13.009v1.424c-4.611-.822-5.89-5.615-5.89-5.615a9.967,9.967,0,0,1,5.89-2.85v1.563h-.007a4.424,4.424,0,0,0-3.437,1.571s.845,3.035,3.444,3.908m-8.189-4.4a11.419,11.419,0,0,1,8.189-4.449v-1.463c-6.043.485-11.277,5.6-11.277,5.6s2.964,8.569,11.277,9.354v-1.555C123.731,133.451,121.643,126.728,121.643,126.728Z" transform="translate(-118.555 -118.117)" fill="#74b71b" stroke="none" />
-</svg>
-            <span class="resource-name">NVIDIA Model Optimizer</span>
-          </a>
-        </li>
-        <li>
-          <a class="resource-chip" href="https://huggingface.co/collections/nvidia/solospec">
-            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 95 88" fill="none" stroke="none">
-  <g id="hugging-face-mark">
-  <path fill="#FFD21E" d="M47.21 76.5a34.75 34.75 0 1 0 0-69.5 34.75 34.75 0 0 0 0 69.5Z" stroke="none" />
-  <path fill="#FF9D0B" d="M81.96 41.75a34.75 34.75 0 1 0-69.5 0 34.75 34.75 0 0 0 69.5 0Zm-73.5 0a38.75 38.75 0 1 1 77.5 0 38.75 38.75 0 0 1-77.5 0Z" stroke="none" />
-  <path fill="#3A3B45" d="M58.5 32.3c1.28.44 1.78 3.06 3.07 2.38a5 5 0 1 0-6.76-2.07c.61 1.15 2.55-.72 3.7-.32ZM34.95 32.3c-1.28.44-1.79 3.06-3.07 2.38a5 5 0 1 1 6.76-2.07c-.61 1.15-2.56-.72-3.7-.32Z" stroke="none" />
-  <path fill="#FF323D" d="M46.96 56.29c9.83 0 13-8.76 13-13.26 0-2.34-1.57-1.6-4.09-.36-2.33 1.15-5.46 2.74-8.9 2.74-7.19 0-13-6.88-13-2.38s3.16 13.26 13 13.26Z" stroke="none" />
-  <path fill="#3A3B45" fill-rule="evenodd" d="M39.43 54a8.7 8.7 0 0 1 5.3-4.49c.4-.12.81.57 1.24 1.28.4.68.82 1.37 1.24 1.37.45 0 .9-.68 1.33-1.35.45-.7.89-1.38 1.32-1.25a8.61 8.61 0 0 1 5 4.17c3.73-2.94 5.1-7.74 5.1-10.7 0-2.34-1.57-1.6-4.09-.36l-.14.07c-2.31 1.15-5.39 2.67-8.77 2.67s-6.45-1.52-8.77-2.67c-2.6-1.29-4.23-2.1-4.23.29 0 3.05 1.46 8.06 5.47 10.97Z" clip-rule="evenodd" stroke="none" />
-  <path fill="#FF9D0B" d="M70.71 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM24.21 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM17.52 48c-1.62 0-3.06.66-4.07 1.87a5.97 5.97 0 0 0-1.33 3.76 7.1 7.1 0 0 0-1.94-.3c-1.55 0-2.95.59-3.94 1.66a5.8 5.8 0 0 0-.8 7 5.3 5.3 0 0 0-1.79 2.82c-.24.9-.48 2.8.8 4.74a5.22 5.22 0 0 0-.37 5.02c1.02 2.32 3.57 4.14 8.52 6.1 3.07 1.22 5.89 2 5.91 2.01a44.33 44.33 0 0 0 10.93 1.6c5.86 0 10.05-1.8 12.46-5.34 3.88-5.69 3.33-10.9-1.7-15.92-2.77-2.78-4.62-6.87-5-7.77-.78-2.66-2.84-5.62-6.25-5.62a5.7 5.7 0 0 0-4.6 2.46c-1-1.26-1.98-2.25-2.86-2.82A7.4 7.4 0 0 0 17.52 48Zm0 4c.51 0 1.14.22 1.82.65 2.14 1.36 6.25 8.43 7.76 11.18.5.92 1.37 1.31 2.14 1.31 1.55 0 2.75-1.53.15-3.48-3.92-2.93-2.55-7.72-.68-8.01.08-.02.17-.02.24-.02 1.7 0 2.45 2.93 2.45 2.93s2.2 5.52 5.98 9.3c3.77 3.77 3.97 6.8 1.22 10.83-1.88 2.75-5.47 3.58-9.16 3.58-3.81 0-7.73-.9-9.92-1.46-.11-.03-13.45-3.8-11.76-7 .28-.54.75-.76 1.34-.76 2.38 0 6.7 3.54 8.57 3.54.41 0 .7-.17.83-.6.79-2.85-12.06-4.05-10.98-8.17.2-.73.71-1.02 1.44-1.02 3.14 0 10.2 5.53 11.68 5.53.11 0 .2-.03.24-.1.74-1.2.33-2.04-4.9-5.2-5.21-3.16-8.88-5.06-6.8-7.33.24-.26.58-.38 1-.38 3.17 0 10.66 6.82 10.66 6.82s2.02 2.1 3.25 2.1c.28 0 .52-.1.68-.38.86-1.46-8.06-8.22-8.56-11.01-.34-1.9.24-2.85 1.31-2.85Z" stroke="none" />
-  <path fill="#FFD21E" d="M38.6 76.69c2.75-4.04 2.55-7.07-1.22-10.84-3.78-3.77-5.98-9.3-5.98-9.3s-.82-3.2-2.69-2.9c-1.87.3-3.24 5.08.68 8.01 3.91 2.93-.78 4.92-2.29 2.17-1.5-2.75-5.62-9.82-7.76-11.18-2.13-1.35-3.63-.6-3.13 2.2.5 2.79 9.43 9.55 8.56 11-.87 1.47-3.93-1.71-3.93-1.71s-9.57-8.71-11.66-6.44c-2.08 2.27 1.59 4.17 6.8 7.33 5.23 3.16 5.64 4 4.9 5.2-.75 1.2-12.28-8.53-13.36-4.4-1.08 4.11 11.77 5.3 10.98 8.15-.8 2.85-9.06-5.38-10.74-2.18-1.7 3.21 11.65 6.98 11.76 7.01 4.3 1.12 15.25 3.49 19.08-2.12Z" stroke="none" />
-  <path fill="#FF9D0B" d="M77.4 48c1.62 0 3.07.66 4.07 1.87a5.97 5.97 0 0 1 1.33 3.76 7.1 7.1 0 0 1 1.95-.3c1.55 0 2.95.59 3.94 1.66a5.8 5.8 0 0 1 .8 7 5.3 5.3 0 0 1 1.78 2.82c.24.9.48 2.8-.8 4.74a5.22 5.22 0 0 1 .37 5.02c-1.02 2.32-3.57 4.14-8.51 6.1-3.08 1.22-5.9 2-5.92 2.01a44.33 44.33 0 0 1-10.93 1.6c-5.86 0-10.05-1.8-12.46-5.34-3.88-5.69-3.33-10.9 1.7-15.92 2.78-2.78 4.63-6.87 5.01-7.77.78-2.66 2.83-5.62 6.24-5.62a5.7 5.7 0 0 1 4.6 2.46c1-1.26 1.98-2.25 2.87-2.82A7.4 7.4 0 0 1 77.4 48Zm0 4c-.51 0-1.13.22-1.82.65-2.13 1.36-6.25 8.43-7.76 11.18a2.43 2.43 0 0 1-2.14 1.31c-1.54 0-2.75-1.53-.14-3.48 3.91-2.93 2.54-7.72.67-8.01a1.54 1.54 0 0 0-.24-.02c-1.7 0-2.45 2.93-2.45 2.93s-2.2 5.52-5.97 9.3c-3.78 3.77-3.98 6.8-1.22 10.83 1.87 2.75 5.47 3.58 9.15 3.58 3.82 0 7.73-.9 9.93-1.46.1-.03 13.45-3.8 11.76-7-.29-.54-.75-.76-1.34-.76-2.38 0-6.71 3.54-8.57 3.54-.42 0-.71-.17-.83-.6-.8-2.85 12.05-4.05 10.97-8.17-.19-.73-.7-1.02-1.44-1.02-3.14 0-10.2 5.53-11.68 5.53-.1 0-.19-.03-.23-.1-.74-1.2-.34-2.04 4.88-5.2 5.23-3.16 8.9-5.06 6.8-7.33-.23-.26-.57-.38-.98-.38-3.18 0-10.67 6.82-10.67 6.82s-2.02 2.1-3.24 2.1a.74.74 0 0 1-.68-.38c-.87-1.46 8.05-8.22 8.55-11.01.34-1.9-.24-2.85-1.31-2.85Z" stroke="none" />
-  <path fill="#FFD21E" d="M56.33 76.69c-2.75-4.04-2.56-7.07 1.22-10.84 3.77-3.77 5.97-9.3 5.97-9.3s.82-3.2 2.7-2.9c1.86.3 3.23 5.08-.68 8.01-3.92 2.93.78 4.92 2.28 2.17 1.51-2.75 5.63-9.82 7.76-11.18 2.13-1.35 3.64-.6 3.13 2.2-.5 2.79-9.42 9.55-8.55 11 .86 1.47 3.92-1.71 3.92-1.71s9.58-8.71 11.66-6.44c2.08 2.27-1.58 4.17-6.8 7.33-5.23 3.16-5.63 4-4.9 5.2.75 1.2 12.28-8.53 13.36-4.4 1.08 4.11-11.76 5.3-10.97 8.15.8 2.85 9.05-5.38 10.74-2.18 1.69 3.21-11.65 6.98-11.76 7.01-4.31 1.12-15.26 3.49-19.08-2.12Z" stroke="none" />
-  </g>
-</svg>
-            <span class="resource-name">Hugging Face models</span>
-          </a>
-        </li>
-        <li>
-          <a class="resource-chip" href="#agent-handoff">
-            <svg class="resource-logo" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="none">
-  <path d="M12 6.8V3.7" fill="none" stroke="#703a2a" stroke-width="1.7" stroke-linecap="round"/>
-  <circle cx="12" cy="3" r="1.8" fill="#fabb64" stroke="#703a2a" stroke-width="1.15"/>
-  <rect x="1.25" y="11.3" width="3.3" height="5.65" rx="1.6" fill="#db8a54" stroke="#703a2a" stroke-width="1.15"/>
-  <rect x="19.45" y="11.3" width="3.3" height="5.65" rx="1.6" fill="#db8a54" stroke="#703a2a" stroke-width="1.15"/>
-  <rect x="3.45" y="6.7" width="17.1" height="13.8" rx="4.15" fill="#f1aa73" stroke="#703a2a" stroke-width="1.45"/>
-  <rect x="5.45" y="9.05" width="13.1" height="8.7" rx="3.2" fill="#fff0cb" stroke="none"/>
-  <g fill="#513d32" stroke="none"><circle cx="8.85" cy="12.5" r="1.12"/><circle cx="15.15" cy="12.5" r="1.12"/></g>
-  <path d="M10.25 14.95q1.75 1.8 3.5 0" fill="none" stroke="#804332" stroke-width="1.2" stroke-linecap="round"/>
-</svg>
-            <span class="resource-name">Agent handoff</span>
-          </a>
-        </li>
-      </ul>
-    </section>
-    <div class="wrap section demo-wrap">
-      <section id="demo" class="film-section" aria-labelledby="film-title">
-  <h2 id="film-title">How SoloSpec works</h2>
-  <div class="section-prose">
-    <p>An autoregressive model normally generates one token per forward pass. At small batch sizes, checking a whole block of proposed tokens can be much cheaper than generating them one at a time. SoloSpec gives the model a low-rank adapter (LoRA) so it can draft that block itself. With the adapter enabled, the draft positions attend to one another and the model predicts several tokens in parallel.</p>
-    <p>To verify the draft, SoloSpec switches the adapter off and scores the block with causal attention. Both passes read the same prefix cache. The frozen model decides how much of the proposal to keep and supplies the next token, so a round can advance several tokens. In exact arithmetic, sampling from the target at verification preserves its autoregressive distribution.</p>
-  </div>
-  <iframe class="method-film" src="animation.html?v=a1115f6b9d00" title="SoloSpec animated walkthrough of parallel drafting and verification" allow="fullscreen" allowfullscreen></iframe>
-</section>
+    <!-- ==================== HERO ==================== -->
+    <section class="hero">
+      <div class="col">
+        <h1>SoloSpec-<span class="accent">OnePass</span></h1>
+        <p class="hero-subtitle">Draft and verify in one pass, one model.</p>
 
-    </div>
-    <section class="wrap section clips-section" id="techniques" aria-labelledby="techniques-title">
-  <h2 id="techniques-title">Techniques</h2>
-  <p class="section-prose">Prediction carry reuses the verifier’s unused predictions, LiteTree gives it alternative continuations to check, and expected-length training rewards longer accepted prefixes. The one-pass schedule combines verification with the next draft, while lossy drafting reduces the work needed to propose each block.</p>
-  <div class="clip-choices" role="group" aria-labelledby="techniques-title">
-    <button type="button" id="tab-carry" data-clip="carry" aria-expanded="false" aria-controls="technique-player">Prediction carry</button>
-    <button type="button" id="tab-tree" data-clip="tree" aria-expanded="false" aria-controls="technique-player">LiteTree</button>
-    <button type="button" id="tab-one" data-clip="one" aria-expanded="false" aria-controls="technique-player">One-pass schedule</button>
-    <button type="button" id="tab-loss" data-clip="loss" aria-expanded="false" aria-controls="technique-player">Expected-length loss</button>
-    <button type="button" id="tab-lossy" data-clip="lossy" aria-expanded="false" aria-controls="technique-player">Lossy Drafting</button>
-    <div id="technique-player" role="region" aria-labelledby="tab-carry" hidden>
-      <div class="clip-body">
-        <div class="clip-stage">
-          <svg class="clip-screen" role="img" viewBox="0 0 440 235" aria-labelledby="clip-svg-title clip-svg-desc">
-            <title id="clip-svg-title">Prediction carry</title>
-            <desc id="clip-svg-desc">Verifier predictions initialize the next draft.</desc>
-            <g class="clip-graphic"></g>
-          </svg>
+        <div class="hero-authors" aria-label="Authors">
+          <span class="author-row">
+            Gongfan Fang, Ali Taghibakhshi, Yonggan Fu, Shih-Yang Liu, Jindong Jiang,
+          </span>
+          <span class="author-row">
+            Lexington Whalen, Ruisi Cai, Jan Kautz, Pavlo Molchanov
+          </span>
+          <div class="hero-affil">NVIDIA</div>
         </div>
-        <div class="clip-copy"></div>
-      </div>
-      <div class="clip-controls" role="group" aria-label="Technique animation controls">
-        <button type="button" class="clip-play"><span aria-hidden="true" class="clip-play-icon">▶</span><span class="clip-play-label">Play</span></button>
-        <input class="clip-timeline" type="range" min="0" max="16" step="0.05" value="0" aria-label="Technique playback position">
-        <span class="clip-clock" aria-hidden="true"></span>
-        <button type="button" class="clip-prev" aria-label="Previous animation step" title="Previous step">‹</button>
-        <button type="button" class="clip-next" aria-label="Next animation step" title="Next step">›</button>
-      </div>
-      <span class="clip-sr" role="status" aria-live="polite"></span>
-    </div>
-  </div>
-  <noscript>Enable JavaScript to play the technique animations.</noscript>
-</section>
 
-    <section id="training" class="wrap section ss-training" aria-labelledby="training-title">
-  <h2 id="training-title">Training recipe</h2>
-  <div class="section-prose">
-    <p>The standalone Qwen3-8B PyTorch example demonstrates online, on-policy LoRA training. The adapter drafts a block, the frozen base verifies it, and the tokens the verifier commits become the prefix for the next block. Expected-length loss and cross-entropy train the adapter on the accepted prefix and the first disagreement. <a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B PyTorch walkthrough</a></p>
-    <p>For longer runs on larger models, use the distributed <a href="https://github.com/NVIDIA/Model-Optimizer/blob/9e1a96255b6184cb7a2184660968004cef275ba1/examples/speculative_decoding/doc/solospec.md#recipes">NVIDIA Model Optimizer recipes</a> in the SoloSpec pull request. First generate greedy continuations in vLLM with the base model prepared for your recipe. Then train the adapter offline on that corpus, using the frozen verifier’s predictions as targets.</p>
-    <p>We apply LoRA to selected attention projections and, in hybrid models, recurrent projections. In our ablations, extending the adapter beyond the output projections improved accepted length at the same rank.</p>
-  </div>
-</section>
-
-    <section id="results" class="results-band section" aria-labelledby="results-title">
-      <div class="wrap">
-        <h2 id="results-title" class="benchmark-heading">Benchmarks</h2>
-        <div class="section-prose">
-          <p>The paper compares decode throughput with SGLang autoregressive decoding at batch size one, tuned for each GPU and workload. SoloSpec and AR use temperature 1, with thinking off for SPEED-Bench and the 128K coding traces and on for GPQA-Diamond and LiveCodeBench. DiffusionGemma uses Gemma-4-26B-A4B as its autoregressive baseline.</p>
-        </div>
-        <div class="ss-results" data-ss-results>
-  <div class="ss-results-controls">
-    <fieldset class="ss-results-modes">
-      <legend class="ss-results-sr">Benchmark metric</legend>
-      <label><input type="radio" name="ss-results-metric" value="speed" checked><span>Decode speedup</span></label>
-      <label><input type="radio" name="ss-results-metric" value="acceptance"><span>Accepted length</span></label>
-      <label><input type="radio" name="ss-results-metric" value="size"><span>Drafter size</span></label>
-    </fieldset>
-    <div class="ss-results-selectors">
-      <label class="ss-results-selector"><span>Target model</span>
-        <select data-ss-model>
-          <option>Qwen3.8-27B</option><option>Qwen3.6-35B-A3B</option><option>Gemma-4-31B</option>
-          <option>Gemma-4-26B-A4B</option><option>DiffusionGemma-26B-A4B</option>
-          <option>Nemotron-3.5-Lightning</option><option>Inkling-2-Mini</option>
-        </select>
-      </label>
-      <label class="ss-results-selector" data-ss-gpu-label><span>GPU</span>
-        <select data-ss-gpu><option value="0">RTX PRO 6000</option><option value="1">GB300</option><option value="2">DGX Spark</option></select>
-      </label>
-      <label class="ss-results-selector" data-ss-workload-label><span>Benchmark</span>
-        <select data-ss-workload><option value="0">Geometric mean</option></select>
-      </label>
-    </div>
-  </div>
-  <figure class="ss-results-figure" aria-labelledby="ss-results-figure-title">
-    <div class="ss-results-heading">
-      <h3 id="ss-results-figure-title" data-ss-figure-title>Decode speedup over autoregressive decoding</h3>
-      <span class="ss-results-unit" data-ss-unit></span>
-      <span class="ss-results-unit" data-ss-thinking hidden>The paper reports these results with thinking on. The two-pass GPQA-Diamond and LiveCodeBench scores may come from a different Qwen checkpoint than the public release.</span>
-      <span class="ss-results-unit" data-ss-spark hidden>The DGX Spark one-pass results use an earlier paper configuration. The mean decode speedup covers 16K, 32K and 128K.</span>
-    </div>
-    <div class="ss-results-plot" data-ss-plot></div>
-    <div class="ss-results-axis" data-ss-axis aria-hidden="true"></div>
-    <noscript>
-      <p>Across Qual, 16K, 32K and 128K on RTX PRO 6000, the paper reports geometric mean Qwen3.8-27B speedups of 3.15× for one pass and 3.07× for two passes. DFlash2 reaches 2.67×, MTP 2.05×, and DSpark 1.94×.</p>
-    </noscript>
-  </figure>
-  <p class="ss-results-sr" aria-live="polite" data-ss-status></p>
-</div>
-
+        <ul class="hero-links" aria-label="Resources">
+          <li>
+            <a class="is-primary" href="downloads/SoloSpec-OnePass.pdf" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 1.8h5.4L12.6 5v9.2H4z"/>
+                <path d="M9.4 1.8V5h3.2"/>
+              </svg>
+              Paper
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/NVlabs/SoloSpec" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 1.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.46-.15.46-.33v-1.26c-1.88.41-2.28-.8-2.28-.8-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.6 1.04 1.59.74 1.98.56.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.82-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.87.7a6.5 6.5 0 0 1 3.4 0c1.3-.88 1.87-.7 1.87-.7.37.93.14 1.62.07 1.79.44.48.7 1.08.7 1.82 0 2.6-1.59 3.17-3.1 3.33.24.21.46.63.46 1.27v1.88c0 .18.12.4.47.33A6.8 6.8 0 0 0 8 1.2Z"/>
+              </svg>
+              Code
+            </a>
+          </li>
+          <li>
+            <a href="https://huggingface.co/collections/nvidia/solospec" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="6"/>
+                <circle cx="6" cy="6.8" r=".7" fill="currentColor" stroke="none"/>
+                <circle cx="10" cy="6.8" r=".7" fill="currentColor" stroke="none"/>
+                <path d="M5.6 9.8c.6.9 1.4 1.3 2.4 1.3s1.8-.4 2.4-1.3"/>
+              </svg>
+              Hugging Face
+            </a>
+          </li>
+          <li>
+            <a href="#citation">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5.5 5.2H3.6a1.1 1.1 0 0 0-1.1 1.1v2.2c0 .6.5 1.1 1.1 1.1h1.3v1.3c0 .8-.5 1.4-1.4 1.6"/>
+                <path d="M12.4 5.2h-1.9a1.1 1.1 0 0 0-1.1 1.1v2.2c0 .6.5 1.1 1.1 1.1h1.3v1.3c0 .8-.5 1.4-1.4 1.6"/>
+              </svg>
+              BibTeX
+            </a>
+          </li>
+        </ul>
       </div>
     </section>
-    <section id="zoo" class="wrap section ss-zoo" aria-labelledby="zoo-title">
-  <h2 id="zoo-title">Model zoo</h2>
-  <p class="section-prose" id="zoo-guide">Compare SoloSpec configurations by model and find available checkpoints on Hugging Face.</p>
-  <table class="ss-zoo-targets" role="table" aria-labelledby="zoo-title" aria-describedby="zoo-guide">
-    <thead>
-      <tr><th scope="col">Base model</th><th scope="col">Two-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">One-pass <span class="zoo-unit">(LoRA parameters)</span></th><th scope="col">Checkpoint</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <th scope="row">Qwen3.8-27B<span class="zoo-arch">Dense hybrid with attention and gated delta layers</span></th>
-        <td>
-          <span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span>
-          <span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Released, </span>(92M)</span>
-            <a class="zoo-files" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec/tree/main" aria-label="Two-pass files for Qwen3.8-27B">Two-pass files</a></span>
-        </td>
-        <td>
-          <span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span>
-          <span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(402M)</span>
-            <span class="zoo-arch"><a href="serving/sglang_qwen38_onepass/">Code only</a> · checkpoint coming soon</span></span>
-        </td>
-        <td>
-          <span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span>
-          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec" aria-label="Qwen3.8-27B two-pass model card on Hugging Face" title="Two-pass model card">
-            <svg width="26" height="24" viewBox="0 0 95 88" aria-hidden="true" focusable="false"><use href="#hugging-face-mark"/></svg>
-          </a>
-        </td>
-      </tr>
-      <tr>
-        <th scope="row">Qwen3.6-35B-A3B<span class="zoo-arch">Hybrid mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(260M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Qwen3-8B<span class="zoo-arch">Dense transformer</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(123M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Qwen3.5-9B<span class="zoo-arch">Hybrid attention and gated delta layers</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(33.6M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Gemma-4-31B<span class="zoo-arch">Dense transformer</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(360M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(360M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Gemma-4-26B-A4B<span class="zoo-arch">Mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(92M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-      <tr>
-        <th scope="row">DiffusionGemma-26B-A4B<span class="zoo-arch">Diffusion-trained mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Released, </span>(368M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td>
-          <span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span>
-          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4-SoloSpec" aria-label="DiffusionGemma-26B-A4B checkpoint on Hugging Face">
-            <svg width="26" height="24" viewBox="0 0 95 88" aria-hidden="true" focusable="false"><use href="#hugging-face-mark"/></svg>
-          </a>
-        </td>
-      </tr>
-      <tr>
-        <th scope="row">Nemotron-3.5-Lightning-30B-A3B<span class="zoo-arch">Mamba and attention mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Released, </span>(293M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td>
-          <span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span>
-          <a class="zoo-checkpoint" href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-SoloSpec" aria-label="Nemotron 3.5 Lightning checkpoint on Hugging Face">
-            <svg width="26" height="24" viewBox="0 0 95 88" aria-hidden="true" focusable="false"><use href="#hugging-face-mark"/></svg>
-          </a>
-        </td>
-      </tr>
-      <tr>
-        <th scope="row">Nemotron-3.5-Super-VL-120B-A12B<span class="zoo-arch">Vision-language mixture of experts with Mamba and attention</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(818M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Inkling-2-Mini<span class="zoo-arch">Looped mixture of experts</span></th>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Two-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-size"><span class="zoo-check" aria-hidden="true">✅</span><span class="zoo-sr">Evaluated, </span>(171M)</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">One-pass <span class="zoo-unit">(LoRA parameters)</span></span><span class="zoo-cross" role="img" aria-label="No one-pass result reported">✖&#xfe0e;</span></td>
-        <td><span class="zoo-mobile-label" aria-hidden="true">Checkpoint</span><span class="zoo-tbd">Coming soon</span></td>
-      </tr>
-    </tbody>
-  </table>
-</section>
 
-    <section class="section handoff-section" id="agent-handoff" aria-labelledby="handoff-title">
-      <div class="wrap">
-        <h2 id="handoff-title">Agent handoff</h2>
-        <p class="section-prose">Point your coding agent to these notes when adding SoloSpec to an inference engine or tuning its GPU kernels. Include the base model, adapter, engine revision, and GPU so the agent can reproduce your setup.</p>
-        <div class="handoff-topics">
-          <div>
-            <h3>Best practices</h3>
-            <p>Check branch isolation, state rollback and token parity.</p>
-            <span class="handoff-links"><a href="docs/BEST_PRACTICES.md" aria-label="Best practices Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/BEST_PRACTICES.md" aria-label="Best practices GitHub source">GitHub</a></span>
+    <!-- ==================== 01 · RESOURCES (CHECKPOINTS & SGLANG PATCH) ==================== -->
+    <section class="section" id="checkpoints" aria-labelledby="ckpt-title">
+      <div class="col">
+        <div class="section-head">
+          <p class="section-label">01 · Resources</p>
+          <h2 id="ckpt-title">Checkpoints &amp; SGLang patch</h2>
+          <p class="section-desc">
+            Lightweight Partial LoRA and Tree Head adapters paired with official NVIDIA NVFP4 base models, plus our unified SGLang inference patch.
+          </p>
+        </div>
+
+        <div class="ckpt-list" role="list">
+          <div class="ckpt-row ckpt-head" aria-hidden="true">
+            <span>Model</span>
+            <span>Base Model (NVFP4)</span>
+            <span>OnePass Adapter</span>
           </div>
-          <div>
-            <h3>SGLang tuning</h3>
-            <p>Trace learned trees and time draft and verification kernels.</p>
-            <span class="handoff-links"><a href="docs/SGLANG.md" aria-label="SGLang tuning Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/SGLANG.md" aria-label="SGLang tuning GitHub source">GitHub</a></span>
+
+          <div class="ckpt-row" role="listitem">
+            <div class="ckpt-model">
+              <strong>Gemma-4-31B</strong>
+              <span>Dense · 31B</span>
+            </div>
+            <a class="ckpt-link" href="https://huggingface.co/nvidia/Gemma-4-31B-IT-NVFP4" target="_blank" rel="noopener">
+              <span class="ckpt-repo">nvidia/Gemma-4-31B-IT-NVFP4</span>
+              <span class="ckpt-arrow" aria-hidden="true">↗</span>
+            </a>
+            <div class="ckpt-adapter is-soon" data-href="https://huggingface.co/nvidia/Gemma-4-31B-IT-SoloSpec-OnePass" aria-label="nvidia/Gemma-4-31B-IT-SoloSpec-OnePass (Coming soon)">
+              <span class="ckpt-adapter-repo">nvidia/Gemma-4-31B-IT-SoloSpec-OnePass</span>
+              <span class="ckpt-adapter-meta">
+                <span class="ckpt-params">458.8M LoRA + 4.49M Head (1.5%)</span>
+                <span class="ckpt-soon-badge">Coming soon</span>
+              </span>
+            </div>
           </div>
-          <div>
-            <h3>vLLM tuning</h3>
-            <p>Profile expert routing, recurrent state and GPU graph replay.</p>
-            <span class="handoff-links"><a href="docs/VLLM.md" aria-label="vLLM tuning Markdown">Read Markdown</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/docs/VLLM.md" aria-label="vLLM tuning GitHub source">GitHub</a></span>
+
+          <div class="ckpt-row" role="listitem">
+            <div class="ckpt-model">
+              <strong>Qwen3.8-27B</strong>
+              <span>Hybrid · 27B</span>
+            </div>
+            <a class="ckpt-link" href="https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4" target="_blank" rel="noopener">
+              <span class="ckpt-repo">nvidia/Qwen3.8-27B-NVFP4</span>
+              <span class="ckpt-arrow" aria-hidden="true">↗</span>
+            </a>
+            <div class="ckpt-adapter is-soon" data-href="https://huggingface.co/nvidia/Qwen3.8-27B-SoloSpec-OnePass" aria-label="nvidia/Qwen3.8-27B-SoloSpec-OnePass (Coming soon)">
+              <span class="ckpt-adapter-repo">nvidia/Qwen3.8-27B-SoloSpec-OnePass</span>
+              <span class="ckpt-adapter-meta">
+                <span class="ckpt-params">403.8M LoRA + 4.28M Head (1.5%)</span>
+                <span class="ckpt-soon-badge">Coming soon</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="ckpt-row" role="listitem">
+            <div class="ckpt-model">
+              <strong>Qwen-4-35B-A3B</strong>
+              <span>MoE · 35B (3B active)</span>
+            </div>
+            <a class="ckpt-link" href="https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4" target="_blank" rel="noopener">
+              <span class="ckpt-repo">nvidia/Qwen4-35B-A3B-NVFP4</span>
+              <span class="ckpt-arrow" aria-hidden="true">↗</span>
+            </a>
+            <div class="ckpt-adapter is-soon" data-href="https://huggingface.co/nvidia/Qwen4-35B-A3B-SoloSpec-OnePass" aria-label="nvidia/Qwen4-35B-A3B-SoloSpec-OnePass (Coming soon)">
+              <span class="ckpt-adapter-repo">nvidia/Qwen4-35B-A3B-SoloSpec-OnePass</span>
+              <span class="ckpt-adapter-meta">
+                <span class="ckpt-params">289.1M LoRA + 1.82M Head (0.8%)</span>
+                <span class="ckpt-soon-badge">Coming soon</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="ckpt-row ckpt-head ckpt-subhead" aria-hidden="true">
+            <span>Other Resources</span>
+          </div>
+
+          <div class="ckpt-row ckpt-row-patch" role="listitem">
+            <div class="ckpt-model">
+              <strong>SGLang Patch</strong>
+              <span>Inference · NVFP4</span>
+            </div>
+            <div class="ckpt-patch-body" data-href="" aria-label="SGLang Patch (Coming soon)">
+              <span class="ckpt-patch-desc">SGLang NVFP4 runtime for PVD, Partial LoRA, and VD-Attention</span>
+              <span class="ckpt-soon-badge">Coming soon</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
-    <section id="news" class="wrap section news-section" aria-labelledby="news-title">
-      <div class="news-heading"><h2 id="news-title">News</h2></div>
-      <div>
-        <div class="news-list"></div>
-        <div class="source-clone" id="source">
-          <h3>SoloSpec source code</h3>
-          <pre tabindex="0"><code>git clone https://github.com/NVlabs/SoloSpec.git</code></pre>
-          <p class="news-links"><a href="https://github.com/NVlabs/SoloSpec/blob/main/train/README.md">Qwen3-8B online training</a> · <a href="https://github.com/NVlabs/SoloSpec/blob/main/serving/README.md">Serving by model and engine</a> · <a href="https://github.com/NVlabs/SoloSpec/archive/refs/heads/main.zip">Download source (ZIP)</a> · <a href="https://github.com/NVlabs/SoloSpec">GitHub repository</a></p>
+
+    <!-- ==================== 02 · METHOD (ANIMATED FIGURE 1b) ==================== -->
+    <section class="section" id="method" aria-labelledby="method-title">
+      <div class="col">
+        <div class="section-head">
+          <p class="section-label">02 · Method</p>
+          <h2 id="method-title">One-pass self-speculation</h2>
+          <p class="section-desc">
+            <strong>SoloSpec-OnePass performs both verification and drafting in a single model and a single forward pass.</strong> Each pass packs prefix (P), verify tokens (V), and draft embeddings (D) in one sequence. Frozen weights verify V causally while Partial LoRA drafts D bidirectionally through VD-Attention.
+          </p>
+        </div>
+
+        <div class="fig-frame" data-onepass-demo>
+          <div class="sim-stage-wrap">
+            <svg class="sim-svg" viewBox="0 0 820 386" role="img" aria-label="Animated Figure 1(b): One-pass self-speculation with 5-token PVD layout, Partial LoRA, VD-Attention wave, shift-and-pad, and dual feedback"></svg>
+          </div>
+
+          <div class="sim-progress" data-sim-scrub title="Click to scrub timeline">
+            <div class="sim-progress-fill" data-sim-progress></div>
+          </div>
+
+          <div class="sim-footer">
+            <div class="sim-phase-bar" data-sim-phases>
+              <button type="button" class="phase-pill is-active" data-phase="0">1. Pack</button>
+              <button type="button" class="phase-pill" data-phase="1">2. Forward</button>
+              <button type="button" class="phase-pill" data-phase="2">3. Verify &amp; Shift</button>
+              <button type="button" class="phase-pill" data-phase="3">4. Loop</button>
+            </div>
+            <div class="sim-controls">
+              <div class="sim-case-picker" data-sim-cases title="Pass state (init all-mask, then 2 → 1 → 2 → 1 loop)">
+                <span>pass</span>
+                <button type="button" class="is-selected" data-case="0">init</button>
+                <button type="button" data-case="1">2</button>
+                <button type="button" data-case="2">1</button>
+              </div>
+              <button type="button" class="sim-btn sim-speed-btn" data-sim-speed title="Toggle playback speed">1×</button>
+              <button type="button" class="sim-btn" data-sim-play>Pause</button>
+            </div>
+          </div>
+          <div class="sim-hover-bar" data-sim-hover></div>
         </div>
       </div>
     </section>
-    <section class="contributors" aria-labelledby="contributors-title"><div class="wrap contributor-grid">
-      <div><p class="overline">NVIDIA</p><h2 id="contributors-title">Contributors</h2></div>
-      <div><p class="author-list">Pavlo Molchanov<sup>*</sup>, Ali Taghibakhshi<sup>*</sup>, Gongfan Fang<sup>*</sup>, Yonggan Fu<sup>*</sup>, Shih-Yang Liu<sup>*</sup>, Jindong Jiang<sup>*</sup>, Lexington Whalen, Ruisi Cai, Marianne Arriola, Pin-Jui Ku, Hao Guo, Chenhan Yu, Nicolai Oswald, Andrii Skliar, and Jan Kautz</p><p class="author-key"><sup>*</sup> Core contributors</p></div>
-    </div></section>
+
+    <!-- ==================== 03 · RESULTS (T=1 TOK/S ACROSS GB300x3 + DGX SPARKx1) ==================== -->
+    <section class="section" id="results" aria-labelledby="results-title">
+      <div class="col">
+        <div class="section-head">
+          <p class="section-label">03 · Results</p>
+          <h2 id="results-title">Evaluation across 11 benchmarks</h2>
+          <p class="section-desc">
+            Decoding throughput (tok/s, excluding prefill) at <em>T</em>=1 with thinking off across three LLMs on GB300 and Qwen3.8-27B on DGX Spark in the unified SGLang NVFP4 engine.
+          </p>
+        </div>
+
+        <div class="results-grid-2x2" data-results-grid></div>
+      </div>
+    </section>
+
+    <!-- ==================== 04 · VD-ATTENTION (2 PAPER EXAMPLES WITH TRUE REJECTION) ==================== -->
+    <section class="section" id="vd-attention" aria-labelledby="vd-title">
+      <div class="col">
+        <div class="section-head">
+          <p class="section-label">04 · Analysis</p>
+          <h2 id="vd-title">VD-Attention implicitly tracks the rejection boundary</h2>
+          <p class="section-desc">
+            Two examples from Gemma-4-31B (Coding, <em>T</em>=0, 60 layers) averaged over blocks first rejected at <em>s</em> = 2 and <em>s</em> = 8. Without access to the verification outcome, draft attention concentrates sharply on the last accepted token <em>s</em> − 1 (green ▼) and drops across the true rejection boundary (rose line).
+          </p>
+        </div>
+
+        <div class="two-col">
+          <div class="panel-box">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">Example 1 · First rejection at <em>s</em> = 2</div>
+                <div class="panel-sub">Layers 0–59 · verify positions 0–15</div>
+              </div>
+              <span class="panel-tag">peak at pos 1</span>
+            </div>
+            <canvas class="vd-heatmap-canvas" data-vd-example="2" aria-label="VD-Attention heatmap with true rejection at s = 2"></canvas>
+            <div class="vd-readout" data-vd-readout></div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">Example 2 · First rejection at <em>s</em> = 8</div>
+                <div class="panel-sub">Layers 0–59 · verify positions 0–15</div>
+              </div>
+              <span class="panel-tag">peak at pos 7</span>
+            </div>
+            <canvas class="vd-heatmap-canvas" data-vd-example="8" aria-label="VD-Attention heatmap with true rejection at s = 8"></canvas>
+            <div class="vd-readout" data-vd-readout></div>
+          </div>
+        </div>
+
+        <div class="vd-scale-bar" aria-label="Attention share color scale">
+          <span>share / uniform spread</span>
+          <div class="vd-scale-ramp"></div>
+          <span class="vd-scale-ticks"><span>0.5×</span><span>1.5×</span><span>2.5×</span><span>3.5×</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 05 · CITATION ==================== -->
+    <section class="section" id="citation" aria-labelledby="citation-title">
+      <div class="col">
+        <div class="section-head">
+          <p class="section-label">05 · Citation</p>
+          <h2 id="citation-title">BibTeX</h2>
+        </div>
+
+        <div class="bibtex-wrap">
+          <div class="bibtex-bar">
+            <span>bibtex</span>
+            <button type="button" class="copy-btn" data-copy-bibtex>Copy</button>
+          </div>
+<pre id="bibtex-code">@techreport{fang2026solospeconepass,
+  title={SoloSpec-OnePass: Self-Speculative Decoding in One Pass},
+  author={Fang, Gongfan and Taghibakhshi, Ali and Fu, Yonggan and Liu, Shih-Yang and Jiang, Jindong and Whalen, Lexington and Cai, Ruisi and Kautz, Jan and Molchanov, Pavlo},
+  institution={NVIDIA},
+  year={2026},
+  url={https://github.com/NVlabs/SoloSpec}
+}</pre>
+        </div>
+      </div>
+    </section>
   </main>
-  <footer><div class="wrap footer-inner"><span>SoloSpec <b>/</b> NVIDIA Research</span><a href="#overview">Back to top</a></div></footer>
-  <script src="project.js?v=6d9053c3935e"></script>
-  <script src="site.js?v=3f8cdd111bc4"></script>
-  <script src="results.js?v=23b23fe76773"></script>
-  <script src="techniques.js?v=eb0a9e0c41d9"></script>
-  <script src="clips/carry.js?v=50a9d663c676"></script>
-  <script src="clips/tree.js?v=485673885bfc"></script>
-  <script src="clips/one.js?v=3e6c569b3f42"></script>
-  <script src="clips/loss.js?v=409d0db0c360"></script>
-  <script src="clips/lossy.js?v=659a1c37b851"></script>
+
+  <footer>
+    <div class="col footer-inner">
+      <span>SoloSpec-OnePass · NVIDIA</span>
+      <span><a href="downloads/SoloSpec-OnePass.pdf" target="_blank" rel="noopener">Paper</a> · <a href="https://github.com/NVlabs/SoloSpec" target="_blank" rel="noopener">GitHub</a> · <a href="https://huggingface.co/collections/nvidia/solospec" target="_blank" rel="noopener">Hugging Face</a></span>
+    </div>
+  </footer>
+
+  <script src="vd-data.js"></script>
+  <script src="onepass-demo.js"></script>
+  <script src="results.js"></script>
+  <script src="vd-explorer.js"></script>
+  <script src="site.js"></script>
 </body>
 </html>

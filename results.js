@@ -1,236 +1,217 @@
 (() => {
-  // Tables 4–6 and Figure 9. Each method lists RTX PRO 6000, GB300, DGX Spark.
-  // Each GPU has [speedup, accepted length] arrays, ordered as
-  // mean, Qual (Coding on Spark), 16K, 32K, 128K, GPQA-Diamond, LiveCodeBench.
-  // Empty cells represent unpublished measurements. Mean accepted lengths come
-  // directly from Figures 1, 6, 9, 15, and section 7 for Inkling on GB300/Spark.
-  const performance = {
-    "Qwen3.8-27B": {
-      "SoloSpec one-pass": [
-        [[3.15, 3.1, 3.53, 2.77, 3.26, 2.73, 2.43], [4.4, 3.9, 4.7, 3.9, 5.1, 3.4, 3.0]],
-        [[3.51, 3.18, 3.71, 3.16, 4.07, null, null], [null, 3.9, 4.5, 3.9, 5.4, null, null]],
-        [[3.65, 5.51, 3.92, 3.2, 3.88], [null, 6.6, 4.7, 3.9, 5.0]],
-      ],
-      "SoloSpec two-pass": [
-        [[3.07, 2.8, 3.36, 2.74, 3.46, 2.45, 2.23], [6.71, 6.0, 7.5, 6.3, 7.1, 5.5, 5.0]],
-        [[2.45, 2.34, 2.7, 2.05, 2.78, null, null], [null, 5.5, 7.5, 5.6, 7.2, null, null]],
-        [[3.32, 4.49, 3.4, 2.77, 3.89], [null, 10.1, 7.6, 6.2, 7.1]],
-      ],
-      "DFlash2": [
-        [[2.67, 2.72, 2.53, 2.38, 3.11, 2.5, 2.26], [3.92, 3.9, 3.7, 3.5, 4.6, 3.7, 3.3]],
-        [[2.88, 2.8, 2.71, 2.61, 3.47, null, null], [null, 3.9, 3.5, 3.3, 4.2, null, null]],
-        [[2.9, 4.83, 2.71, 2.55, 3.54], [null, 6.8, 3.8, 3.5, 4.7]],
-      ],
-      "MTP": [
-        [[2.05, 1.97, 2.21, 1.86, 2.19, 1.9, 1.72], [3.8, 3.4, 3.9, 3.4, 4.8, 2.9, 2.4]],
-        [[2.33, 1.93, 2.36, 2.17, 2.98, null, null], [null, 3.5, 3.5, 3.1, 4.2, null, null]],
-        [[2.21, 3.0, 2.24, 1.9, 2.53], [null, 5.0, 3.8, 3.3, 4.9]],
-      ],
-      "DSpark": [
-        [[1.94, 1.7, 2.08, 1.82, 2.22, 2.0, 1.83], [2.7, 2.4, 2.9, 2.5, 3.1, 2.7, 2.5]],
-        [[2.1, 1.8, 2.21, 1.98, 2.48, null, null], [null, 2.4, 2.9, 2.6, 3.2, null, null]],
-        [[2.15, 3.06, 2.19, 1.92, 2.35], [null, 4.0, 2.9, 2.5, 3.2]],
-      ],
-    },
-    "Qwen3.6-35B-A3B": {
-      "SoloSpec two-pass": [
-        [[1.6, 1.6, 1.59, 1.41, 1.82, 1.90, 1.87], [5.6, 5.4, 5.5, 5.0, 6.5, 6.8, 6.7]],
-        [[1.36, 1.39, 1.41, 1.24, 1.39, 1.72, 1.7], [null, 5.4, 5.3, 5.0, 6.5, 6.8, 6.6]],
-        [[1.52, 2.13, 1.44, 1.37, 1.79], [null, 8.1, 5.5, 4.2, 6.5]],
-      ],
-      "DFlash": [
-        [[1.34, 1.41, 1.33, 1.25, 1.36, 1.75, 1.79], [3.0, 3.1, 2.9, 2.7, 3.1, 4.1, 4.1]],
-        [[1.15, 1.2, 1.14, 1.11, 1.15, 1.57, 1.67], [null, 3.1, 2.9, 2.8, 3.3, 4.5, 4.6]],
-        [[1.31, 1.88, 1.2, 1.21, 1.55], [null, 5.8, 2.8, 2.8, 3.1]],
-      ],
-      "MTP": [
-        [[1.39, 1.41, 1.41, 1.31, 1.44, 1.6, 1.54], [3.0, 3.0, 2.8, 2.9, 3.5, 3.5, 3.4]],
-        [[1.33, 1.22, 1.33, 1.15, 1.65, 1.17, 1.41], [null, 3.4, 3.4, 3.1, 4.4, 4.2, 4.0]],
-        [[1.39, 1.65, 1.38, 1.28, 1.53], [null, 3.9, 2.7, 2.8, 3.0]],
-      ],
-    },
-    "Gemma-4-31B": {
-      "SoloSpec one-pass": [
-        [[2.98, 3.05, 3.32, 2.66, 2.93, 3.71, 4.14], [4.7, 4.5, 5.2, 4.2, 5.0, 5.6, 6.1]],
-        [[3.5, 3.47, 3.61, 3.03, 3.96, null, null], [null, 4.9, 5.6, 4.6, 5.7, null, null]],
-        [[3.73, 5.37, 4.2, 3.14, 3.93], [null, 6.8, 5.5, 4.2, 5.2]],
-      ],
-      "SoloSpec two-pass": [
-        [[2.82, 2.81, 3.04, 2.47, 2.97, 3.91, 4.29], [7.17, 6.7, 7.5, 6.3, 8.3, 9.3, 10.3]],
-        [[3.26, 3.2, 3.45, 2.82, 3.65, 4.29, 4.79], [null, 6.7, 7.5, 6.3, 8.3, 9.2, 10.2]],
-        [[2.72, 3.87, 2.89, 2.37, 2.94], [null, 9.0, 6.9, 5.7, 7.1]],
-      ],
-      "DFlash": [
-        [[2.39, 2.5, 2.31, 2.14, 2.63, 3.78, 4.25], [3.19, 3.4, 3.0, 2.8, 3.5, 5.2, 5.8]],
-        [[2.63, 2.78, 2.55, 2.32, 2.91, 4.08, 4.54], [null, 3.4, 3.2, 2.9, 3.7, 5.1, 5.7]],
-        [[2.39, 4.45, 2.29, 2.12, 2.8], [null, 6.0, 3.1, 2.9, 3.9]],
-      ],
-      "MTP": [
-        [[2.29, 2.4, 2.32, 2.14, 2.31, 3.15, 3.3], [3.6, 3.8, 3.7, 3.2, 3.6, 4.9, 5.2]],
-        [[2.71, 2.73, 2.73, 2.37, 3.06, 3.46, 3.66], [null, 3.8, 3.9, 3.4, 4.5, 4.8, 5.1]],
-        [[2.47, 3.54, 2.65, 2.26, 2.52], [null, 5.3, 3.7, 3.2, 4.0]],
-      ],
-    },
-    "Gemma-4-26B-A4B": {
-      "SoloSpec two-pass": [
-        [[1.57, 1.5, 1.66, 1.5, 1.62, 1.84, 2.0], [5.6, 5.4, 6.1, 5.4, 5.7, 6.9, 7.6]],
-        [[2.08, 1.96, 2.29, 1.93, 2.17, 2.49, 2.75], [null, 6.0, 6.9, 5.8, 6.6, 7.8, 8.7]],
-        [[1.69, 1.89, 1.61, 1.52, 1.96], [null, 7.2, 5.8, 5.2, 5.8]],
-      ],
-      "DFlash": [
-        [[1.14, 1.08, 1.18, 1.06, 1.27, 1.65, 1.82], [2.8, 2.9, 2.8, 2.6, 3.1, 4.5, 5.0]],
-        [[1.58, 1.57, 1.6, 1.51, 1.64, 2.55, 2.85], [null, 3.2, 3.0, 2.9, 3.3, 4.8, 5.3]],
-        [[1.28, 1.53, 1.19, 1.14, 1.54], [null, 4.5, 2.7, 2.5, 3.0]],
-      ],
-      "MTP": [
-        [[1.1, 1.09, 1.11, 1.06, 1.14, 1.24, 1.3], [3.0, 2.8, 3.5, 2.7, 3.0, 4.1, 4.3]],
-        [[1.37, 1.38, 1.43, 1.28, 1.38, 1.64, 1.73], [null, 3.3, 3.5, 3.2, 3.6, 4.1, 4.3]],
-        [[1.24, 1.29, 1.21, 1.14, 1.39], [null, 4.4, 2.9, 2.7, 3.0]],
-      ],
-    },
-    "DiffusionGemma-26B-A4B": {
-      "SoloSpec two-pass": [
-        [[1.81, 1.63, 2.13, 1.59, 1.94, 1.98, 2.24], [6.5, 5.9, 7.8, 5.8, 6.9, 7.5, 8.5]],
-        [[2.52, 2.19, 2.76, 2.21, 3.03, 2.92, 3.42], [null, 6.9, 8.4, 6.8, 9.4, 9.4, 10.9]],
-        [[1.86, 2.25, 1.92, 1.58, 2.13], [null, 8.7, 7.0, 5.5, 6.3]],
-      ],
-      "Native diffusion (lossy)": [
-        [[1.52, 2.05, 1.79, 1.28, 1.14, 2.28, 2.52], []],
-        [[2.76, 3.88, 3.32, 2.42, 1.86, 4.47, 4.93], []],
-        [[1.39, 2.79, 1.75, 1.21, 1.28], []],
-      ],
-    },
-    "Nemotron-3.5-Lightning": {
-      "SoloSpec two-pass": [
-        [[1.31, 1.28, 1.34, 1.27, 1.35, 1.37, 1.31], [4.4, 4.2, 4.4, 4.3, 4.6, 4.5, 4.4]],
-        [[1.88, 1.86, 2.03, 1.81, 1.84, 1.98, 1.91], [null, 4.2, 4.9, 4.4, 4.6, 4.5, 4.4]],
-        [[1.38, 1.63, 1.26, 1.41, 1.47], [null, 5.5, 4.0, 4.5, 4.6]],
-      ],
-      "DSpark": [
-        [[1.05, 1.1, 0.92, 0.96, 1.23, 1.35, 1.32], [2.8, 2.9, 2.4, 2.5, 3.3, 3.6, 3.6]],
-        [[1.3, 1.42, 1.13, 1.23, 1.43, 1.77, 1.76], [null, 2.9, 2.4, 2.6, 3.0, 3.6, 3.6]],
-        [[1.13, 1.51, 1.02, 1.06, 1.32], [null, 4.3, 2.1, 2.6, 3.1]],
-      ],
-    },
-    "Inkling-2-Mini": {
-      "SoloSpec two-pass": [
-        [[2.25, 2.0, 2.22, 2.17, 2.66], [4.56, 4.1, 4.6, 4.4, 5.2]],
-        [[1.96], [4.5]],
-        [[2.05], [4.6]],
-      ],
-      "DSpark": [
-        [[1.8, 1.51, 1.74, 1.72, 2.32], [3.11, 2.7, 3.1, 3.0, 3.8]],
-        [[1.68], [3.2]],
-        [[1.61], [3.1]],
-      ],
-    },
-  };
-  // Figure 1 and section 4 report full SoloSpec counts where available.
-  // Other SoloSpec counts are the served two-pass adapters in Table 10.
-  const parameters = {
-    "Qwen3.8-27B": { "SoloSpec + LiteTree": 101, DFlash2: 1924, MTP: 425, DSpark: 1359 },
-    "Qwen3.6-35B-A3B": { "SoloSpec + LiteTree": 264, DFlash: 386, MTP: 845 },
-    "Gemma-4-31B": { "SoloSpec + LiteTree": 369, DFlash: 1536, MTP: 470 },
-    "Gemma-4-26B-A4B": { "SoloSpec adapter only": 92, DFlash: 430, MTP: 420 },
-    "DiffusionGemma-26B-A4B": { "SoloSpec adapter only": 92 },
-    "Nemotron-3.5-Lightning": { "SoloSpec adapter only": 146, DSpark: 968 },
-    "Inkling-2-Mini": { "SoloSpec + LiteTree": 173, DSpark: 318 },
-  };
-  const gpuNames = ["RTX PRO 6000 Blackwell Max-Q", "GB300", "DGX Spark"];
-  const metrics = {
-    speed: { title: "Decode speedup over autoregressive decoding", unit: "×", spoken: " times AR", index: 0 },
-    acceptance: { title: "Tokens committed per verifier call", unit: "", spoken: " tokens per verifier call", index: 1 },
-    size: { title: "Additional drafter parameters", unit: "M", spoken: " million parameters" },
-  };
+  "use strict";
 
-  function element(tag, className, content) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (content !== undefined) node.textContent = content;
-    return node;
+  // Four T=1 tok/s vertical bar charts in a symmetrical 2x2 grid:
+  //   3 models on NVIDIA GB300 + Qwen3.8-27B on NVIDIA DGX Spark.
+  const BENCH_11 = [
+    "HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA", "IFEval",
+    "Qual", "8K", "16K", "32K", "100K", "Mean",
+  ];
+  const BENCH_11_FULL = [
+    "HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA Diamond", "IFEval",
+    "SPEED-Bench Qual", "SPEED-Bench 8K", "SPEED-Bench 16K", "SPEED-Bench 32K", "SPEED-Bench 100K", "Geometric Mean",
+  ];
+  const BENCH_SPARK_8 = ["HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA", "Qual", "16K", "32K", "Mean"];
+  const BENCH_SPARK_8_FULL = [
+    "HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA Diamond",
+    "SPEED-Bench Qual", "SPEED-Bench 16K", "SPEED-Bench 32K", "Geometric Mean",
+  ];
+
+  const PANELS = [
+    {
+      id: "gemma-gb300",
+      model: "Gemma-4-31B",
+      device: "NVIDIA GB300",
+      deviceClass: "is-gb300",
+      summary: "708 tok/s · 4.77×",
+      labels: BENCH_11,
+      fullLabels: BENCH_11_FULL,
+      ar: [153, 153, 153, 153, 153, 153, 153, 149, 147, 142, 127, 148],
+      series: [
+        { name: "DFlash", color: "#c2c8bf", tok: [1131, 769, 800, 865, 542, 290, 420, 385, 345, 337, 274, 500] },
+        { name: "OnePass", color: "#2c6216", ours: true, tok: [1211, 878, 974, 985, 704, 428, 593, 740, 721, 686, 338, 708] },
+      ],
+    },
+    {
+      id: "qwen38-gb300",
+      model: "Qwen3.8-27B",
+      device: "NVIDIA GB300",
+      deviceClass: "is-gb300",
+      summary: "829 tok/s · 4.05×",
+      labels: BENCH_11,
+      fullLabels: BENCH_11_FULL,
+      ar: [212, 211, 212, 211, 210, 211, 211, 205, 201, 195, 174, 205],
+      series: [
+        { name: "DFlash2", color: "#c2c8bf", tok: [1053, 847, 896, 936, 712, 429, 651, 572, 563, 577, 486, 676] },
+        { name: "OnePass", color: "#2c6216", ours: true, tok: [1382, 982, 1155, 1156, 779, 471, 704, 781, 831, 781, 533, 829] },
+      ],
+    },
+    {
+      id: "qwen4-gb300",
+      model: "Qwen-4-35B-A3B",
+      device: "NVIDIA GB300",
+      deviceClass: "is-gb300",
+      summary: "1,004 tok/s · 2.79×",
+      labels: BENCH_11,
+      fullLabels: BENCH_11_FULL,
+      ar: [365, 367, 365, 366, 364, 365, 363, 353, 351, 350, 342, 359],
+      series: [
+        { name: "MTP", color: "#dadfd7", tok: [851, 773, 805, 826, 770, 615, 697, 677, 622, 661, 617, 714] },
+        { name: "DFlash2", color: "#b1b9ad", tok: [1620, 1109, 1185, 1278, 989, 576, 785, 679, 612, 654, 594, 862] },
+        { name: "OnePass", color: "#2c6216", ours: true, tok: [1970, 1114, 1394, 1404, 1064, 691, 876, 850, 772, 784, 732, 1004] },
+      ],
+    },
+    {
+      id: "qwen38-spark",
+      model: "Qwen3.8-27B",
+      device: "NVIDIA DGX Spark",
+      deviceClass: "is-spark",
+      summary: "59.4 tok/s · 4.92×",
+      labels: BENCH_SPARK_8,
+      fullLabels: BENCH_SPARK_8_FULL,
+      ar: [12.4, 12.4, 12.4, 12.3, 12.3, 12.3, 11.6, 11.0, 12.1],
+      series: [
+        { name: "DFlash2", color: "#c2c8bf", tok: [79.4, 57.0, 60.7, 65.5, 43.3, 36.7, 30.3, 31.4, 47.8] },
+        { name: "OnePass", color: "#2c6216", ours: true, tok: [98.9, 62.4, 75.2, 76.0, 50.1, 43.9, 46.4, 43.2, 59.4] },
+      ],
+    },
+  ];
+
+  function fmtTok(v) {
+    if (v >= 1000) return Math.round(v).toLocaleString("en-US");
+    if (v >= 100) return Math.round(v).toString();
+    return v.toFixed(1);
   }
 
-  function drawChart(plot, axis, rows, limit, metric) {
-    const unit = metrics[metric].unit;
-    plot.replaceChildren(...rows.map(([method, value]) => {
-      const row = element("div", "ss-results-row");
-      if (method.startsWith("SoloSpec")) row.dataset.tone = method === "SoloSpec one-pass" ? "one" : "two";
-      const track = element("span", "ss-results-track");
-      track.setAttribute("aria-hidden", "true");
-      const bar = element("span", "ss-results-bar");
-      bar.style.setProperty("--ss-bar-width", 100 * value / limit + "%");
-      track.append(bar);
-      let display = value.toLocaleString("en-US");
-      if (metric === "speed") display = value.toFixed(2);
-      if (metric === "acceptance") display = value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-      row.append(element("span", "ss-results-method", method), track, element("span", "ss-results-value", display + unit));
-      return row;
-    }));
-
-    const ticks = element("div", "ss-results-ticks");
-    for (let index = 0; index <= 4; index += 1) {
-      const amount = index * limit / 4;
-      const tick = element("span", "", amount ? amount.toLocaleString("en-US") + unit : "0");
-      tick.style.setProperty("--ss-tick", index * 25 + "%");
-      ticks.append(tick);
-    }
-    axis.replaceChildren(ticks);
+  function fmtBarTok(v) {
+    if (v >= 100) return Math.round(v).toString();
+    return v.toFixed(1);
   }
 
-  function workloadNames(gpu) {
-    return ["Geometric mean", gpu === 2 ? "Coding" : "Qual", "16K", "32K", "128K", "GPQA-Diamond", "LiveCodeBench"];
+  function niceMax(val) {
+    if (val <= 110) return 110;
+    if (val <= 1350) return 1400;
+    if (val <= 1500) return 1600;
+    if (val <= 2100) return 2200;
+    return Math.ceil(val / 250) * 250;
   }
 
-  function initialize(root) {
-    const modelSelect = root.querySelector("[data-ss-model]");
-    const gpuSelect = root.querySelector("[data-ss-gpu]");
-    const workloadSelect = root.querySelector("[data-ss-workload]");
-    const plot = root.querySelector("[data-ss-plot]");
-    const axis = root.querySelector("[data-ss-axis]");
-    const selectedMetric = () => root.querySelector('input[name="ss-results-metric"]:checked').value;
-    modelSelect.replaceChildren(...Object.keys(performance).map(target => new Option(target, target)));
+  function renderVerticalChart(panel, svg) {
+    const W = 360;
+    const H = 220;
+    const padL = 34;
+    const padR = 10;
+    const padT = 22;
+    const padB = 62;
+    const pw = W - padL - padR;
+    const ph = H - padT - padB;
 
-    function render(announce = true) {
-      const metric = selectedMetric();
-      const config = metrics[metric];
-      const size = metric === "size";
-      const gpu = Number(gpuSelect.value);
-      const target = modelSelect.value;
-      const methods = Object.entries(performance[target]);
-      const names = workloadNames(gpu);
-      const requested = Number(workloadSelect.value);
-      const choices = names.map((label, index) => ({ label, index })).filter(({ index }) =>
-        !size && methods.some(([, devices]) => devices[gpu][config.index][index] != null));
-      workloadSelect.replaceChildren(...choices.map(({ label, index }) => new Option(label, String(index))));
-      const chosen = choices.find(choice => choice.index === requested) || choices.find(choice => choice.index === 0) || choices.find(choice => choice.index === 2) || choices[0];
-      const workload = chosen?.index ?? 0;
-      const qwenPerformance = !size && target === "Qwen3.8-27B";
-      root.querySelector("[data-ss-thinking]").hidden = !qwenPerformance || workload < 5;
-      root.querySelector("[data-ss-spark]").hidden = !qwenPerformance || gpu !== 2;
-      workloadSelect.value = String(workload);
-      root.querySelector("[data-ss-workload-label]").hidden = size;
-      root.querySelector("[data-ss-gpu-label]").hidden = size;
-      const rows = size ? Object.entries(parameters[target]) :
-        methods.map(([method, devices]) => [method, devices[gpu][config.index][workload]]).filter(([, value]) => value != null);
-      const maxValue = Math.max(...rows.map(([, value]) => value));
-      const limits = size ? [200, 400, 800, 1000, 2000] : metric === "speed" ? [4, 6, 8] : [8, 12, 16];
-      drawChart(plot, axis, rows, limits.find(limit => limit >= maxValue), metric);
-      const title = metric === "speed" && target === "DiffusionGemma-26B-A4B" ? "Decode speedup over Gemma-4-26B-A4B AR" : config.title;
-      root.querySelector("[data-ss-figure-title]").textContent = title;
-      const precision = qwenPerformance ? "NVFP4 · SGLang paper runtime" + (gpu === 2 ? "" : " · 402M one-pass LoRA") : "";
-      root.querySelector("[data-ss-unit]").textContent = size ? "Millions of parameters" : precision;
-      if (announce) {
-        const values = rows.map(([method, value]) => method + ", " + value + config.spoken);
-        const study = size ? "" : " on " + gpuNames[gpu] + ", " + names[workload];
-        root.querySelector("[data-ss-status]").textContent = title + " for " + target + study + ". " + values.join(". ") + ".";
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    const n = panel.labels.length;
+    const sCount = panel.series.length;
+    const maxV = Math.max(...panel.series.flatMap((s) => s.tok));
+    const yMax = niceMax(maxV);
+    const yOf = (v) => padT + ph * (1 - v / yMax);
+
+    let s = "";
+
+    // Clean horizontal gridlines
+    [0, yMax * 0.5, yMax].forEach((tv) => {
+      const y = yOf(tv);
+      s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${tv === 0 ? "#cfd5cc" : "#eef0ec"}" stroke-width="${tv === 0 ? 1 : 0.8}"/>`;
+      if (tv > 0) {
+        s += `<text x="${padL - 5}" y="${(y + 2.8).toFixed(1)}" font-size="7.6" fill="#8b9188" text-anchor="end" font-family="IBM Plex Mono, monospace">${Math.round(tv)}</text>`;
       }
+    });
+    s += `<text x="${padL - 5}" y="${padT - 8}" font-size="7.2" fill="#8b9188" text-anchor="end" font-family="IBM Plex Mono, monospace">tok/s</text>`;
+
+    const stepX = pw / n;
+    const meanIdx = n - 1;
+
+    // Highlight Mean column cleanly
+    const mX = padL + meanIdx * stepX;
+    s += `<rect x="${(mX + 1.5).toFixed(1)}" y="${padT - 3}" width="${(stepX - 3).toFixed(1)}" height="${ph + 3}" rx="3.5" fill="#f2f7ec"/>`;
+
+    // Dashed horizontal AR baseline + clean unobtrusive pill badge in top-right corner
+    const arMean = panel.ar[meanIdx];
+    const arY = yOf(arMean);
+    s += `<line x1="${padL}" y1="${arY.toFixed(1)}" x2="${W - padR}" y2="${arY.toFixed(1)}" stroke="#8d948a" stroke-width="0.95" stroke-dasharray="3 2.5"/>`;
+    s += `<text x="${W - padR}" y="${padT - 8}" font-size="7.2" fill="#777e74" text-anchor="end" font-family="IBM Plex Mono, monospace">--- AR ${fmtTok(arMean)} tok/s</text>`;
+
+    // Vertical grouped bars (centered inside each column!)
+    const groupW = Math.min(stepX * 0.74, sCount === 3 ? 20.5 : 17.5);
+    const barGap = 1.4;
+    const barW = (groupW - barGap * (sCount - 1)) / sCount;
+
+    for (let i = 0; i < n; i++) {
+      const gx = padL + i * stepX + (stepX - groupW) / 2;
+      const cx = padL + i * stepX + stepX / 2;
+      const isMean = i === meanIdx;
+
+      panel.series.forEach((ser, si) => {
+        const val = ser.tok[i];
+        const bx = gx + si * (barW + barGap);
+        const by = yOf(val);
+        const bh = Math.max(1.5, padT + ph - by);
+        const fill = ser.ours ? "#2c6216" : ser.color;
+        s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.6" fill="${fill}">`;
+        s += `<title>${panel.fullLabels[i]} · ${ser.name}: ${fmtTok(val)} tok/s (AR: ${fmtTok(panel.ar[i])})</title></rect>`;
+
+        // Show exact OnePass tok/s above EVERY task bar cleanly without overlap
+        if (ser.ours) {
+          s += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 3.2).toFixed(1)}" font-size="${isMean ? "7.2" : "6.3"}" font-weight="${isMean ? "680" : "580"}" fill="#2c6216" text-anchor="middle" font-family="IBM Plex Mono, monospace">${fmtBarTok(val)}</text>`;
+        }
+      });
+
+      // Clean angled x-axis label directly centered under column
+      const lx = cx + 2;
+      const ly = padT + ph + 10;
+      s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isMean ? "8.1" : "7.5"}" font-weight="${isMean ? "660" : "460"}" fill="${isMean ? "#161816" : "#5e655c"}" text-anchor="end" transform="rotate(-38 ${lx.toFixed(1)} ${ly.toFixed(1)})">${panel.labels[i]}</text>`;
     }
-    root.querySelectorAll("input, select").forEach(control => control.addEventListener("change", () => render()));
-    render(false);
+
+    // Crisp grouping bracket marking SPEED-Bench columns (Qual .. 100K on GB300, Qual .. 32K on DGX Spark)
+    const sbStart = panel.labels.indexOf("Qual");
+    const sbEnd = meanIdx - 1;
+    if (sbStart >= 0 && sbEnd >= sbStart) {
+      const bx1 = padL + sbStart * stepX + 3;
+      const bx2 = padL + (sbEnd + 1) * stepX - 3;
+      const by = padT + ph + 45;
+      s += `<path d="M ${bx1.toFixed(1)} ${(by - 4).toFixed(1)} V ${by.toFixed(1)} H ${bx2.toFixed(1)} V ${(by - 4).toFixed(1)}" fill="none" stroke="#9aa497" stroke-width="0.9"/>`;
+      s += `<text x="${((bx1 + bx2) / 2).toFixed(1)}" y="${(by + 10.5).toFixed(1)}" font-size="7.6" font-weight="600" fill="#465243" text-anchor="middle" font-family="IBM Plex Mono, monospace">SPEED-Bench</text>`;
+    }
+
+    svg.innerHTML = s;
   }
-  function mount() {
-    document.querySelectorAll("[data-ss-results]").forEach(initialize);
+
+  function initResults() {
+    const host = document.querySelector("[data-results-grid]");
+    if (!host) return;
+
+    host.innerHTML = PANELS.map((p) => {
+      const legendHtml = [...p.series].reverse().map((ser) =>
+        `<span class="bench-legend-item"><span class="bench-swatch" style="background:${ser.color}"></span>${ser.name}</span>`
+      ).join("");
+      return `
+        <div class="panel-box bench-card">
+          <div class="bench-card-top">
+            <span class="bench-model-name">${p.model}</span>
+            <span class="device-pill ${p.deviceClass}">${p.device}</span>
+          </div>
+          <div class="bench-card-meta">
+            <span class="bench-legend-list">${legendHtml}</span>
+            <span class="bench-card-kpi">${p.summary}</span>
+          </div>
+          <svg class="bench-svg" data-bench-panel="${p.id}" role="img" aria-label="${p.model} on ${p.device} (T=1 tok/s)"></svg>
+        </div>`;
+    }).join("");
+
+    PANELS.forEach((p) => {
+      const svg = host.querySelector(`[data-bench-panel="${p.id}"]`);
+      if (svg) renderVerticalChart(p, svg);
+    });
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
-  else mount();
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initResults, { once: true });
+  else initResults();
 })();
