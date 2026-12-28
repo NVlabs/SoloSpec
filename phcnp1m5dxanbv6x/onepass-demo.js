@@ -596,7 +596,7 @@
     const dRailPath = `M 446 ${Y_OUT} L ${LOOP_X - 6} ${Y_OUT} Q ${LOOP_X} ${Y_OUT} ${LOOP_X} ${Y_OUT - 6} L ${LOOP_X} ${Y_IN + 6} Q ${LOOP_X} ${Y_IN} ${LOOP_X - 6} ${Y_IN} L 456 ${Y_IN}`;
     s += `<path d="${dRailPath}" fill="none" stroke="#2c6216" stroke-width="${(1.3 + (loopActive ? 0.35 : 0)).toFixed(2)}" stroke-dasharray="4.5 3.5" stroke-dashoffset="${loopActive ? (-loopPhase * 56).toFixed(1) : "0"}" marker-end="url(#op-arr-d)" opacity="${(0.54 + (loopActive ? 0.46 : 0)).toFixed(2)}"/>`;
     s += `<circle cx="${LOOP_X}" cy="${Y_IN}" r="${loopActive ? 3.2 : 2.3}" fill="#2c6216" opacity="${loopActive ? "0.95" : "0.55"}"/>`;
-    s += `<text x="${LOOP_X + 10}" y="205" font-size="8.6" font-weight="580" fill="#2c6216" text-anchor="middle" font-family="IBM Plex Mono, monospace" transform="rotate(-90 ${LOOP_X + 10} 205)" opacity="${(0.68 + (loopActive ? 0.32 : 0)).toFixed(2)}">top-k mix + [m] → D</text>`;
+    s += `<text x="${LOOP_X + 10}" y="205" font-size="8.4" font-weight="580" fill="#2c6216" text-anchor="middle" font-family="IBM Plex Mono, monospace" transform="rotate(-90 ${LOOP_X + 10} 205)" opacity="${(0.68 + (loopActive ? 0.32 : 0)).toFixed(2)}">top-k emb mix + [m] → D</text>`;
 
     if (loopActive) {
       // Branch 1 caravan: carries ALL 5 slots ([d..., m...]) back into next pass's D!
@@ -919,7 +919,7 @@
       }
     }
 
-    s += `<text x="${CARD2_X + 132}" y="${rowD - 11.5}" font-size="7.3" font-weight="640" fill="#2c6216" text-anchor="middle" font-family="IBM Plex Mono, monospace">top-k mix</text>`;
+    s += `<text x="${CARD2_X + 130}" y="${rowD - 11.8}" font-size="7.1" font-weight="640" fill="#2c6216" text-anchor="middle" font-family="IBM Plex Mono, monospace">top-k emb mix</text>`;
 
     // Σ circle pulses smoothly right as the 3 weighted pulses arrive (t = 0.83..0.91)
     const sumPulse = smoother((t - 0.83) / 0.04) * (1 - smoother((t - 0.875) / 0.045));
@@ -1014,7 +1014,7 @@
           `Pack P, 5 V, and D (${inDesc}) at matching positions N+1..+5.`,
           `V uses frozen weights · D (${inDesc}) traverses Partial LoRA & absorbs V → D.`,
           `Accept ${acc} (✓), reject #${rejPos} (✗ + bonus) · shift ${keepDesc} to #1 & pad ${numMaskOut}×[m].`,
-          `From shifted D′ probability: sample → next V · top-k mix Σ pᵢEᵢ + ${numMaskOut}×[m] → next D.`,
+          `From shifted D′ probability: sample → next V · top-k emb mix Σ pᵢEᵢ + ${numMaskOut}×[m] → next D.`,
         ];
         hoverBar.innerHTML = `<span class="sim-msg"><span class="sim-dot"></span><span>${msgs[pi]}</span></span>`;
       }
