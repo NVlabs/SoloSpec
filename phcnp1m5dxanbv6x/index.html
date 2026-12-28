@@ -91,131 +91,161 @@
           </li>
         </ul>
 
-        <!-- Editorial SPEED-Bench Quality Speedup Showcase -->
-        <div class="hero-sb" aria-label="SPEED-Bench Quality decode speedups">
-          <div class="sb-bar">
-            <span class="sb-kicker">SPEED-Bench Quality</span>
-            <span class="sb-meta">NVFP4 · T = 1 · BS = 1 · Thinking off</span>
+        <!-- Refined Publication Figure: SPEED-Bench Quality -->
+        <figure class="hero-fig" aria-label="SPEED-Bench Quality throughput and speedup over AR">
+          <div class="hero-fig-frame">
+            <div class="hero-fig-head">
+              <div class="hero-fig-title-wrap">
+                <span class="hero-fig-title">SPEED-Bench Quality</span>
+                <span class="hero-fig-sub">NVFP4 · T = 1 · Concurrency 1</span>
+              </div>
+              <div class="hero-fig-legend" aria-hidden="true">
+                <span><i class="lg-ar"></i>AR</span>
+                <span><i class="lg-df"></i>DFlash2</span>
+                <span><i class="lg-ours"></i>OnePass</span>
+              </div>
+            </div>
+
+            <svg class="hero-fig-svg" viewBox="0 0 640 218" role="img" aria-label="Grouped bar chart comparing AR, DFlash2, and OnePass decode throughput in tok/s and speedup over AR on SPEED-Bench Quality for Qwen3.8-27B on NVIDIA GB300 (704 tok/s, 3.34x), Qwen-4-35B-A3B on NVIDIA GB300 (876 tok/s, 2.41x), and Qwen3.8-27B on NVIDIA DGX Spark (43.9 tok/s, 3.56x)">
+              <defs>
+                <linearGradient id="hb-ar" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e5e8e2"/>
+                  <stop offset="100%" stop-color="#d8ddd4"/>
+                </linearGradient>
+                <linearGradient id="hb-df" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#c3cabf"/>
+                  <stop offset="100%" stop-color="#adb6a8"/>
+                </linearGradient>
+                <linearGradient id="hb-ours" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3b7b1f"/>
+                  <stop offset="100%" stop-color="#255412"/>
+                </linearGradient>
+                <marker id="hb-tip" viewBox="0 0 8 8" refX="5.8" refY="4" markerWidth="5.2" markerHeight="5.2" orient="auto">
+                  <path d="M1.4 1.4 L6.4 4 L1.4 6.6 Z" fill="#2c6216"/>
+                </marker>
+              </defs>
+
+              <!-- Quiet vertical panel hairlines -->
+              <g stroke="#ecefe9" stroke-width="0.9">
+                <line x1="213.3" y1="8" x2="213.3" y2="206"/>
+                <line x1="426.7" y1="8" x2="426.7" y2="206"/>
+              </g>
+
+              <!-- Whisper-thin horizontal reference hairlines inside each plot (baseline y=190, maxH=92 -> top y=98) -->
+              <g stroke="#f0f2ee" stroke-width="0.85">
+                <line x1="16" y1="98" x2="196" y2="98"/>
+                <line x1="16" y1="144" x2="196" y2="144"/>
+                <line x1="230" y1="98" x2="410" y2="98"/>
+                <line x1="230" y1="144" x2="410" y2="144"/>
+                <line x1="444" y1="98" x2="624" y2="98"/>
+                <line x1="444" y1="144" x2="624" y2="144"/>
+              </g>
+
+              <!-- ==================== PANEL 1: Qwen3.8-27B · NVIDIA GB300 ==================== -->
+              <g>
+                <!-- Clean panel identity header -->
+                <text x="106" y="18" text-anchor="middle" font-size="12.2" font-weight="640" fill="#161816" letter-spacing="-0.25">Qwen3.8-27B</text>
+                <g transform="translate(106, 32)">
+                  <circle cx="-39.5" cy="-3.2" r="2.3" fill="#2c6216"/>
+                  <text x="4" y="0" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" font-weight="600" fill="#2c6216" letter-spacing="0.25">NVIDIA GB300</text>
+                </g>
+
+                <!-- Precision hairline caliper: AR (x=54) -> OnePass (x=156) -->
+                <path d="M 54 142 L 54 61 Q 54 55 60 55 L 150 55 Q 156 55 156 61 L 156 71" fill="none" stroke="#9bb292" stroke-width="0.95" marker-end="url(#hb-tip)"/>
+                <circle cx="54" cy="142" r="2.0" fill="#9bb292"/>
+                <rect x="78" y="45.5" width="54" height="18" rx="9" fill="#f3f8ee" stroke="#d5e5c8" stroke-width="0.8"/>
+                <text x="105" y="58.4" text-anchor="middle" font-size="11.6" font-weight="660" fill="#1c3f0e" letter-spacing="-0.3">3.34×</text>
+
+                <!-- Flat-bottom, top-rounded bars (baseline y=190, maxH=92 -> OnePass top y=98, width=24) -->
+                <!-- AR: 211/704*92 = 27.6 -> y=162.4 -->
+                <path d="M 42,190 L 42,165.4 Q 42,162.4 45,162.4 L 63,162.4 Q 66,162.4 66,165.4 L 66,190 Z" fill="url(#hb-ar)"/>
+                <text x="54" y="156.8" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#7d847a">211</text>
+
+                <!-- DFlash2: 651/704*92 = 85.1 -> y=104.9 -->
+                <path d="M 92,190 L 92,107.9 Q 92,104.9 95,104.9 L 113,104.9 Q 116,104.9 116,107.9 L 116,190 Z" fill="url(#hb-df)"/>
+                <text x="104" y="99.3" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#5a6158">651</text>
+
+                <!-- OnePass: 704 -> y=98 -->
+                <path d="M 144,190 L 144,101 Q 144,98 147,98 L 165,98 Q 168,98 168,101 L 168,190 Z" fill="url(#hb-ours)"/>
+                <text x="156" y="90.8" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="660" fill="#2c6216">704<tspan font-size="7.6" font-weight="500" fill="#538a24"> tok/s</tspan></text>
+
+                <!-- Axis & method labels -->
+                <line x1="16" y1="190" x2="196" y2="190" stroke="#cfd5cb" stroke-width="0.95"/>
+                <text x="54" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#8b9188">AR</text>
+                <text x="104" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#737a70">DFlash2</text>
+                <text x="156" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="620" fill="#2c6216">OnePass</text>
+              </g>
+
+              <!-- ==================== PANEL 2: Qwen-4-35B-A3B · NVIDIA GB300 ==================== -->
+              <g>
+                <text x="320" y="18" text-anchor="middle" font-size="12.2" font-weight="640" fill="#161816" letter-spacing="-0.25">Qwen-4-35B-A3B</text>
+                <g transform="translate(320, 32)">
+                  <circle cx="-39.5" cy="-3.2" r="2.3" fill="#2c6216"/>
+                  <text x="4" y="0" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" font-weight="600" fill="#2c6216" letter-spacing="0.25">NVIDIA GB300</text>
+                </g>
+
+                <!-- Precision hairline caliper: AR (x=268) -> OnePass (x=370) -->
+                <path d="M 268 131 L 268 61 Q 268 55 274 55 L 364 55 Q 370 55 370 61 L 370 71" fill="none" stroke="#9bb292" stroke-width="0.95" marker-end="url(#hb-tip)"/>
+                <circle cx="268" cy="131" r="2.0" fill="#9bb292"/>
+                <rect x="292" y="45.5" width="54" height="18" rx="9" fill="#f3f8ee" stroke="#d5e5c8" stroke-width="0.8"/>
+                <text x="319" y="58.4" text-anchor="middle" font-size="11.6" font-weight="660" fill="#1c3f0e" letter-spacing="-0.3">2.41×</text>
+
+                <!-- AR: 363/876*92 = 38.1 -> y=151.9 -->
+                <path d="M 256,190 L 256,154.9 Q 256,151.9 259,151.9 L 277,151.9 Q 280,151.9 280,154.9 L 280,190 Z" fill="url(#hb-ar)"/>
+                <text x="268" y="146.3" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#7d847a">363</text>
+
+                <!-- DFlash2: 785/876*92 = 82.4 -> y=107.6 -->
+                <path d="M 306,190 L 306,110.6 Q 306,107.6 309,107.6 L 327,107.6 Q 330,107.6 330,110.6 L 330,190 Z" fill="url(#hb-df)"/>
+                <text x="318" y="102.0" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#5a6158">785</text>
+
+                <!-- OnePass: 876 -> y=98 -->
+                <path d="M 358,190 L 358,101 Q 358,98 361,98 L 379,98 Q 382,98 382,101 L 382,190 Z" fill="url(#hb-ours)"/>
+                <text x="370" y="90.8" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="660" fill="#2c6216">876<tspan font-size="7.6" font-weight="500" fill="#538a24"> tok/s</tspan></text>
+
+                <line x1="230" y1="190" x2="410" y2="190" stroke="#cfd5cb" stroke-width="0.95"/>
+                <text x="268" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#8b9188">AR</text>
+                <text x="318" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#737a70">DFlash2</text>
+                <text x="370" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="620" fill="#2c6216">OnePass</text>
+              </g>
+
+              <!-- ==================== PANEL 3: Qwen3.8-27B · NVIDIA DGX Spark ==================== -->
+              <g>
+                <text x="534" y="18" text-anchor="middle" font-size="12.2" font-weight="640" fill="#161816" letter-spacing="-0.25">Qwen3.8-27B</text>
+                <g transform="translate(534, 32)">
+                  <circle cx="-50.5" cy="-3.2" r="2.3" fill="#161816"/>
+                  <text x="4" y="0" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" font-weight="620" fill="#161816" letter-spacing="0.25">NVIDIA DGX Spark</text>
+                </g>
+
+                <!-- Precision hairline caliper: AR (x=482) -> OnePass (x=584) -->
+                <path d="M 482 144 L 482 61 Q 482 55 488 55 L 578 55 Q 584 55 584 61 L 584 71" fill="none" stroke="#9bb292" stroke-width="0.95" marker-end="url(#hb-tip)"/>
+                <circle cx="482" cy="144" r="2.0" fill="#9bb292"/>
+                <rect x="506" y="45.5" width="54" height="18" rx="9" fill="#f3f8ee" stroke="#d5e5c8" stroke-width="0.8"/>
+                <text x="533" y="58.4" text-anchor="middle" font-size="11.6" font-weight="660" fill="#1c3f0e" letter-spacing="-0.3">3.56×</text>
+
+                <!-- AR: 12.3/43.9*92 = 25.8 -> y=164.2 -->
+                <path d="M 470,190 L 470,167.2 Q 470,164.2 473,164.2 L 491,164.2 Q 494,164.2 494,167.2 L 494,190 Z" fill="url(#hb-ar)"/>
+                <text x="482" y="158.6" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#7d847a">12.3</text>
+
+                <!-- DFlash2: 36.7/43.9*92 = 76.9 -> y=113.1 -->
+                <path d="M 520,190 L 520,116.1 Q 520,113.1 523,113.1 L 541,113.1 Q 544,113.1 544,116.1 L 544,190 Z" fill="url(#hb-df)"/>
+                <text x="532" y="107.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#5a6158">36.7</text>
+
+                <!-- OnePass: 43.9 -> y=98 -->
+                <path d="M 572,190 L 572,101 Q 572,98 575,98 L 593,98 Q 596,98 596,101 L 596,190 Z" fill="url(#hb-ours)"/>
+                <text x="584" y="90.8" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="660" fill="#2c6216">43.9<tspan font-size="7.6" font-weight="500" fill="#538a24"> tok/s</tspan></text>
+
+                <line x1="444" y1="190" x2="624" y2="190" stroke="#cfd5cb" stroke-width="0.95"/>
+                <text x="482" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#8b9188">AR</text>
+                <text x="532" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#737a70">DFlash2</text>
+                <text x="584" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" font-weight="620" fill="#2c6216">OnePass</text>
+              </g>
+            </svg>
           </div>
 
-          <div class="sb-grid">
-            <article class="sb-col">
-              <div class="sb-head">
-                <div class="sb-id">
-                  <span class="sb-dev is-gb300">NVIDIA GB300</span>
-                  <strong class="sb-model-name">Qwen3.8-27B</strong>
-                </div>
-                <div class="sb-kpis">
-                  <div class="sb-kpi">
-                    <span class="sb-kpi-val">3.34<span class="sb-x">×</span></span>
-                    <span class="sb-kpi-lbl">vs AR</span>
-                  </div>
-                  <span class="sb-kpi-sep" aria-hidden="true"></span>
-                  <div class="sb-kpi is-tok">
-                    <span class="sb-kpi-val">704</span>
-                    <span class="sb-kpi-lbl">tok/s</span>
-                  </div>
-                </div>
-              </div>
-              <div class="sb-tracks">
-                <div class="sb-track is-ours">
-                  <span class="sb-lbl">OnePass</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:100%"></span></span>
-                  <span class="sb-val">704 <em>tok/s</em></span>
-                </div>
-                <div class="sb-track is-base">
-                  <span class="sb-lbl">DFlash2</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:92.5%"></span></span>
-                  <span class="sb-val">651 <em>tok/s</em></span>
-                </div>
-                <div class="sb-track is-ar">
-                  <span class="sb-lbl">AR</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:30.0%"></span></span>
-                  <span class="sb-val">211 <em>tok/s</em></span>
-                </div>
-              </div>
-            </article>
-
-            <article class="sb-col">
-              <div class="sb-head">
-                <div class="sb-id">
-                  <span class="sb-dev is-gb300">NVIDIA GB300</span>
-                  <strong class="sb-model-name">Qwen-4-35B-A3B</strong>
-                </div>
-                <div class="sb-kpis">
-                  <div class="sb-kpi">
-                    <span class="sb-kpi-val">2.41<span class="sb-x">×</span></span>
-                    <span class="sb-kpi-lbl">vs AR</span>
-                  </div>
-                  <span class="sb-kpi-sep" aria-hidden="true"></span>
-                  <div class="sb-kpi is-tok">
-                    <span class="sb-kpi-val">876</span>
-                    <span class="sb-kpi-lbl">tok/s</span>
-                  </div>
-                </div>
-              </div>
-              <div class="sb-tracks">
-                <div class="sb-track is-ours">
-                  <span class="sb-lbl">OnePass</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:100%"></span></span>
-                  <span class="sb-val">876 <em>tok/s</em></span>
-                </div>
-                <div class="sb-track is-base">
-                  <span class="sb-lbl">DFlash2</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:89.6%"></span></span>
-                  <span class="sb-val">785 <em>tok/s</em></span>
-                </div>
-                <div class="sb-track is-ar">
-                  <span class="sb-lbl">AR</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:41.4%"></span></span>
-                  <span class="sb-val">363 <em>tok/s</em></span>
-                </div>
-              </div>
-            </article>
-
-            <article class="sb-col">
-              <div class="sb-head">
-                <div class="sb-id">
-                  <span class="sb-dev is-spark">NVIDIA DGX Spark</span>
-                  <strong class="sb-model-name">Qwen3.8-27B</strong>
-                </div>
-                <div class="sb-kpis">
-                  <div class="sb-kpi">
-                    <span class="sb-kpi-val">3.56<span class="sb-x">×</span></span>
-                    <span class="sb-kpi-lbl">vs AR</span>
-                  </div>
-                  <span class="sb-kpi-sep" aria-hidden="true"></span>
-                  <div class="sb-kpi is-tok">
-                    <span class="sb-kpi-val">43.9</span>
-                    <span class="sb-kpi-lbl">tok/s</span>
-                  </div>
-                </div>
-              </div>
-              <div class="sb-tracks">
-                <div class="sb-track is-ours">
-                  <span class="sb-lbl">OnePass</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:100%"></span></span>
-                  <span class="sb-val">43.9 <em>tok/s</em></span>
-                </div>
-                <div class="sb-track is-base">
-                  <span class="sb-lbl">DFlash2</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:83.6%"></span></span>
-                  <span class="sb-val">36.7 <em>tok/s</em></span>
-                </div>
-                <div class="sb-track is-ar">
-                  <span class="sb-lbl">AR</span>
-                  <span class="sb-rail"><span class="sb-fill" style="width:28.0%"></span></span>
-                  <span class="sb-val">12.3 <em>tok/s</em></span>
-                </div>
-              </div>
-            </article>
-          </div>
-
-          <div class="sb-foot">
-            <span class="sb-note">Decode throughput in tok/s · GB300 (4 seeds) &amp; DGX Spark (seed 1234).</span>
-            <a class="sb-more" href="#results">Full results ↓</a>
-          </div>
-        </div>
+          <figcaption class="hero-fig-cap">
+            <a href="#results">Full results ↓</a>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
