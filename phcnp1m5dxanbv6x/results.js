@@ -2,7 +2,7 @@
   "use strict";
 
   // Four T=1 tok/s vertical bar charts in a symmetrical 2x2 grid:
-  //   3 models on NVIDIA GB300 + Qwen3.8-27B on NVIDIA DGX Spark.
+  //   3 models on NVIDIA GB300 + Qwen3.8-27B on NVIDIA DGX Spark (all 11 benchmarks).
   const BENCH_11 = [
     "HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA", "IFEval",
     "Qual", "8K", "16K", "32K", "100K", "Mean",
@@ -10,11 +10,6 @@
   const BENCH_11_FULL = [
     "HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA Diamond", "IFEval",
     "SPEED-Bench Qual", "SPEED-Bench 8K", "SPEED-Bench 16K", "SPEED-Bench 32K", "SPEED-Bench 100K", "Geometric Mean",
-  ];
-  const BENCH_SPARK_8 = ["HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA", "Qual", "16K", "32K", "Mean"];
-  const BENCH_SPARK_8_FULL = [
-    "HumanEval", "MBPP", "GSM8K", "MATH-500", "GPQA Diamond",
-    "SPEED-Bench Qual", "SPEED-Bench 16K", "SPEED-Bench 32K", "Geometric Mean",
   ];
 
   const PANELS = [
@@ -51,14 +46,14 @@
       model: "Qwen-4-35B-A3B",
       device: "NVIDIA GB300",
       deviceClass: "is-gb300",
-      summary: "1,004 tok/s · 2.79×",
+      summary: "1,055 tok/s · 2.94×",
       labels: BENCH_11,
       fullLabels: BENCH_11_FULL,
       ar: [365, 367, 365, 366, 364, 365, 363, 353, 351, 350, 342, 359],
       series: [
         { name: "MTP", color: "#dadfd7", tok: [851, 773, 805, 826, 770, 615, 697, 677, 622, 661, 617, 714] },
         { name: "DFlash2", color: "#b1b9ad", tok: [1620, 1109, 1185, 1278, 989, 576, 785, 679, 612, 654, 594, 862] },
-        { name: "OnePass", color: "#2c6216", ours: true, tok: [1970, 1114, 1394, 1404, 1064, 691, 876, 850, 772, 784, 732, 1004] },
+        { name: "OnePass", color: "#2c6216", ours: true, tok: [1999, 1199, 1449, 1530, 1140, 718, 922, 935, 777, 820, 755, 1055] },
       ],
     },
     {
@@ -66,13 +61,13 @@
       model: "Qwen3.8-27B",
       device: "NVIDIA DGX Spark",
       deviceClass: "is-spark",
-      summary: "59.4 tok/s · 4.92×",
-      labels: BENCH_SPARK_8,
-      fullLabels: BENCH_SPARK_8_FULL,
-      ar: [12.4, 12.4, 12.4, 12.3, 12.3, 12.3, 11.6, 11.0, 12.1],
+      summary: "54.0 tok/s · 4.52×",
+      labels: BENCH_11,
+      fullLabels: BENCH_11_FULL,
+      ar: [12.5, 12.5, 12.5, 12.5, 12.5, 12.5, 12.5, 12.2, 11.8, 11.2, 9.2, 12.0],
       series: [
-        { name: "DFlash2", color: "#c2c8bf", tok: [79.4, 57.0, 60.7, 65.5, 43.3, 36.7, 30.3, 31.4, 47.8] },
-        { name: "OnePass", color: "#2c6216", ours: true, tok: [98.9, 62.4, 75.2, 76.0, 50.1, 43.9, 46.4, 43.2, 59.4] },
+        { name: "DFlash2", color: "#c2c8bf", tok: [87.9, 55.0, 61.6, 66.1, 43.0, 24.1, 38.7, 33.2, 32.5, 32.6, 27.3, 42.2] },
+        { name: "OnePass", color: "#2c6216", ours: true, tok: [103.7, 63.4, 76.5, 76.9, 51.3, 30.9, 46.0, 50.7, 54.3, 49.6, 29.5, 54.0] },
       ],
     },
   ];
@@ -89,7 +84,7 @@
   }
 
   function niceMax(val) {
-    if (val <= 110) return 110;
+    if (val <= 115) return 120;
     if (val <= 1350) return 1400;
     if (val <= 1500) return 1600;
     if (val <= 2100) return 2200;
@@ -144,10 +139,14 @@
     const barGap = 1.4;
     const barW = (groupW - barGap * (sCount - 1)) / sCount;
 
+    const placedLabels = [];
+    let labelsSvg = "";
+
     for (let i = 0; i < n; i++) {
       const gx = padL + i * stepX + (stepX - groupW) / 2;
       const cx = padL + i * stepX + stepX / 2;
       const isMean = i === meanIdx;
+      const colLabels = [];
 
       panel.series.forEach((ser, si) => {
         const val = ser.tok[i];
@@ -158,11 +157,46 @@
         s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.6" fill="${fill}">`;
         s += `<title>${panel.fullLabels[i]} · ${ser.name}: ${fmtTok(val)} tok/s (AR: ${fmtTok(panel.ar[i])})</title></rect>`;
 
-        // Show exact OnePass tok/s above EVERY task bar cleanly without overlap
-        if (ser.ours) {
-          s += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 3.2).toFixed(1)}" font-size="${isMean ? "7.2" : "6.3"}" font-weight="${isMean ? "680" : "580"}" fill="#2c6216" text-anchor="middle" font-family="IBM Plex Mono, monospace">${fmtBarTok(val)}</text>`;
-        }
+        const text = fmtBarTok(val);
+        const fontSize = ser.ours
+          ? (isMean ? 7.0 : 6.1)
+          : (sCount === 3 ? (isMean ? 4.8 : 4.4) : (isMean ? 5.2 : 4.7));
+        const fontWeight = ser.ours ? (isMean ? 680 : 580) : (isMean ? 540 : 480);
+        const textFill = ser.ours ? "#2c6216" : (si === 0 && sCount === 3 ? "#8b9288" : "#788076");
+        const estW = text.length * fontSize * 0.62;
+        const nudgeX = ser.ours ? 0.6 : (si === 0 ? -0.6 : 0);
+        const tx = Math.max(padL + estW / 2 + 0.5, Math.min(W - padR - estW / 2 - 0.5, bx + barW / 2 + nudgeX));
+
+        colLabels.push({
+          text,
+          x: tx,
+          y: by - (ser.ours ? 3.2 : 2.3),
+          barY: by,
+          fontSize,
+          fontWeight,
+          fill: textFill,
+          w: estW,
+          ours: !!ser.ours,
+          isMean,
+        });
       });
+
+      // Place lower bars first so taller bars (and OnePass) cleanly lift above if two labels would touch
+      colLabels.sort((a, b) => (a.ours !== b.ours ? (a.ours ? 1 : -1) : b.barY - a.barY));
+      for (const lbl of colLabels) {
+        let guard = 0;
+        while (guard++ < 8) {
+          const hit = placedLabels.find((p) => {
+            const xOverlap = Math.abs(lbl.x - p.x) < (lbl.w + p.w) * 0.5 + 1.0;
+            const yOverlap = Math.abs(lbl.y - p.y) < Math.max(lbl.fontSize, p.fontSize) + 0.8;
+            return xOverlap && yOverlap;
+          });
+          if (!hit) break;
+          lbl.y = hit.y - Math.max(lbl.fontSize, hit.fontSize) - 0.9;
+        }
+        lbl.y = Math.max(padT + 2, lbl.y);
+        placedLabels.push(lbl);
+      }
 
       // Clean angled x-axis label directly centered under column
       const lx = cx + 2;
@@ -170,7 +204,15 @@
       s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isMean ? "8.1" : "7.5"}" font-weight="${isMean ? "660" : "460"}" fill="${isMean ? "#161816" : "#5e655c"}" text-anchor="end" transform="rotate(-38 ${lx.toFixed(1)} ${ly.toFixed(1)})">${panel.labels[i]}</text>`;
     }
 
-    // Crisp grouping bracket marking SPEED-Bench columns (Qual .. 100K on GB300, Qual .. 32K on DGX Spark)
+    // Draw baseline labels first, then OnePass labels on top with subtle halo for crisp legibility
+    placedLabels.sort((a, b) => (a.ours === b.ours ? 0 : a.ours ? 1 : -1));
+    for (const lbl of placedLabels) {
+      const halo = lbl.isMean ? "#f2f7ec" : "#ffffff";
+      labelsSvg += `<text x="${lbl.x.toFixed(1)}" y="${lbl.y.toFixed(1)}" font-size="${lbl.fontSize.toFixed(1)}" font-weight="${lbl.fontWeight}" fill="${lbl.fill}" text-anchor="middle" font-family="IBM Plex Mono, monospace" paint-order="stroke" stroke="${halo}" stroke-width="1.6" stroke-linejoin="round">${lbl.text}</text>`;
+    }
+    s += labelsSvg;
+
+    // Crisp grouping bracket marking SPEED-Bench columns (Qual .. 100K)
     const sbStart = panel.labels.indexOf("Qual");
     const sbEnd = meanIdx - 1;
     if (sbStart >= 0 && sbEnd >= sbStart) {

@@ -132,8 +132,7 @@
 
     const setDefaultReadout = () => {
       if (!readoutEl) return;
-      const peakVal = grid[40][sVal - 1].toFixed(2);
-      readoutEl.innerHTML = `<span>Peak at <strong>pos ${sVal - 1}</strong> (last accepted, ${peakVal}× at L40)</span><span>True rejection: <strong>pos ${sVal}</strong></span>`;
+      readoutEl.innerHTML = `<span>Draft attention peaks at <strong>pos ${sVal - 1}</strong> (last accepted)</span>`;
     };
     setDefaultReadout();
 
@@ -145,8 +144,8 @@
       const layer = rows - 1 - Math.floor((my - padT) / ch);
       if (pos >= 0 && pos < cols && layer >= 0 && layer < rows && readoutEl) {
         const val = grid[layer][pos];
-        const status = pos < sVal ? "accepted" : pos === sVal ? "first rejection" : "after rejection";
-        readoutEl.innerHTML = `<span><strong>L${layer} · pos ${pos}</strong> (${status})</span><span><strong>${val.toFixed(2)}×</strong> uniform</span>`;
+        const status = pos < sVal ? "accepted" : pos === sVal ? "first rejected" : "after rejection";
+        readoutEl.innerHTML = `<span>Layer <strong>${layer}</strong> · pos <strong>${pos}</strong> (${status})</span><span>Draft attn: <strong>${val.toFixed(2)}×</strong> uniform</span>`;
       }
     };
     canvas.onmouseleave = setDefaultReadout;
